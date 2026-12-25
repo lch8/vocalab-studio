@@ -1,0 +1,623 @@
+{
+  "$schema": "https://vocalbiomech.dev/schemas/vocalscore-v1.0.json",
+  "schemaVersion": "1.0.0",
+  "songMeta": {
+    "songId": "demo_zh_power_mix_003",
+    "title": "星海尽头（进阶燃系高音）",
+    "style": "Power Pop / High Mix",
+    "bpm": 82,
+    "timeSignature": "4/4",
+    "durationSec": 198,
+    "originalKey": "C Major",
+    "originalVocalRange": {
+      "lowestNote": "C4",
+      "lowestMidi": 60,
+      "highestNote": "C5",
+      "highestMidi": 72,
+      "passaggioDensityPct": 48
+    },
+    "difficultyStars": 4.2,
+    "learningOrder": [
+      "chorus_1",
+      "pre_chorus_1"
+    ],
+    "highlightMoments": [
+      {
+        "phraseId": "xh_c1",
+        "timeSec": 64,
+        "label": "高光心机 1：C5 爆点前先收后放",
+        "tip": "高音前一字故意轻收半拍，高音瞬间靠下肋顶住发力，冲击力翻倍还不伤嗓。"
+      },
+      {
+        "phraseId": "xh_p1",
+        "timeSec": 46,
+        "label": "高光心机 2：换声区连续圆元音通道",
+        "tip": "用‘奥/欧’的窄圆通道一气呵成爬上 G4–B4，完全听不出换声痕迹。"
+      }
+    ]
+  },
+  "adaptiveTransposition": {
+    "description": "高难度高音燃曲，强烈推荐按个人音域智能移调！",
+    "profiles": [
+      {
+        "voiceType": "男低/低男中音",
+        "comfortRangeMidi": [
+          45,
+          64
+        ],
+        "passaggioMidi": 61,
+        "recommendedTransposeSemitones": -5,
+        "userMessage": "原调高达 C5，已为你舒适降 5 个半音（G 调），既燃又安全。"
+      },
+      {
+        "voiceType": "标准男声（男中/偏高）",
+        "comfortRangeMidi": [
+          48,
+          69
+        ],
+        "passaggioMidi": 64,
+        "recommendedTransposeSemitones": -3,
+        "userMessage": "原调偏极限，已为你降 3 个半音（A 调），高音落到最稳的强混 A4。"
+      },
+      {
+        "voiceType": "女中/流行女声",
+        "comfortRangeMidi": [
+          55,
+          74
+        ],
+        "passaggioMidi": 68,
+        "recommendedTransposeSemitones": 0,
+        "userMessage": "原调（C 调）最适合流行女声释放燃系高音张力！"
+      },
+      {
+        "voiceType": "女高音",
+        "comfortRangeMidi": [
+          58,
+          79
+        ],
+        "passaggioMidi": 71,
+        "recommendedTransposeSemitones": 2,
+        "userMessage": "升 2 个半音（D 调），展现穿透全场的亮丽头混。"
+      }
+    ]
+  },
+  "markupLegend": {
+    "∨": {
+      "name": "无声开肋吸气",
+      "leadMs": 500,
+      "organFocus": "ribs",
+      "beginnerCue": "腰两侧像充气游泳圈悄悄撑开，肩膀别抬"
+    },
+    "☁": {
+      "name": "耳语气声铺垫",
+      "leadMs": 200,
+      "organFocus": "closure",
+      "beginnerCue": "像在耳边轻声说话，保留一点柔和空气感"
+    },
+    "·": {
+      "name": "松弛轻咬字",
+      "leadMs": 100,
+      "organFocus": "tongue_jaw",
+      "beginnerCue": "辅音一碰就走，把时间留给后面的元音，不唱成朗诵"
+    },
+    "○": {
+      "name": "口型收圆修整",
+      "leadMs": 250,
+      "organFocus": "soft_palate",
+      "beginnerCue": "嘴角别往两边横咧，稍微收圆像轻声‘奥’"
+    },
+    "↗": {
+      "name": "轻盈上挂混声",
+      "leadMs": 250,
+      "organFocus": "ct_ta",
+      "beginnerCue": "别用胸口厚声音硬推，想象声音变细轻盈往眉心挂"
+    },
+    "⚓": {
+      "name": "下肋锚定稳压",
+      "leadMs": 200,
+      "organFocus": "diaphragm",
+      "beginnerCue": "唱到长音时下肋保持撑开不立刻瘪掉，稳住气压"
+    },
+    "~": {
+      "name": "尾音渐弱/轻颤",
+      "leadMs": 150,
+      "organFocus": "diaphragm",
+      "beginnerCue": "腰腹继续托住，声音像丝绸一样慢慢收小"
+    }
+  },
+  "sections": [
+    {
+      "sectionId": "chorus_1",
+      "name": "副歌 · 燃系强混高潮",
+      "priorityRank": 1,
+      "goalSummary": "全程保持下肋外扩与圆口型，轻松冲顶不破音",
+      "phrases": [
+        {
+          "phraseId": "xh_c1",
+          "tStart": 60,
+          "tEnd": 67.6,
+          "difficulty": "hard",
+          "plainGoal": "高音顶峰绝不抬头，用下肋稳压+口型微收圆直接穿透",
+          "words": [
+            {
+              "text": "∨",
+              "type": "breath",
+              "t0": 60,
+              "t1": 60.8,
+              "markup": [
+                "∨"
+              ]
+            },
+            {
+              "text": "越",
+              "t0": 60.8,
+              "t1": 61.5,
+              "midi": 67,
+              "vowel": "/ø/",
+              "markup": []
+            },
+            {
+              "text": "过",
+              "t0": 61.5,
+              "t1": 62.2,
+              "midi": 67,
+              "vowel": "/o/",
+              "markup": []
+            },
+            {
+              "text": "星",
+              "t0": 62.2,
+              "t1": 63,
+              "midi": 69,
+              "vowel": "/i/",
+              "markup": [
+                "↗"
+              ]
+            },
+            {
+              "text": "海",
+              "t0": 63,
+              "t1": 63.9,
+              "midi": 71,
+              "vowel": "/a→ɔ/",
+              "markup": [
+                "○",
+                "↗"
+              ]
+            },
+            {
+              "text": "尽",
+              "t0": 63.9,
+              "t1": 65.5,
+              "midi": 72,
+              "vowel": "/i/",
+              "markup": [
+                "⚓"
+              ]
+            },
+            {
+              "text": "头",
+              "t0": 65.5,
+              "t1": 67.4,
+              "midi": 69,
+              "vowel": "/o/",
+              "markup": [
+                "~"
+              ]
+            }
+          ],
+          "spotlightDirector": [
+            {
+              "t0": 60,
+              "t1": 62.2,
+              "camera": "torso",
+              "highlightGreen": [
+                "ribs",
+                "diaphragm"
+              ],
+              "watchRed": [
+                "neck_shoulders"
+              ],
+              "hudPrompt": "深吸进后腰两侧：这是冲顶的能量底座",
+              "morphTargets": {
+                "ribExpansion": 0.92,
+                "diaphragmHold": 0.9,
+                "lowerAbs": 0.62,
+                "softPalate": 0.85,
+                "ct": 0.65,
+                "ta": 0.45,
+                "closure": 0.54
+              }
+            },
+            {
+              "t0": 62.2,
+              "t1": 65.2,
+              "camera": "larynx",
+              "highlightGreen": [
+                "ct_ta",
+                "soft_palate"
+              ],
+              "watchRed": [
+                "larynx",
+                "neck_shoulders"
+              ],
+              "hudPrompt": "“海尽”绝不咧嘴喊！收圆口型轻盈挂上最高音",
+              "morphTargets": {
+                "ribExpansion": 0.94,
+                "diaphragmHold": 0.94,
+                "lowerAbs": 0.88,
+                "softPalate": 0.98,
+                "jawDrop": 0.84,
+                "ct": 0.96,
+                "ta": 0.3,
+                "closure": 0.56,
+                "larynxHeight": -0.06
+              }
+            },
+            {
+              "t0": 65.2,
+              "t1": 67.6,
+              "camera": "full",
+              "highlightGreen": [
+                "diaphragm"
+              ],
+              "watchRed": [
+                "neck_shoulders"
+              ],
+              "hudPrompt": "稳住腰腹直到尾音自然收弱",
+              "morphTargets": {
+                "ribExpansion": 0.86,
+                "diaphragmHold": 0.88,
+                "lowerAbs": 0.76,
+                "softPalate": 0.88,
+                "jawDrop": 0.72,
+                "ct": 0.82,
+                "ta": 0.36,
+                "closure": 0.54
+              }
+            }
+          ],
+          "expectedFaultRoutes": [
+            "pressed_high_larynx",
+            "passaggio_break",
+            "support_collapse"
+          ]
+        }
+      ]
+    },
+    {
+      "sectionId": "pre_chorus_1",
+      "name": "预副歌 · 蓄力爬升",
+      "priorityRank": 2,
+      "goalSummary": "从胸声丝滑过渡到混声通道",
+      "phrases": [
+        {
+          "phraseId": "xh_p1",
+          "tStart": 44,
+          "tEnd": 50.8,
+          "difficulty": "medium",
+          "plainGoal": "越爬高越松弛，把音量先控制在 65% 蓄力",
+          "words": [
+            {
+              "text": "∨",
+              "type": "breath",
+              "t0": 44,
+              "t1": 44.7,
+              "markup": [
+                "∨"
+              ]
+            },
+            {
+              "text": "黑",
+              "t0": 44.7,
+              "t1": 45.5,
+              "midi": 64,
+              "vowel": "/e/",
+              "markup": [
+                "☁"
+              ]
+            },
+            {
+              "text": "夜",
+              "t0": 45.5,
+              "t1": 46.3,
+              "midi": 65,
+              "vowel": "/ɛ/",
+              "markup": []
+            },
+            {
+              "text": "阻",
+              "t0": 46.3,
+              "t1": 47.1,
+              "midi": 67,
+              "vowel": "/u/",
+              "markup": []
+            },
+            {
+              "text": "挡",
+              "t0": 47.1,
+              "t1": 48,
+              "midi": 67,
+              "vowel": "/a→ɔ/",
+              "markup": [
+                "○"
+              ]
+            },
+            {
+              "text": "不",
+              "t0": 48,
+              "t1": 48.9,
+              "midi": 69,
+              "vowel": "/u/",
+              "markup": [
+                "↗"
+              ]
+            },
+            {
+              "text": "了",
+              "t0": 48.9,
+              "t1": 50.6,
+              "midi": 67,
+              "vowel": "/a→ɔ/",
+              "markup": [
+                "⚓",
+                "~"
+              ]
+            }
+          ],
+          "spotlightDirector": [
+            {
+              "t0": 44,
+              "t1": 47,
+              "camera": "torso",
+              "highlightGreen": [
+                "ribs"
+              ],
+              "watchRed": [
+                "neck_shoulders"
+              ],
+              "hudPrompt": "悄悄吸气撑开腰两侧，肩颈完全松弛",
+              "morphTargets": {
+                "ribExpansion": 0.8,
+                "diaphragmHold": 0.78,
+                "softPalate": 0.76,
+                "ct": 0.52,
+                "ta": 0.5,
+                "closure": 0.52
+              }
+            },
+            {
+              "t0": 47,
+              "t1": 50.8,
+              "camera": "tract",
+              "highlightGreen": [
+                "soft_palate"
+              ],
+              "watchRed": [
+                "larynx"
+              ],
+              "hudPrompt": "口腔后部像半打哈欠一样打开空间",
+              "morphTargets": {
+                "ribExpansion": 0.84,
+                "diaphragmHold": 0.84,
+                "softPalate": 0.9,
+                "jawDrop": 0.72,
+                "ct": 0.78,
+                "ta": 0.4,
+                "closure": 0.55
+              }
+            }
+          ],
+          "expectedFaultRoutes": [
+            "passaggio_break",
+            "pressed_high_larynx",
+            "shallow_inhale"
+          ]
+        }
+      ]
+    }
+  ],
+  "faultRoutingTable": [
+    {
+      "routeId": "shallow_inhale",
+      "priority": 1,
+      "category": "呼吸与体态（最高优先级：上游根因）",
+      "triggerCondition": {
+        "acoustic": "inhaleNoise === true",
+        "vision": "shoulderLiftCm > 1.6",
+        "selfReport": [
+          "感觉气不够用",
+          "吸气肩膀总爱抬"
+        ]
+      },
+      "beginnerDiagnosis": "唱之前气吸得太浅太急，抬了肩膀，后面自然托不住高音。",
+      "rescue90s": {
+        "drillId": "diaphragm",
+        "defaultAction": "弯腰 90° 手扶桌面/椅背，慢吸气 3 秒唱一遍这句（物理锁死肩膀，3 秒找到后腰撑开感）",
+        "altMetaphors": [
+          "想象腰两侧套着一个游泳圈，吸气时把游泳圈 360° 悄悄撑圆",
+          "像突然闻到很香的烤面包，安静、放松、深吸进腰底"
+        ],
+        "passCriteria": {
+          "shoulderLiftCmMax": 1.2,
+          "inhaleNoise": false
+        }
+      }
+    },
+    {
+      "routeId": "pressed_high_larynx",
+      "priority": 2,
+      "category": "喉部反代偿与卸力",
+      "triggerCondition": {
+        "acoustic": "h1h2Delta < -3.5 && larynxShiftPct > 6.5",
+        "vision": "chinPitchDeg > 6.0",
+        "selfReport": [
+          "高音唱不上去/嗓子紧",
+          "唱完脖子酸"
+        ]
+      },
+      "beginnerDiagnosis": "刚才高音用脖子和喉咙硬顶了，下巴也跟着抬了起来。",
+      "rescue90s": {
+        "drillId": "larynx",
+        "defaultAction": "拿吸管吹泡（或嘟嘴发轻柔“呜 u”）把这句旋律轻滑 2 遍，确认喉结不动后再填回歌词",
+        "altMetaphors": [
+          "对着镜子轻微左右摇头唱这句——只要脖子一僵，头就会卡住",
+          "把高音想象成“向下坐稳在腰上”，而不是“抬头往上够”"
+        ],
+        "passCriteria": {
+          "larynxShiftPctMax": 5.5,
+          "chinPitchDegMax": 5,
+          "h1h2StarMin": -0.8
+        }
+      }
+    },
+    {
+      "routeId": "passaggio_break",
+      "priority": 3,
+      "category": "换声区平滑过渡",
+      "triggerCondition": {
+        "acoustic": "breakDetected === true || (f0NearPassaggio && f1WideYell)",
+        "vision": "mouthSpreadHorizontal === true",
+        "selfReport": [
+          "到这个音直接破音/断层",
+          "真假声切不过去"
+        ]
+      },
+      "beginnerDiagnosis": "唱到换声区时嘴张得太宽、胸声没松手，声带突然切档就劈了。",
+      "rescue90s": {
+        "drillId": "ct_ta",
+        "defaultAction": "先用“委屈小狗轻哼/哭腔”滑过这 3 个音，再把原字元音微微收圆（如‘啊’变偏‘奥’）唱回原句",
+        "altMetaphors": [
+          "像坐滑梯一样轻轻滑上去，别像爬台阶一样一格一格用力跺",
+          "把高音音量先降到 50%，像远处轻喊朋友，不破音后再慢慢加回响度"
+        ],
+        "passCriteria": {
+          "breakDetected": false,
+          "cppDbMin": 9
+        }
+      }
+    },
+    {
+      "routeId": "support_collapse",
+      "priority": 4,
+      "category": "长音稳压控制",
+      "triggerCondition": {
+        "acoustic": "supportCollapse === true",
+        "vision": null,
+        "selfReport": [
+          "长音唱到一半掉音/没气了"
+        ]
+      },
+      "beginnerDiagnosis": "长音后半段腰腹提前松垮，气压一掉，音高就跟着扁下来。",
+      "rescue90s": {
+        "drillId": "diaphragm",
+        "defaultAction": "保持下肋外扩做 10 秒均匀长“嘶（sss）”，最后 2 秒刻意不瘪腰，再回来唱这个长音",
+        "altMetaphors": [
+          "想象腰两侧有两只看不见的手往外轻轻顶住，唱完最后一个字才松开",
+          "双掌轻压桌面边缘唱完这个长音，立刻体会下腹自然托住的感觉"
+        ],
+        "passCriteria": {
+          "supportCollapse": false,
+          "f0EndDriftCentsMax": 15
+        }
+      }
+    },
+    {
+      "routeId": "breathy_weak",
+      "priority": 5,
+      "category": "声门清晰闭合",
+      "triggerCondition": {
+        "acoustic": "h1h2Delta > 5.0 && cppDb < 8.5",
+        "vision": null,
+        "selfReport": [
+          "声音虚弱没气势",
+          "听起来漏气干瘪"
+        ]
+      },
+      "beginnerDiagnosis": "声带留了缝隙在漏风，声音不够聚拢。",
+      "rescue90s": {
+        "drillId": "closure",
+        "defaultAction": "先发 2 秒低音“气泡音”，不停顿直接用略带撒娇抱怨的“呐（nay）”唱出这句",
+        "altMetaphors": [
+          "竖一根手指在嘴前 3 厘米，发声时指尖不能感觉到强风扑面",
+          "像模仿小鸭子或略带鼻音的“嗯呐”，找到声音聚成一条细线的感觉"
+        ],
+        "passCriteria": {
+          "cppDbMin": 9.5,
+          "h1h2DeltaMax": 4.5
+        }
+      }
+    },
+    {
+      "routeId": "hard_onset",
+      "priority": 6,
+      "category": "起音与情绪质感",
+      "triggerCondition": {
+        "acoustic": "onsetType === '硬起音 (声门撞击)'",
+        "vision": null,
+        "selfReport": [
+          "开头听起来很生硬/像喊口号"
+        ]
+      },
+      "beginnerDiagnosis": "第一个字声带先憋紧再突然炸开，听起来偏硬。",
+      "rescue90s": {
+        "drillId": "closure",
+        "defaultAction": "在句首悄悄加一个几乎听不见的轻“h”气头（如‘夜’变轻‘h夜’）滑入",
+        "altMetaphors": [
+          "像飞机滑跑起飞，而不是原地弹射起步"
+        ],
+        "passCriteria": {
+          "onsetType": "平衡起音"
+        }
+      }
+    },
+    {
+      "routeId": "stiff_articulation",
+      "priority": 7,
+      "category": "咬字松弛与连贯度",
+      "triggerCondition": {
+        "acoustic": "twangRatioDb < -22 && larynxShiftPct < -5",
+        "vision": "jawOpenPct < 28",
+        "selfReport": [
+          "唱出来像念课文",
+          "声音闷在嘴里"
+        ]
+      },
+      "beginnerDiagnosis": "下巴没放下来或舌根往后缩了，把字咬得太死太闷。",
+      "rescue90s": {
+        "drillId": "tongue_jaw",
+        "defaultAction": "舌尖轻抵下门牙内侧、下巴自然垂落（含温热鸡蛋感），只用元音哼唱一遍这句再轻碰辅音",
+        "altMetaphors": [
+          "把所有字想象成串在同一根珍珠项链上，别一个字一个字切碎"
+        ],
+        "passCriteria": {
+          "twangRatioDbMin": -19,
+          "jawOpenPctMin": 36
+        }
+      }
+    },
+    {
+      "routeId": "vocal_fatigue_guard",
+      "priority": 0,
+      "category": "护嗓安全拦截（最高强制优先级）",
+      "triggerCondition": {
+        "acoustic": "continuousPressedSec > 180 || cppBaselineDropDb > 2.8",
+        "vision": null,
+        "selfReport": [
+          "嗓子有点干/发痒/累了"
+        ]
+      },
+      "beginnerDiagnosis": "检测到你的声带连续受压超过 3 分钟且纯净度下降——现在继续硬唱只会伤嗓子。",
+      "rescue90s": {
+        "drillId": "larynx",
+        "defaultAction": "强制护嗓休息：喝两口温水 + 做 30 秒极轻柔唇颤音/吸管吹泡按摩声带，再自动降 1 个半音继续",
+        "altMetaphors": [
+          "声带和肌肉一样，充血疲劳时练 1 分钟松弛胜过硬撑 10 分钟"
+        ],
+        "passCriteria": {
+          "restCompletedSec": 30
+        }
+      }
+    }
+  ]
+}

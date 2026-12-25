@@ -1,0 +1,9 @@
+node_modules/
+data/
+out/
+__pycache__/
+*.pyc
+*.pyo
+*.blend1
+*.log
+.DS_Store

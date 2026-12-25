@@ -1,0 +1,551 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>声境 · Vocalab Studio 2.0 — 3D 唱歌发力指导与练唱室</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%2322d3ee'/%3E%3Cstop offset='1' stop-color='%2310b981'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='url(%23g)'/%3E%3Ctext x='32' y='44' font-size='34' font-weight='800' text-anchor='middle' fill='%2304131c' font-family='sans-serif'%3E%E5%A3%B0%3C/text%3E%3C/svg%3E" />
+  <meta name="description" content="不止看音准：用 3D 透视人体动画拆解气息、声带与共鸣协同发力，配合实时麦克风体检与 20 秒专项急救，让普通人轻松学会唱喜欢的歌。" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <!-- ====================================================================
+       TOP HEADER NAVIGATION
+       ==================================================================== -->
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">声</div>
+        <div class="brand-text">
+          <span class="brand-title">声境 · Vocalab</span>
+          <span class="brand-sub">3D 发力指导 · 2.0 独立版</span>
+        </div>
+      </div>
+
+      <nav class="nav-tabs" role="tablist" aria-label="主导航">
+        <button class="nav-tab active" data-tab="teach" role="tab" aria-selected="true">歌曲教学</button>
+        <button class="nav-tab" data-tab="studio" role="tab" aria-selected="false">3D 自由精修</button>
+        <button class="nav-tab" data-tab="drills" role="tab" aria-selected="false">专项训练</button>
+        <button class="nav-tab" data-tab="library" role="tab" aria-selected="false">热门歌曲 &amp; 导入</button>
+        <button class="nav-tab" data-tab="history" role="tab" aria-selected="false">练习记录</button>
+      </nav>
+
+      <div class="header-actions">
+        <div class="mode-switch" role="group" aria-label="讲解深度切换">
+          <button id="btnModeBeg" class="active" title="用大白话讲解，隐藏医学与声学缩写">简明模式</button>
+          <button id="btnModePro" title="显示完整肌肉术语与实时声学频谱指标">专业原理</button>
+        </div>
+        <button id="btnOpenCalib" class="btn-sm btn-pill" title="校准适合你自己的舒适音域与自动降调">
+          <span id="headerVoiceLabel">标准男声 · -2</span>
+        </button>
+        <button id="btnThemeToggle" class="btn-sm btn-pill" aria-label="切换明暗主题" title="切换深色透视 / 浅色护眼主题">☀️</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="app-shell">
+    <!-- ==================================================================
+         TAB 1: 歌曲教学 (Zero-Scroll Desktop Hero)
+         ================================================================== -->
+    <section id="tab-teach" class="tab-panel active" aria-label="歌曲教学">
+      <!-- Slim Song & Key Strip -->
+      <div class="song-strip">
+        <div class="song-strip-left">
+          <select id="songSelect" class="song-select" aria-label="选择当前练唱歌曲"></select>
+          <span id="songMetaBadge" class="badge badge-cyan">C 大调 · G3–G4</span>
+          <span id="songTemplateBadge" class="badge badge-amber" style="display:none;">教学导音版（不含原唱）</span>
+        </div>
+        <div class="song-strip-controls">
+          <span class="badge" id="keyShiftReadout">已适配：降 2 半音</span>
+          <button id="btnKeyDown" class="btn-xs" title="降 1 个半音，唱起来更轻松">降调 -</button>
+          <button id="btnKeyUp" class="btn-xs" title="升 1 个半音">升调 +</button>
+          <button id="btnSpeedToggle" class="btn-xs" title="切换慢速 0.75x 或原速 1.0x">速度 1.0×</button>
+          <button id="btnJumpStudio" class="btn-xs btn-active">看 3D 透视精修 →</button>
+        </div>
+      </div>
+
+      <div class="teach-grid">
+        <!-- Left Main Column: Pitch-Contour Hero + One Thing + Before/After -->
+        <div class="teach-main">
+          <!-- Hero Lyric & Pitch Contour Card -->
+          <div class="card card-compact phrase-hero">
+            <div class="phrase-meta-row">
+              <div style="display:flex;align-items:center;gap:7px;flex-wrap:wrap;">
+                <span id="teachPhraseBadge" class="badge badge-cyan">第 05 句 · 副歌 · 建议先唱</span>
+                <span id="teachDiffBadge" class="badge badge-amber">高音重点</span>
+                <span class="badge" id="teachWordTip">点任意一个字可试听单音与发力要点</span>
+              </div>
+              <button id="btnToggleMastered" class="btn-xs btn-ghost">○ 标记这句已学会</button>
+            </div>
+
+            <div class="contour-stage">
+              <div id="contourWords" class="contour-words"></div>
+              <div class="phrase-progress-track">
+                <div id="teachProgressFill" class="phrase-progress-fill"></div>
+              </div>
+            </div>
+
+            <div class="phrase-actions">
+              <div class="phrase-actions-left">
+                <button id="btnTeachPlay" class="btn-primary">▶ 听示范导音</button>
+                <button id="btnTeachMic" class="btn-danger">🎙 跟唱体检</button>
+                <button id="btnTeachLoop" class="btn-sm btn-active">↻ 单句循环</button>
+              </div>
+              <div class="phrase-actions-right">
+                <button id="btnPrevPhrase" class="btn-sm btn-ghost">← 上一句</button>
+                <button id="btnNextPhrase" class="btn-sm">下一句 →</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Post-Phrase Plain-Language Diagnosis Banner -->
+          <div id="teachDiagnosis" class="diagnosis-banner" role="status">
+            <div>
+              <strong id="teachDiagTitle">体检建议：</strong>
+              <span id="teachDiagText"></span>
+              <div id="teachDiagPro" class="pro-only-block" style="font-size:11.5px;color:var(--muted);margin-top:2px;"></div>
+            </div>
+            <button id="btnTeachDiagDrill" class="btn-xs btn-primary">去练 20 秒急救 →</button>
+          </div>
+
+          <!-- Focused "这一句只练一件事" Card -->
+          <div class="card card-compact one-thing-card">
+            <div class="one-thing-head">
+              <div style="display:flex;align-items:center;gap:7px;flex-wrap:wrap;">
+                <span class="badge badge-green">这一句只练一件事</span>
+                <span id="oneThingTag" class="badge">副歌核心 · 松喉挂高音</span>
+              </div>
+              <div style="display:flex;align-items:center;gap:6px;">
+                <button id="btnSwapMetaphor" class="btn-xs">换个说法 (1/3)</button>
+                <button id="btnOpenFocusedDrill" class="btn-xs btn-green">练这一项 · 20秒 →</button>
+              </div>
+            </div>
+            <p id="oneThingTitle" class="one-thing-main"></p>
+            <p id="oneThingMetaphor" class="one-thing-metaphor"></p>
+            <div id="oneThingProNote" class="pro-only-block science-box" style="margin:0 0 8px;"></div>
+
+            <div class="rescue-row">
+              <span class="rescue-label">跟不上？选你的卡点：</span>
+              <button class="btn-xs btn-ghost rescue-btn" data-drill="diaphragm">气不够/尾音抖</button>
+              <button class="btn-xs btn-ghost rescue-btn" data-drill="larynx">高音挤喉咙</button>
+              <button class="btn-xs btn-ghost rescue-btn" data-drill="closure">声音发虚漏气</button>
+              <button class="btn-xs btn-ghost rescue-btn" data-drill="neck_shoulders">耸肩/抬下巴</button>
+            </div>
+          </div>
+
+          <!-- Before / After Real Mic Recording Comparison Card -->
+          <div class="card card-compact compare-card">
+            <div class="compare-left">
+              <div class="card-title">🎧 听听自己的变化 <span id="compareStatusBadge" class="badge">待录制</span></div>
+              <div class="compare-sub">干声做声学体检，回放可开轻混响听对比</div>
+            </div>
+            <div class="compare-controls">
+              <button id="btnRecBefore" class="btn-sm">⏺ 录练前</button>
+              <button id="btnRecAfter" class="btn-sm">⏺ 录练后</button>
+              <button id="btnPlayBefore" class="btn-xs" disabled>▶ 听练前</button>
+              <button id="btnPlayAfter" class="btn-xs" disabled>▶ 听练后</button>
+              <button id="btnReverbToggle" class="btn-xs btn-active" title="仅用于回放听感，声学分析始终使用原汁干声">✨ 轻混响：开</button>
+              <button id="btnDemoCompare" class="btn-xs btn-ghost" title="无需麦克风，立即试听挤卡 vs 松弛混声对比">听示范对比</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right Sidebar: 16-Phrase Guided Song Map -->
+        <aside class="card card-compact map-card" aria-label="歌曲地图">
+          <div class="card-title-row">
+            <div class="card-title">🗺️ 歌曲地图</div>
+            <span id="mapProgressBadge" class="badge badge-green">已掌握 0 / 16 句</span>
+          </div>
+          <div id="songMapList" class="map-list"></div>
+          <div style="margin-top:9px;padding-top:8px;border-top:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;gap:6px;">
+            <span style="font-size:12px;color:var(--muted);">建议先拿下副歌 05–08 句</span>
+            <button id="btnGotoLibrary" class="btn-xs btn-ghost">去热门歌单换歌</button>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- ==================================================================
+         TAB 2: 3D 自由精修
+         ================================================================== -->
+    <section id="tab-studio" class="tab-panel" aria-label="3D 自由精修">
+      <div class="studio-grid">
+        <!-- Left: Fresnel X-Ray 3D Anatomy Stage -->
+        <div class="card stage-card">
+          <div class="stage-toolbar">
+            <div class="stage-toolbar-group" role="group" aria-label="3D 解剖视角">
+              <button class="btn-xs view-btn active" data-view="full">整体</button>
+              <button class="btn-xs view-btn" data-view="torso">呼吸</button>
+              <button class="btn-xs view-btn" data-view="larynx">喉部</button>
+              <button class="btn-xs view-btn" data-view="tract">声道</button>
+            </div>
+            <div class="stage-toolbar-group">
+              <button id="btnAutoCam" class="btn-xs btn-active" title="播放乐句时自动平滑切换重点部位视角">自动跟拍：开</button>
+              <button id="btnToggleLabels" class="btn-xs btn-active">标注</button>
+              <button id="btnToggleShell" class="btn-xs btn-active">透视壳</button>
+              <button id="btnResetOrbit" class="btn-xs">复位</button>
+              <button id="btnExpandModel" class="btn-xs btn-primary">⛶ 放大模型</button>
+              <a href="./assets/vocal_anatomy.glb" download="vocal_anatomy_v2.glb" style="text-decoration:none;">
+                <button type="button" class="btn-xs btn-ghost" title="下载 Blender 4.0 原生 3D 模型">↓ .GLB</button>
+              </a>
+              <button id="btnModelInfo" class="btn-xs btn-ghost" aria-label="模型与声学依据" title="查看 3D 模型规格与声学检测原理说明">ⓘ</button>
+            </div>
+          </div>
+
+          <div id="studio3DHost" class="stage-host">
+            <!-- Single shared WebGL + Overlay Mount (re-parented cleanly across Studio, Drills, Lightbox!) -->
+            <div id="threeStageMount" class="three-mount">
+              <canvas id="webglCanvas"></canvas>
+              <canvas id="overlayCanvas"></canvas>
+            </div>
+            <div id="camPip" class="cam-pip">
+              <video id="postureVideo" muted playsinline></video>
+              <span class="cam-pip-tag">仅本地计算</span>
+            </div>
+          </div>
+
+          <div class="stage-footer-bar">
+            <span id="stageHintText">拖拽旋转 3D 人体 · 滚轮缩放 · 点击任意器官打开专项训练</span>
+            <span id="stageModelMeta" class="badge">35 网格 · 20 变形</span>
+          </div>
+        </div>
+
+        <!-- Right: Synced Marked Lyrics, Follow-Along Coaching & Mic Check -->
+        <div class="studio-side">
+          <div class="card card-compact">
+            <div class="card-title-row">
+              <div class="card-title">
+                <span id="studioPhraseLabel">第 05 句 · 副歌</span>
+              </div>
+              <div style="display:flex;gap:5px;">
+                <button id="btnStudioPrev" class="btn-xs btn-ghost">←</button>
+                <button id="btnStudioNext" class="btn-xs btn-ghost">→</button>
+              </div>
+            </div>
+
+            <div id="studioLyricLine" class="studio-lyric-line"></div>
+
+            <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+              <button id="btnStudioPlay" class="btn-primary btn-sm">▶ 播放示范</button>
+              <button id="btnStudioMic" class="btn-danger btn-sm">🎙 开始跟唱体检</button>
+              <button id="btnPostureCam" class="btn-xs btn-ghost" title="可选：仅在本地浏览器检测耸肩与仰头，不上传任何画面">📷 姿态辅助：关</button>
+              <button id="btnStudioLoop" class="btn-xs btn-active">↻ 循环</button>
+            </div>
+          </div>
+
+          <!-- Studio Post-Sing Diagnosis -->
+          <div id="studioDiagnosis" class="diagnosis-banner" role="status">
+            <div>
+              <strong>实时体检：</strong><span id="studioDiagText"></span>
+            </div>
+            <button id="btnStudioDiagDrill" class="btn-xs btn-primary">去急救训练 →</button>
+          </div>
+
+          <!-- Follow-Along Coaching Card -->
+          <div class="card card-compact">
+            <div class="card-title-row">
+              <div class="card-title">🎯 跟着做</div>
+              <div style="display:flex;gap:5px;">
+                <button id="btnCoachSingle" class="btn-xs btn-active">只看一个动作</button>
+                <button id="btnCoachAll" class="btn-xs">看全部 4 项</button>
+              </div>
+            </div>
+            <div id="studioCoachBody"></div>
+            <div style="margin-top:8px;display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;">
+              <button id="btnStudioMetaphor" class="btn-xs btn-ghost">换个说法</button>
+              <button id="btnStudioStuck" class="btn-xs btn-green">这句有困难 → 去专项训练</button>
+            </div>
+          </div>
+
+          <!-- Pro-Only Live Acoustic DSP & FFT Spectrum Card -->
+          <div class="card card-compact pro-only-block">
+            <div class="card-title-row">
+              <div class="card-title">📊 声学实时遥测 <span class="badge badge-cyan">专业原理</span></div>
+              <span id="dspPitchBadge" class="badge" style="font-family:var(--mono);">F0: -- Hz</span>
+            </div>
+            <div class="dsp-grid">
+              <div class="dsp-metric"><div class="dsp-metric-k">H1*−H2*</div><div id="mH1H2" class="dsp-metric-v">-- dB</div></div>
+              <div class="dsp-metric"><div class="dsp-metric-k">CPP 谐波</div><div id="mCPP" class="dsp-metric-v">-- dB</div></div>
+              <div class="dsp-metric"><div class="dsp-metric-k">ΔF3/F4 喉位</div><div id="mDF34" class="dsp-metric-v">-- Hz</div></div>
+              <div class="dsp-metric"><div class="dsp-metric-k">Twang 聚焦</div><div id="mTwang" class="dsp-metric-v">-- %</div></div>
+            </div>
+            <canvas id="fftCanvas" class="fft-canvas"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- Bottom Full-Width Synchronized Timeline (Defaults to Current Phrase Zoom!) -->
+      <div class="card timeline-card">
+        <div class="card-title-row" style="margin-bottom:6px;">
+          <div class="card-title">
+            📈 发力时间轴
+            <span id="timelineScopeBadge" class="badge badge-cyan">当前句 · 局部放大</span>
+          </div>
+          <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+            <div class="mode-switch" role="group" aria-label="时间轴缩放范围">
+              <button id="btnTlPhrase" class="active">当前句</button>
+              <button id="btnTlFull">整首</button>
+            </div>
+            <div class="mode-switch" role="group" aria-label="时间轴显示模式">
+              <button id="btnTlForce" class="active">发力曲线</button>
+              <button id="btnTlPitch">音高走向</button>
+            </div>
+            <span id="timelineTimeLabel" class="badge" style="font-family:var(--mono);">00.0s / 05.8s</span>
+          </div>
+        </div>
+        <div class="timeline-canvas-wrap" id="timelineWrap">
+          <canvas id="timelineCanvas"></canvas>
+        </div>
+        <div class="timeline-legend">
+          <span class="dot-leg"><i style="background:#10b981;"></i>腰腹气息稳住</span>
+          <span class="dot-leg"><i style="background:#22d3ee;"></i>高音轻盈挂档</span>
+          <span class="dot-leg"><i style="background:#f59e0b;"></i>口腔后部共鸣</span>
+          <span class="dot-leg"><i style="background:#ef4444;"></i>肩颈防紧绷警戒</span>
+          <span style="margin-left:auto;">点击或拖动时间轴可逐帧观察 3D 肌肉联动</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================================================================
+         TAB 3: 专项训练 (6 Symptom-Framed Interactive Drills)
+         ================================================================== -->
+    <section id="tab-drills" class="tab-panel" aria-label="专项训练">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:10px;">
+        <div id="drillPills" class="drill-pills" style="margin-bottom:0;"></div>
+        <button id="btnBackToPhrase" class="btn-sm btn-green" style="display:none;">← 回到刚才的乐句</button>
+      </div>
+
+      <div class="drill-grid">
+        <!-- Left: Live 3D Anatomy Drill Demonstration + Hand Tactile Guide -->
+        <div class="card card-compact">
+          <div class="card-title-row">
+            <div class="card-title" id="drill3DTitle">3D 动作拆解示范</div>
+            <button id="btnDrillExpand" class="btn-xs">⛶ 全屏看细节</button>
+          </div>
+          <div id="drill3DHost" class="drill-stage-host"></div>
+          <div class="tactile-box">
+            <strong>✋ 手放哪里感受：</strong>
+            <span id="drillTactileText"></span>
+          </div>
+        </div>
+
+        <!-- Right: 5-Step Strip, Guided Timer, Slow-Mo, Science Disclosure -->
+        <div class="card">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:6px;">
+            <span id="drillSymptomBadge" class="badge badge-amber">针对：唱长句气不够</span>
+            <button id="btnDrillScience" class="btn-xs btn-ghost">看科学原理</button>
+          </div>
+          <h2 id="drillTitle" style="margin:4px 0 6px;font-size:18px;"></h2>
+
+          <div id="drillSteps" class="step-strip"></div>
+
+          <div class="drill-timer-box">
+            <div>
+              <div style="font-size:12px;color:var(--muted);">跟练引导计时</div>
+              <div id="drillTimerReadout" class="timer-readout">00:30</div>
+            </div>
+            <div style="display:flex;align-items:center;gap:7px;flex-wrap:wrap;">
+              <button id="btnDrillStart" class="btn-primary">▶ 开始引导跟练</button>
+              <button id="btnDrillAudioCue" class="btn-sm">🔊 听示范音</button>
+              <button id="btnDrillSlow" class="btn-sm">0.5× 慢速</button>
+            </div>
+          </div>
+
+          <div id="drillStepDetail" style="padding:10px 12px;background:var(--bg-elev);border:1px solid var(--border);border-radius:10px;font-size:13.5px;margin-bottom:10px;"></div>
+
+          <div id="drillScienceBox" class="science-box" style="display:none;"></div>
+
+          <div style="margin-top:12px;display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap;">
+            <button id="btnDrillComplete" class="btn-green">✓ 练完了，回原句验证变化 →</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================================================================
+         TAB 4: 热门歌曲 & 导入 (Zero Dead-Ends!)
+         ================================================================== -->
+    <section id="tab-library" class="tab-panel" aria-label="热门歌曲与导入">
+      <div class="library-top">
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+          <input id="libSearch" class="search-input" type="search" placeholder="搜索曲风、歌名、高音或调性…" aria-label="搜索歌曲模板" />
+          <div id="libCategoryPills" style="display:flex;gap:5px;flex-wrap:wrap;">
+            <button class="btn-xs btn-active lib-cat" data-cat="全部">全部</button>
+            <button class="btn-xs lib-cat" data-cat="入门必唱">入门必唱</button>
+            <button class="btn-xs lib-cat" data-cat="高音混声">高音混声</button>
+            <button class="btn-xs lib-cat" data-cat="气声叙事">气声叙事</button>
+          </div>
+        </div>
+        <span class="badge badge-amber">全部内置钢琴旋律导音+和弦（版权合规，不含原唱）</span>
+      </div>
+
+      <div id="hotSongsGrid" class="hot-grid"></div>
+
+      <div class="import-split">
+        <!-- Local Audio Upload -> Real Auto-Decompose (Server or In-Browser!) -->
+        <div class="card">
+          <div class="card-title-row">
+            <div class="card-title">📥 上传任意本地歌曲，自动拆解 3D 发力谱</div>
+            <span id="parserEngineBadge" class="badge badge-cyan">浏览器本地解析就绪</span>
+          </div>
+          <label class="dropzone" for="audioFileInput" style="display:block;">
+            <div style="font-weight:700;margin-bottom:3px;">点击选择 .mp3 / .m4a / .wav 歌曲或干声</div>
+            <div style="font-size:12px;color:var(--muted);">纯本地音高提取 + 气口切句 + 换声高音预警，文件不会泄露隐私</div>
+            <input id="audioFileInput" type="file" accept="audio/*" style="display:none;" />
+          </label>
+          <textarea id="importLyricsInput" class="textarea-box" placeholder="可选：粘贴几行歌词（每行一句），解析后会自动对齐每个字的音高与发力提示…"></textarea>
+          <div style="margin-top:8px;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+            <span id="importStatusText" style="font-size:12px;color:var(--muted);">支持单曲试唱音频或清唱录音</span>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;">
+              <button id="btnLoadSampleParsed" class="btn-xs">载入示例解析曲</button>
+              <label class="btn-xs" style="display:inline-flex;align-items:center;gap:4px;cursor:pointer;border:1px solid var(--border);background:var(--card-2);border-radius:7px;padding:4px 9px;font-size:12px;">
+                导入 JSON
+                <input id="jsonFileInput" type="file" accept=".json,application/json" style="display:none;" />
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <!-- Accompaniment External Speaker Synced Teleprompter -->
+        <div class="card">
+          <div class="card-title-row">
+            <div class="card-title">🎤 伴奏外放 · 同步发力提词器</div>
+            <span class="badge badge-green">配手机/音箱任意原版伴奏</span>
+          </div>
+          <div style="font-size:12.5px;color:var(--muted);margin-bottom:8px;">
+            用音乐 App 外放你喜欢的任意伴奏时，开启节拍提词器，同步提醒换气、腰侧支撑与高音圆口型！
+          </div>
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+            <label style="font-size:12.5px;">速度 BPM：
+              <input id="prompterBpm" type="number" min="50" max="150" value="76" style="width:62px;background:var(--bg-elev);border:1px solid var(--border);border-radius:7px;padding:4px 6px;" />
+            </label>
+            <button id="btnPrompterToggle" class="btn-primary btn-sm">▶ 启动提词器</button>
+            <button id="btnPrompterClick" class="btn-xs btn-active">节拍音：开</button>
+          </div>
+          <div class="prompter-stage">
+            <div class="beat-dots" id="beatDots">
+              <span class="beat-dot"></span>
+              <span class="beat-dot"></span>
+              <span class="beat-dot"></span>
+              <span class="beat-dot"></span>
+            </div>
+            <div id="prompterCueText" class="prompter-cue">准备就绪 · 点击启动跟着呼吸</div>
+            <div id="prompterSubText" style="font-size:12.5px;color:var(--muted);">每 4 拍自动提示「吸气→稳气→松喉→尾音收腹」</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================================================================
+         TAB 5: 练习记录
+         ================================================================== -->
+    <section id="tab-history" class="tab-panel" aria-label="练习记录">
+      <div class="stats-grid">
+        <div class="stat-card">
+          <div class="stat-k">当前歌曲掌握度</div>
+          <div id="statMastered" class="stat-v">0 / 16 句</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-k">累计练习与体检</div>
+          <div id="statSessions" class="stat-v">0 次</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-k">我的舒适音域</div>
+          <div id="statVoiceRange" class="stat-v" style="font-size:18px;margin-top:7px;">标准男声 (-2)</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-k">已完成专项训练</div>
+          <div id="statDrillsDone" class="stat-v">0 项</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title-row">
+          <div class="card-title">📝 最近练习足迹（保存在本地浏览器）</div>
+          <div style="display:flex;gap:6px;">
+            <button id="btnRecalibFromHistory" class="btn-xs">重新校准音域</button>
+            <button id="btnExportHistory" class="btn-xs">导出记录 JSON</button>
+            <button id="btnClearHistory" class="btn-xs btn-ghost">清空记录</button>
+          </div>
+        </div>
+        <div id="historyList" class="history-list"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Mobile Sticky Transport -->
+  <div class="mobile-transport" aria-label="移动端快捷控制栏">
+    <button id="btnMobPlay" class="btn-primary btn-sm" style="flex:1;">▶ 听示范</button>
+    <button id="btnMobMic" class="btn-danger btn-sm" style="flex:1;">🎙 跟唱体检</button>
+    <button id="btnMob3D" class="btn-sm">3D 视图</button>
+  </div>
+
+  <!-- ====================================================================
+       MODAL 1: FULLSCREEN 3D MODEL LIGHTBOX (With Clear Exit Button + Esc!)
+       ==================================================================== -->
+  <div id="modelLightbox" class="modal-backdrop" role="dialog" aria-modal="true" aria-label="全屏 3D 解剖模型">
+    <div class="lightbox-shell">
+      <div class="lightbox-bar">
+        <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+          <strong>🔬 3D 透视解剖全屏模式</strong>
+          <button class="btn-xs lb-view-btn active" data-view="full">整体</button>
+          <button class="btn-xs lb-view-btn" data-view="torso">呼吸</button>
+          <button class="btn-xs lb-view-btn" data-view="larynx">喉部</button>
+          <button class="btn-xs lb-view-btn" data-view="tract">声道</button>
+          <button id="btnLbPlay" class="btn-xs btn-green">▶ 同步播放动作</button>
+        </div>
+        <button id="btnCloseLightbox" class="btn-primary btn-sm">✕ 退出放大 (Esc)</button>
+      </div>
+      <div id="lightbox3DHost" class="lightbox-stage"></div>
+    </div>
+  </div>
+
+  <!-- ====================================================================
+       MODAL 2: VOICE RANGE CALIBRATION
+       ==================================================================== -->
+  <div id="calibModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-label="音域与自动移调校准">
+    <div class="modal-panel">
+      <div class="card-title-row">
+        <div class="card-title">🎚️ 校准你的舒适音域（全站自动适配调性）</div>
+        <button id="btnCloseCalib" class="btn-xs btn-ghost">✕ 关闭</button>
+      </div>
+      <p style="font-size:13px;color:var(--muted);margin:0 0 8px;">
+        选一个最接近你平时说话/KTV 舒服唱歌的声部，或者直接开口哼一声测出你的中音中心：
+      </p>
+      <div id="voicePresetGrid" class="voice-preset-grid"></div>
+      <div style="padding:10px 12px;background:var(--bg-elev);border:1px solid var(--border);border-radius:10px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
+        <div>
+          <strong style="font-size:13px;">🎙 实测你的自然说话音高</strong>
+          <div id="calibLiveReadout" style="font-size:12px;color:var(--muted);">点击右侧按钮，用最舒服的音量哼出「啊——」2 秒</div>
+        </div>
+        <button id="btnCalibMic" class="btn-sm btn-primary">开始实测</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ====================================================================
+       MODAL 3: MODEL & ACOUSTIC BASIS TRANSPARENCY
+       ==================================================================== -->
+  <div id="infoModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-label="3D 模型与声学依据">
+    <div class="modal-panel">
+      <div class="card-title-row">
+        <div class="card-title">ⓘ 3D 模型规格与声学检测边界说明</div>
+        <button id="btnCloseInfo" class="btn-xs btn-ghost">✕ 关闭</button>
+      </div>
+      <ul style="padding-left:18px;font-size:13px;color:var(--muted);display:flex;flex-direction:column;gap:7px;">
+        <li><strong style="color:var(--fg);">原生 Blender 4.0 参数化人体模型：</strong>包含 35 个独立解剖网格（高细分 Fresnel X-Ray 光透躯干与头壳、10 对肋弓、双肺与支气管树、双穹顶膈肌、腹横肌、盆底肌、胸锁乳突肌/斜方肌、喉软骨与声带、软腭、舌肌及唇部），内置 20 组实时骨骼/变形目标（Shape Keys）。</li>
+        <li><strong style="color:var(--fg);">声学无创代理指标（非医疗影像）：</strong>实时麦克风通过纯本地 Web Audio DSP 估算基频音高、声门闭合紧度（谐波倾斜与谐波清晰度）以及喉位升降趋势（高频共振峰偏移），用于日常练唱发力引导，不替代专业喉镜医学检查。</li>
+        <li><strong style="color:var(--fg);">100% 本地隐私优先：</strong>麦克风录音、Before/After 试听音频、可选摄像头姿态辅助和本地歌曲拆解均在你的浏览器内实时计算，不会上传到任何第三方服务器。</li>
+      </ul>
+    </div>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <!-- Scripts (Zero External CDNs — Works Identically Offline, Local Server & GitHub Pages!) -->
+  <script src="./assets/vocal_three_bundle.min.js"></script>
+  <script src="./songs_data.js"></script>
+  <script src="./dsp_engine.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>

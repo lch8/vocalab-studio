@@ -1,0 +1,21 @@
+{
+  "name": "vocalab-studio",
+  "version": "2.0.0",
+  "description": "声境 · Vocalab Studio 2.0 — Blender 4.0 glTF 3D Anatomy + Three.js Fresnel X-Ray + Real-Time Singing Acoustic DSP + Audio-to-VocalScore Studio",
+  "main": "index.js",
+  "scripts": {
+    "start": "/usr/bin/python3 server/app.py",
+    "verify": "bash scripts/verify_stack.sh",
+    "build:glb": "blender --background --python assets/build_vocal_anatomy.py && cp out/vocal_anatomy.glb assets/ && cp out/vocal_anatomy.glb web/assets/",
+    "build:3d": "npx rollup src/vocal_three_engine.js --file out/vocal_three_bundle.js --format iife --plugin @rollup/plugin-node-resolve && npx terser out/vocal_three_bundle.js -c -m -o web/assets/vocal_three_bundle.min.js"
+  },
+  "keywords": [],
+  "type": "commonjs",
+  "dependencies": {
+    "@rollup/plugin-node-resolve": "^16.1.0",
+    "esbuild": "^0.28.2",
+    "rollup": "^5.2.1",
+    "terser": "^5.51.4",
+    "three": "^0.188.0"
+  }
+}
