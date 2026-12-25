@@ -932,20 +932,113 @@
       });
     });
 
+    // Attach real uploaded audio timestamps if present
+    phrases.forEach((p, idx) => {
+      const sec = score.sections[idx];
+      if (sec && typeof sec.audioStartSec === 'number') {
+        p.audioStartSec = sec.audioStartSec;
+        p.audioEndSec = sec.audioEndSec;
+      }
+    });
+
     const chorusIdx = phrases.findIndex(p => p.part.includes('副歌') || p.difficulty === '高音重点');
-    return assignGlobalTimes({
+    const adapted = assignGlobalTimes({
       id: score.songId || fallbackId,
       title: meta.title || '自定义解析歌曲',
-      artist: meta.source === 'browser_parsed' ? '本地音频浏览器自动拆解' : 'VocalScore 自动解析曲目',
+      artist: meta.source === 'real_audio_upload' ? '原曲音频（支持伴奏模式与变速）' : 'VocalScore 自动解析曲目',
       style: meta.style || '自定义解析',
       key: meta.originalKey || 'C 大调',
       bpm: meta.bpm || 80,
       range: rng.lowestNote && rng.highestNote ? `${rng.lowestNote} – ${rng.highestNote}` : `${midiToName(Math.min(...phrases.flatMap(p => p.words.map(w => w.midi))))} – ${midiToName(Math.max(...phrases.flatMap(p => p.words.map(w => w.midi))))}`,
-      difficulty: '自定义',
+      difficulty: '原曲定制',
       isTemplate: false,
+      hasRealAudio: !!score.audioBuffer,
+      audioBuffer: score.audioBuffer || null,
+      waveformBins: score.waveformBins || null,
       defaultPhraseIndex: chorusIdx >= 0 ? chorusIdx : 0,
       phrases
     });
+    return adapted;
+  }
+
+  /* ------------------------------------------------------------------------
+     In-Place 3D Organ Quick-Inspect Cards (Non-disruptive popover!)
+     ------------------------------------------------------------------------ */
+  const ORGAN_CARDS = {
+    ribs: {
+      title: '下肋扩张（气息引擎）',
+      badge: '吸气撑开 · 发声慢收',
+      feel: '双手卡在最下方两根肋骨外侧，吸气时感觉手掌被横向撑开，唱歌时尽量延迟它回缩。',
+      mistake: '常见误区：吸气时拼命抬胸口和肩膀，唱两个字就没气了。',
+      view: 'torso',
+      drillId: 'diaphragm'
+    },
+    diaphragm: {
+      title: '双穹顶膈肌（稳气底盘）',
+      badge: '下降吸气 · 弹性托气',
+      feel: '想象腰腹像一圈充气泳圈稳稳托着声音，长音尾段小腹微微向里收稳。',
+      mistake: '常见误区：一唱高音就把肚子猛往里硬憋，反而顶紧嗓子。',
+      view: 'torso',
+      drillId: 'diaphragm'
+    },
+    closure: {
+      title: '双侧声带（声音源头）',
+      badge: '轻柔靠拢 · 弹性振动',
+      feel: '像轻松叹气说话一样起音，声带轻巧贴合不漏气也不撞击。',
+      mistake: '常见误区：害怕声音小而用力挤压声带，导致嗓子发干发哑。',
+      view: 'larynx',
+      drillId: 'closure'
+    },
+    ct_ta: {
+      title: '高音拉伸肌 / 环甲肌',
+      badge: '拉长变薄 · 轻盈挂高音',
+      feel: '唱高音时音量先收轻一格、口型微竖圆，像坐电梯一样轻滑挂上去。',
+      mistake: '常见误区：硬用低音的厚重胸声往上喊，到换声点直接破音。',
+      view: 'larynx',
+      drillId: 'ct_ta'
+    },
+    larynx: {
+      title: '喉结位置（松弛通道）',
+      badge: '稳居中低 · 零紧绷',
+      feel: '高音前偷偷做个「半打哈欠」动作，感受喉咙后壁变凉变宽。',
+      mistake: '常见误区：音越高喉结越往上蹿，声音立刻变尖变挤。',
+      view: 'larynx',
+      drillId: 'larynx'
+    },
+    soft_palate: {
+      title: '软腭与口腔后共鸣',
+      badge: '微笑微抬 · 立体通透',
+      feel: '像闻到一阵清甜花香一样轻轻挑起口腔后顶，声音瞬间变立体明亮。',
+      mistake: '常见误区：口腔后部塌陷、横着咧嘴唱，声音又扁又白。',
+      view: 'tract',
+      drillId: 'soft_palate'
+    },
+    tongue_jaw: {
+      title: '舌体与下颌（咬字出口）',
+      badge: '下巴垂落 · 舌尖轻巧',
+      feel: '舌尖轻轻靠在下排门牙内侧，下巴自然往下挂，绝不往前伸或僵硬咬牙。',
+      mistake: '常见误区：唱高音时舌根往喉咙里回缩（吞音/压喉）。',
+      view: 'tract',
+      drillId: 'larynx'
+    },
+    neck_shoulders: {
+      title: '肩颈防代偿警戒区',
+      badge: '双肩下沉 · 视线平视',
+      feel: '唱歌时脖子应能随时轻松左右微转；只要转不动头就是脖子在偷偷帮倒忙。',
+      mistake: '常见误区：仰头瞪眼、耸肩绷青筋去够高音。',
+      view: 'full',
+      drillId: 'neck_shoulders'
+    }
+  };
+
+  function getHardestTwoWordIndex(phrase) {
+    if (!phrase || !phrase.words || phrase.words.length < 2) return 0;
+    let bestIdx = 0, bestScore = -1;
+    for (let i = 0; i < phrase.words.length - 1; i++) {
+      const score = phrase.words[i].midi + phrase.words[i + 1].midi + (phrase.words[i].mark === '○' || phrase.words[i + 1].mark === '○' ? 3 : 0);
+      if (score > bestScore) { bestScore = score; bestIdx = i; }
+    }
+    return bestIdx;
   }
 
   /* ------------------------------------------------------------------------
@@ -989,7 +1082,6 @@
     const progress = Math.max(0, Math.min(1, localTimeSec / Math.max(0.1, phrase.duration)));
     const isInhaleWindow = localTimeSec < 0.24 || (activeWord && activeWord.mark === '∨' && (localTimeSec - activeWord.start) < 0.20);
 
-    // Smoothly blend MIDI pitch across note boundaries for organic biomechanical motion & timeline curves
     let smoothMidi = (words[0] ? words[0].midi : 62) + transposeShift;
     if (activeWord) {
       const wFrac = Math.max(0, Math.min(1, (localTimeSec - activeWord.start) / Math.max(0.05, activeWord.dur)));
@@ -1053,11 +1145,13 @@
     VOICE_PRESETS,
     MARK_MEANINGS,
     DRILLS,
+    ORGAN_CARDS,
     CURATED_SONGS: [SONG_SHANHAI],
     HOT_TEMPLATES,
     midiToName,
     midiToHz,
     adaptVocalScoreJson,
+    getHardestTwoWordIndex,
     sampleAnatomyState
   };
 })(window);

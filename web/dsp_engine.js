@@ -1,14 +1,33 @@
 /* ==========================================================================
-   声境 · Vocalab Studio 2.0 — Web Audio Piano Guide, Real Dry-Mic PCM
-   Recorder (Before/After WAV + Reverb Toggle), Singing Acoustic DSP (YIN,
-   H1*-H2*, CPP, ΔF3/F4, Twang), Optional Local Webcam Posture Tracker, and
-   In-Browser Audio-to-VocalScore Auto-Parser
+   声境 · Vocalab Studio 3.0 — Formant Singing Vocal Guide, Piano/Backing Synth,
+   Real Uploaded Track Player with Live Karaoke Vocal Reduction, Dry-Mic PCM
+   WAV Before/After Recorder, Singing Acoustic DSP, Local Posture Tracker, and
+   In-Browser Audio + LRC Auto-Parser
    ========================================================================== */
 
 (function (global) {
   function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
   function midiToHz(midi) { return 440 * Math.pow(2, (midi - 69) / 12); }
   function hzToMidi(hz) { return hz > 20 ? 69 + 12 * Math.log2(hz / 440) : 0; }
+
+  // Vowel formant lookup (F1, F2, F3 in Hz) for natural singing formant synthesis
+  const VOWEL_FORMANTS = {
+    a: [730, 1180, 2650],
+    o: [490, 880, 2550],
+    u: [360, 740, 2450],
+    e: [520, 1850, 2680],
+    i: [330, 2200, 2950]
+  };
+
+  function guessVowelFromChar(ch, mark) {
+    if (mark === '○') return 'o';
+    if (!ch) return 'a';
+    if ('呜五无雾路书珠突如'.includes(ch)) return 'u';
+    if ('一你里起底迷泥气微飞'.includes(ch)) return 'i';
+    if ('风梦空东勇涌动光浪长海抱'.includes(ch)) return 'o';
+    if ('夜街切越月雪灭结'.includes(ch)) return 'e';
+    return 'a';
+  }
 
   function createImpulseResponse(ctx, seconds = 1.45, decay = 2.6) {
     const rate = ctx.sampleRate;
@@ -34,8 +53,8 @@
     writeStr(8, 'WAVE');
     writeStr(12, 'fmt ');
     view.setUint32(16, 16, true);
-    view.setUint16(20, 1, true); // PCM
-    view.setUint16(22, 1, true); // mono
+    view.setUint16(20, 1, true);
+    view.setUint16(22, 1, true);
     view.setUint32(24, sampleRate, true);
     view.setUint32(28, sampleRate * 2, true);
     view.setUint16(32, 2, true);
@@ -52,7 +71,7 @@
   }
 
   /* ------------------------------------------------------------------------
-     1. Polyphonic Piano Guide, Vocal Cue & Studio Reverb Playback Engine
+     1. Guide Audio Engine (Formant Vocal Guide + Piano + Soft Pad + Real Track Karaoke!)
      ------------------------------------------------------------------------ */
   class GuideAudioEngine {
     constructor() {
@@ -60,7 +79,10 @@
       this.master = null;
       this.reverbNode = null;
       this.reverbGain = null;
+      this.volume = 0.76;
       this.activeNodes = [];
+      this.realTrackSource = null;
+      this.realTrackNodes = [];
     }
 
     ensureContext() {
@@ -69,13 +91,13 @@
         if (!AC) return null;
         this.ctx = new AC();
         this.master = this.ctx.createGain();
-        this.master.gain.value = 0.72;
+        this.master.gain.value = this.volume;
         this.master.connect(this.ctx.destination);
 
         this.reverbNode = this.ctx.createConvolver();
-        this.reverbNode.buffer = createImpulseResponse(this.ctx, 1.35, 2.8);
+        this.reverbNode.buffer = createImpulseResponse(this.ctx, 1.38, 2.7);
         this.reverbGain = this.ctx.createGain();
-        this.reverbGain.gain.value = 0.24;
+        this.reverbGain.gain.value = 0.25;
         this.reverbNode.connect(this.reverbGain);
         this.reverbGain.connect(this.master);
       }
@@ -85,12 +107,205 @@
       return this.ctx;
     }
 
+    setVolume(val) {
+      this.volume = clamp(val, 0, 1);
+      if (this.master && this.ctx) {
+        this.master.gain.setTargetAtTime(this.volume, this.ctx.currentTime, 0.02);
+      }
+    }
+
+    stopRealTrack() {
+      if (this.realTrackSource) {
+        try { this.realTrackSource.stop(); } catch (_) {}
+        try { this.realTrackSource.disconnect(); } catch (_) {}
+        this.realTrackSource = null;
+      }
+      this.realTrackNodes.forEach(n => { try { n.disconnect(); } catch (_) {} });
+      this.realTrackNodes = [];
+    }
+
     stopAll() {
+      this.stopRealTrack();
       this.activeNodes.forEach(n => {
         try { n.stop(); } catch (_) {}
         try { n.disconnect(); } catch (_) {}
       });
       this.activeNodes = [];
+    }
+
+    /**
+     * Plays a user-uploaded real song AudioBuffer from offsetSec with optional
+     * Karaoke mid-side vocal reduction (keeps bass punchy while ducking center vocal!)
+     */
+    startRealTrack(audioBuffer, offsetSec = 0, durationSec = null, playbackRate = 1.0, karaokeMode = false) {
+      this.stopRealTrack();
+      const ctx = this.ensureContext();
+      if (!ctx || !audioBuffer) return;
+
+      const src = ctx.createBufferSource();
+      src.buffer = audioBuffer;
+      src.playbackRate.value = clamp(playbackRate, 0.5, 1.5);
+      const outGain = ctx.createGain();
+      outGain.gain.value = 0.92;
+
+      if (karaokeMode && audioBuffer.numberOfChannels >= 2) {
+        // Real-time stereo mid-side vocal canceller: keep mono sub-bass (<210Hz) + stereo side (L-R)
+        const splitter = ctx.createChannelSplitter(2);
+        const invR = ctx.createGain();
+        invR.gain.value = -1;
+        const sideSum = ctx.createGain();
+        sideSum.gain.value = 0.85;
+        const sideHP = ctx.createBiquadFilter();
+        sideHP.type = 'highpass';
+        sideHP.frequency.value = 180;
+
+        const bassSum = ctx.createGain();
+        bassSum.gain.value = 0.55;
+        const bassLP = ctx.createBiquadFilter();
+        bassLP.type = 'lowpass';
+        bassLP.frequency.value = 210;
+
+        src.connect(splitter);
+        // Side (L - R)
+        splitter.connect(sideSum, 0);
+        splitter.connect(invR, 1);
+        invR.connect(sideSum);
+        sideSum.connect(sideHP);
+        sideHP.connect(outGain);
+        // Punchy low bass (L + R lowpass)
+        splitter.connect(bassSum, 0);
+        splitter.connect(bassSum, 1);
+        bassSum.connect(bassLP);
+        bassLP.connect(outGain);
+
+        this.realTrackNodes.push(splitter, invR, sideSum, sideHP, bassSum, bassLP, outGain);
+      } else if (karaokeMode) {
+        // Mono track gentle vocal presence dip
+        const dip = ctx.createBiquadFilter();
+        dip.type = 'peaking';
+        dip.frequency.value = 1850;
+        dip.Q.value = 0.9;
+        dip.gain.value = -11;
+        src.connect(dip);
+        dip.connect(outGain);
+        this.realTrackNodes.push(dip, outGain);
+      } else {
+        src.connect(outGain);
+        this.realTrackNodes.push(outGain);
+      }
+
+      outGain.connect(this.master);
+      const safeOff = clamp(offsetSec, 0, Math.max(0, audioBuffer.duration - 0.05));
+      if (durationSec && durationSec > 0.05) {
+        src.start(ctx.currentTime, safeOff, Math.min(durationSec, audioBuffer.duration - safeOff));
+      } else {
+        src.start(ctx.currentTime, safeOff);
+      }
+      this.realTrackSource = src;
+    }
+
+    /**
+     * Formant-filtered human singing hum/vowel guide (much easier for beginners to imitate than raw beeps!)
+     */
+    playVocalFormantNote(midi, durSec = 0.58, vel = 0.42, mark = '', ch = '') {
+      const ctx = this.ensureContext();
+      if (!ctx) return;
+      const now = ctx.currentTime;
+      const hz = midiToHz(midi);
+      const vowelKey = guessVowelFromChar(ch, mark);
+      const [f1Hz, f2Hz, f3Hz] = VOWEL_FORMANTS[vowelKey] || VOWEL_FORMANTS.a;
+
+      // Glottal harmonic source (blended sawtooth + warm triangle)
+      const oscSaw = ctx.createOscillator();
+      const oscTri = ctx.createOscillator();
+      oscSaw.type = 'sawtooth';
+      oscTri.type = 'triangle';
+      oscSaw.frequency.setValueAtTime(hz, now);
+      oscTri.frequency.setValueAtTime(hz, now);
+
+      // Natural expressive vibrato after onset (5.3 Hz, stronger on ~ sustain notes)
+      const vibOsc = ctx.createOscillator();
+      const vibGain = ctx.createGain();
+      vibOsc.frequency.setValueAtTime(5.3, now);
+      vibGain.gain.setValueAtTime(0.0, now);
+      vibGain.gain.linearRampToValueAtTime(hz * (mark === '~' ? 0.014 : 0.006), now + Math.min(0.28, durSec * 0.55));
+      vibOsc.connect(vibGain);
+      vibGain.connect(oscSaw.frequency);
+      vibGain.connect(oscTri.frequency);
+
+      const srcMix = ctx.createGain();
+      const sawG = ctx.createGain();
+      const triG = ctx.createGain();
+      sawG.gain.value = mark === '☁' ? 0.28 : 0.48;
+      triG.gain.value = 0.52;
+      oscSaw.connect(sawG);
+      oscTri.connect(triG);
+      sawG.connect(srcMix);
+      triG.connect(srcMix);
+
+      // Soft breathy air layer for ☁ notes
+      let noiseSrc = null;
+      if (mark === '☁') {
+        const nBuf = ctx.createBuffer(1, Math.floor(ctx.sampleRate * (durSec + 0.1)), ctx.sampleRate);
+        const nd = nBuf.getChannelData(0);
+        for (let i = 0; i < nd.length; i++) nd[i] = (Math.random() * 2 - 1) * 0.14;
+        noiseSrc = ctx.createBufferSource();
+        noiseSrc.buffer = nBuf;
+        const nbp = ctx.createBiquadFilter();
+        nbp.type = 'bandpass';
+        nbp.frequency.value = 2400;
+        nbp.Q.value = 1.4;
+        noiseSrc.connect(nbp);
+        nbp.connect(srcMix);
+      }
+
+      // Parallel 3-formant vocal tract bank (F1, F2, F3)
+      const formantOut = ctx.createGain();
+      [
+        { f: f1Hz, q: 5.5, g: 0.72 },
+        { f: f2Hz, q: 7.5, g: 0.42 },
+        { f: f3Hz, q: 9.0, g: 0.18 }
+      ].forEach(({ f, q, g }) => {
+        const bp = ctx.createBiquadFilter();
+        bp.type = 'bandpass';
+        bp.frequency.setValueAtTime(f, now);
+        bp.Q.setValueAtTime(q, now);
+        const fg = ctx.createGain();
+        fg.gain.value = g;
+        srcMix.connect(bp);
+        bp.connect(fg);
+        fg.connect(formantOut);
+      });
+
+      // Gentle warmth lowpass & singing envelope
+      const warmLP = ctx.createBiquadFilter();
+      warmLP.type = 'lowpass';
+      warmLP.frequency.setValueAtTime(3400, now);
+
+      const env = ctx.createGain();
+      const peak = clamp(vel * 1.15, 0.06, 0.75);
+      env.gain.setValueAtTime(0.0001, now);
+      env.gain.linearRampToValueAtTime(peak, now + Math.min(0.065, durSec * 0.22));
+      env.gain.setValueAtTime(peak * 0.92, now + Math.max(0.07, durSec - 0.08));
+      env.gain.exponentialRampToValueAtTime(0.0008, now + durSec + 0.12);
+
+      formantOut.connect(warmLP);
+      warmLP.connect(env);
+      env.connect(this.master);
+      if (this.reverbNode) env.connect(this.reverbNode);
+
+      oscSaw.start(now);
+      oscTri.start(now);
+      vibOsc.start(now);
+      if (noiseSrc) noiseSrc.start(now);
+
+      const stopAt = now + durSec + 0.14;
+      oscSaw.stop(stopAt);
+      oscTri.stop(stopAt);
+      vibOsc.stop(stopAt);
+      if (noiseSrc) noiseSrc.stop(stopAt);
+      this.activeNodes.push(oscSaw, oscTri, vibOsc);
+      if (noiseSrc) this.activeNodes.push(noiseSrc);
     }
 
     playPianoNote(midi, durSec = 0.55, vel = 0.42, isBreathCue = false) {
@@ -133,6 +348,15 @@
       o1.stop(now + durSec + 0.16);
       o2.stop(now + durSec + 0.16);
       this.activeNodes.push(o1, o2);
+    }
+
+    playGuideNote(mode, midi, durSec, vel = 0.42, mark = '', ch = '') {
+      if (mode === 'backing') return; // Pure chord backing only
+      if (mode === 'vocal') {
+        this.playVocalFormantNote(midi, durSec, vel, mark, ch);
+      } else {
+        this.playPianoNote(midi, durSec, vel, mark === '☁');
+      }
     }
 
     playChord(midis, durSec = 1.6, vel = 0.14) {
@@ -196,7 +420,7 @@
         this.activeNodes.push(o);
       } else if (pattern === 'yawn') {
         [67, 64, 60, 57].forEach((m, i) => {
-          setTimeout(() => this.playPianoNote(m, 0.62 * scale, 0.32), i * 480 * scale);
+          setTimeout(() => this.playVocalFormantNote(m, 0.56 * scale, 0.34, '○', '哦'), i * 480 * scale);
         });
       } else if (pattern === 'hiss') {
         const dur = 3.2 * scale;
@@ -221,18 +445,17 @@
         this.activeNodes.push(src);
       } else if (pattern === 'hum') {
         [60, 62, 64, 62, 60].forEach((m, i) => {
-          setTimeout(() => this.playPianoNote(m, 0.50 * scale, 0.30, true), i * 420 * scale);
+          setTimeout(() => this.playVocalFormantNote(m, 0.46 * scale, 0.32, '○', '嗯'), i * 420 * scale);
         });
       } else if (pattern === 'bubble') {
         [53, 55, 57, 60].forEach((m, i) => {
-          setTimeout(() => this.playPianoNote(m, 0.56 * scale, 0.34), i * 460 * scale);
+          setTimeout(() => this.playVocalFormantNote(m, 0.52 * scale, 0.34, '', '啊'), i * 460 * scale);
         });
       } else {
         this.playChord([57, 64, 69], 2.2 * scale, 0.20);
       }
     }
 
-    // Synthetic Before (pressed strained high-larynx) vs After (warm relaxed balanced) comparison
     playDemoCompare(kind, withReverb = true) {
       const ctx = this.ensureContext();
       if (!ctx) return;
@@ -249,7 +472,6 @@
 
         const isBefore = kind === 'before';
         o.type = isBefore ? 'sawtooth' : 'triangle';
-        // Before goes slightly flat/strained on high note with sharp nasal harshness; After is centered & lush
         const pitchOffset = isBefore && m >= 69 ? -0.35 : 0;
         o.frequency.setValueAtTime(midiToHz(m + pitchOffset), t0);
 
@@ -330,7 +552,6 @@
       cmnd[tau] = running > 1e-9 ? (diff[tau] * tau) / running : 1;
     }
 
-    // Lag-weighted first local minimum prevents 2x / 4x subharmonic jumps on breathy voices!
     let bestTau = -1;
     let bestScore = 10;
     for (let tau = minLag + 1; tau < maxLag - 1; tau++) {
@@ -344,7 +565,6 @@
     }
     if (bestTau < 0) return { hz: 0, clarity: 0 };
 
-    // Parabolic interpolation
     const s0 = cmnd[bestTau - 1], s1 = cmnd[bestTau], s2 = cmnd[bestTau + 1];
     const denom = 2 * (2 * s1 - s2 - s0);
     const shift = Math.abs(denom) > 1e-9 ? (s2 - s0) / denom : 0;
@@ -381,11 +601,7 @@
         throw new Error('当前浏览器不支持麦克风采集，请使用 HTTPS 环境打开。');
       }
       this.stream = await navigator.mediaDevices.getUserMedia({
-        audio: {
-          echoCancellation: false,
-          noiseSuppression: false,
-          autoGainControl: false
-        }
+        audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false }
       });
       const AC = global.AudioContext || global.webkitAudioContext;
       this.ctx = new AC();
@@ -395,7 +611,6 @@
       this.analyser.fftSize = 2048;
       this.analyser.smoothingTimeConstant = 0.35;
 
-      // Capture dry PCM samples for real Before/After WAV playback
       this.recordedChunks = [];
       this.frames = [];
       this.proc = this.ctx.createScriptProcessor(2048, 1, 1);
@@ -404,8 +619,7 @@
 
       this.proc.onaudioprocess = (ev) => {
         if (!this.active) return;
-        const ch = ev.inputBuffer.getChannelData(0);
-        this.recordedChunks.push(new Float32Array(ch));
+        this.recordedChunks.push(new Float32Array(ev.inputBuffer.getChannelData(0)));
       };
 
       src.connect(this.analyser);
@@ -449,9 +663,7 @@
         const h2 = peakDbNear(hz * 2, 3);
         h1h2 = clamp(h1 - h2, -8, 18);
 
-        // Harmonic-peak upper-formant centroid (2100 - 4600 Hz) avoids raw cepstral valleys on high notes
-        let wSum = 0, wfSum = 0;
-        let lowE = 0, twE = 0;
+        let wSum = 0, wfSum = 0, lowE = 0, twE = 0;
         const maxHarm = Math.min(28, Math.floor(4600 / hz));
         for (let h = 1; h <= maxHarm; h++) {
           const fh = h * hz;
@@ -459,15 +671,10 @@
           const lin = Math.pow(10, clamp((db + 90) / 25, 0, 4));
           if (fh < 1500) lowE += lin;
           if (fh >= 2400 && fh <= 4200) twE += lin;
-          if (fh >= 2100 && fh <= 4600) {
-            wSum += lin;
-            wfSum += lin * fh;
-          }
+          if (fh >= 2100 && fh <= 4600) { wSum += lin; wfSum += lin * fh; }
         }
         if (wSum > 0.01) f34 = wfSum / wSum;
         twang = clamp((twE / Math.max(1e-5, lowE + twE)) * 2.4, 0, 1);
-
-        // Cepstral-like harmonicity proxy combining clarity & H1 prominence above spectral floor
         cpp = clamp(4.5 + clarity * 12.5 + clamp((h1 + 65) / 10, 0, 4), 4, 21);
       }
 
@@ -482,23 +689,9 @@
       const lipSpread = clamp(Math.max(0, (f34 - 3180) / 700), 0, 0.85);
 
       this.latest = {
-        active: true,
-        voiced,
-        f0: hz,
-        midi,
-        rms,
-        amp,
-        h1h2,
-        cpp,
-        f34,
-        df34,
-        twang,
-        closure,
-        larynxHeight,
-        neckTension,
-        shoulderLift: shLift,
-        chinLift: chLift,
-        lipSpread,
+        active: true, voiced, f0: hz, midi, rms, amp,
+        h1h2, cpp, f34, df34, twang, closure, larynxHeight,
+        neckTension, shoulderLift: shLift, chinLift: chLift, lipSpread,
         diaphragmHold: voiced ? clamp(0.35 + amp * 0.55 - Math.max(0, 0.35 - closure) * 0.4, 0.2, 0.92) : 0.42,
         ct: highFactor,
         ta: 1 - highFactor * 0.58
@@ -506,19 +699,8 @@
 
       if (voiced) {
         this.frames.push({
-          t: performance.now(),
-          midi,
-          rms,
-          h1h2,
-          cpp,
-          df34,
-          twang,
-          closure,
-          larynxHeight,
-          neckTension,
-          shoulderLift: shLift,
-          chinLift: chLift,
-          lipSpread
+          t: performance.now(), midi, rms, h1h2, cpp, df34, twang,
+          closure, larynxHeight, neckTension, shoulderLift: shLift, chinLift: chLift, lipSpread
         });
       }
       return this.latest;
@@ -529,34 +711,25 @@
       const totalLen = this.recordedChunks.reduce((acc, a) => acc + a.length, 0);
       const merged = new Float32Array(totalLen);
       let off = 0;
-      for (const chunk of this.recordedChunks) {
-        merged.set(chunk, off);
-        off += chunk.length;
-      }
+      for (const chunk of this.recordedChunks) { merged.set(chunk, off); off += chunk.length; }
       const sr = this.sampleRate;
       const capturedFrames = this.frames.slice();
 
       try { if (this.proc) this.proc.disconnect(); } catch (_) {}
       try { if (this.stream) this.stream.getTracks().forEach(t => t.stop()); } catch (_) {}
       try { if (this.ctx) this.ctx.close(); } catch (_) {}
-      this.stream = null;
-      this.ctx = null;
-      this.analyser = null;
-      this.proc = null;
+      this.stream = null; this.ctx = null; this.analyser = null; this.proc = null;
       this.latest.active = false;
 
       const wavBlob = totalLen > 400 ? encodeWavBlob(merged, sr) : null;
       return { wavBlob, durationSec: totalLen / Math.max(1, sr), frames: capturedFrames };
     }
 
-    // Upstream-First P0–P7 Single-Sentence Plain-Language Diagnosis
     diagnoseSession(frames, targetMidis) {
       if (!frames || frames.length < 6) {
         return {
-          code: 'NO_SIGNAL',
-          pass: false,
+          code: 'NO_SIGNAL', pass: false, drillId: 'diaphragm',
           headline: '刚才声音太轻或时间太短，离麦克风一拳距离再唱一遍试试！',
-          drillId: 'diaphragm',
           proDetail: '有效浊音帧不足（< 6 帧），未建立稳定声学统计。'
         };
       }
@@ -569,78 +742,40 @@
       const avgSpread = avg(f => f.lipSpread);
       const avgTwang = avg(f => f.twang);
 
-      // Breath decay check: compare last third RMS vs first third RMS
       const third = Math.max(2, Math.floor(frames.length / 3));
       const rmsStart = frames.slice(0, third).reduce((a, f) => a + f.rms, 0) / third;
       const rmsEnd = frames.slice(-third).reduce((a, f) => a + f.rms, 0) / third;
       const tailDrop = rmsStart > 0.015 && rmsEnd / rmsStart < 0.56;
 
-      // Pitch error vs target phrase median
       const targetAvg = targetMidis && targetMidis.length
-        ? targetMidis.reduce((a, b) => a + b, 0) / targetMidis.length
-        : 64;
-      const sangAvg = avg(f => f.midi);
-      const pitchDiff = sangAvg - targetAvg;
+        ? targetMidis.reduce((a, b) => a + b, 0) / targetMidis.length : 64;
+      const pitchDiff = avg(f => f.midi) - targetAvg;
 
-      // Priority P0: Posture / Neck Compensation
       if (avgSh > 0.38 || avgCh > 0.36) {
-        return {
-          code: 'P0_POSTURE', pass: false, drillId: 'neck_shoulders',
-          headline: '刚才唱高音时有点耸肩或抬头，先花 20 秒松开肩颈再唱，声音马上会轻松一半！',
-          proDetail: `P0 姿态代偿：肩部上抬 ${(avgSh * 100).toFixed(0)}% / 仰头 ${(avgCh * 100).toFixed(0)}%。`
-        };
+        return { code: 'P0_POSTURE', pass: false, drillId: 'neck_shoulders', headline: '刚才唱高音时有点耸肩或抬头，先花 20 秒松开肩颈再唱，声音马上会轻松一半！', proDetail: `P0 姿态代偿：肩部 ${(avgSh * 100).toFixed(0)}% / 仰头 ${(avgCh * 100).toFixed(0)}%。` };
       }
-      // Priority P1: Breath Tail Collapse
       if (tailDrop) {
-        return {
-          code: 'P1_BREATH', pass: false, drillId: 'diaphragm',
-          headline: '句尾气息掉得有点快，唱到后半句时腰两侧像泳圈再往外撑住一下！',
-          proDetail: `P1 气息衰减：末段声压降至首段 ${Math.round((rmsEnd / rmsStart) * 100)}%。`
-        };
+        return { code: 'P1_BREATH', pass: false, drillId: 'diaphragm', headline: '句尾气息掉得有点快，唱到后半句时腰两侧像泳圈再往外撑住一下！', proDetail: `P1 气息衰减：末段声压降至首段 ${Math.round((rmsEnd / rmsStart) * 100)}%。` };
       }
-      // Priority P2: Pressed Phonation / High Larynx
       if (avgLar > 0.34 || avgH1H2 < -0.6) {
-        return {
-          code: 'P2_PRESSED', pass: false, drillId: 'larynx',
-          headline: '高音处喉咙有点往上顶紧，做 20 秒「轻打哈欠」再唱，卡嗓感立刻消失！',
-          proDetail: `P2 喉位偏高/挤压：H1*-H2* = ${avgH1H2.toFixed(1)} dB，ΔF3/F4 上移显著。`
-        };
+        return { code: 'P2_PRESSED', pass: false, drillId: 'larynx', headline: '高音处喉咙有点往上顶紧，做 20 秒「轻打哈欠」再唱，卡嗓感立刻消失！', proDetail: `P2 喉位偏高/挤压：H1*-H2* = ${avgH1H2.toFixed(1)} dB，ΔF3/F4 上移显著。` };
       }
-      // Priority P3: Breathy / Weak Closure
       if (avgH1H2 > 8.2 || avgCpp < 8.5) {
-        return {
-          code: 'P3_BREATHY', pass: false, drillId: 'closure',
-          headline: '声音稍微有点散、带点漏气，做 18 秒「气泡音接轻叹」把声音聚拢就稳了！',
-          proDetail: `P3 声门闭合偏松：H1*-H2* = ${avgH1H2.toFixed(1)} dB，CPP = ${avgCpp.toFixed(1)} dB。`
-        };
+        return { code: 'P3_BREATHY', pass: false, drillId: 'closure', headline: '声音稍微有点散、带点漏气，做 18 秒「气泡音接轻叹」把声音聚拢就稳了！', proDetail: `P3 声门闭合偏松：H1*-H2* = ${avgH1H2.toFixed(1)} dB，CPP = ${avgCpp.toFixed(1)} dB。` };
       }
-      // Priority P4: Horizontal Lip Spread / Tight Jaw
       if (avgSpread > 0.45) {
-        return {
-          code: 'P4_SPREAD', pass: false, drillId: 'soft_palate',
-          headline: '口型稍微横向拉宽了，把嘴唇往中间微微聚圆一点，音色会更立体！',
-          proDetail: `P4 口型横展：高频共振偏扁（唇展估算 ${(avgSpread * 100).toFixed(0)}%）。`
-        };
+        return { code: 'P4_SPREAD', pass: false, drillId: 'soft_palate', headline: '口型稍微横向拉宽了，把嘴唇往中间微微聚圆一点，音色会更立体！', proDetail: `P4 口型横展：高频共振偏扁。` };
       }
-      // Priority P5: Flat Resonance / Low Twang
       if (avgTwang < 0.24) {
-        return {
-          code: 'P5_RESONANCE', pass: false, drillId: 'soft_palate',
-          headline: '气息很稳！如果微微带一点微笑「闻花香」抬起口腔后部，声音会更通透明亮。',
-          proDetail: `P5 共鸣偏闷：2.4–4.2 kHz 能量比偏低（Twang ${(avgTwang * 100).toFixed(0)}%）。`
-        };
+        return { code: 'P5_RESONANCE', pass: false, drillId: 'soft_palate', headline: '气息很稳！如果微微带一点微笑「闻花香」抬起口腔后部，声音会更通透明亮。', proDetail: `P5 共鸣偏闷：Twang ${(avgTwang * 100).toFixed(0)}%。` };
       }
-      // Priority P6: Pitch consistently off (>2.2 semitones)
       if (Math.abs(pitchDiff) > 2.4) {
         return {
           code: 'P6_PITCH', pass: false, drillId: 'ct_ta',
-          headline: pitchDiff < 0
-            ? '整体音高比导音偏低了一点，点右上角「降 2 个半音」调到最舒服的调再唱！'
-            : '整体音高偏高了一点，先听一遍钢琴导音再轻轻跟上。',
+          headline: pitchDiff < 0 ? '整体音高比导音偏低了一点，点右上角「降调 -」调到最舒服的调再唱！' : '整体音高偏高了一点，先听一遍人声哼唱导音再轻轻跟上。',
           proDetail: `P6 音高偏移：均差 ${pitchDiff > 0 ? '+' : ''}${pitchDiff.toFixed(1)} 半音。`
         };
       }
-      // Priority P7: Pass!
       return {
         code: 'P7_PASS', pass: true, drillId: null,
         headline: '太棒了！这句气息稳、喉咙松弛、音色也很通透，可以标记「已掌握」练下一句啦！',
@@ -650,7 +785,7 @@
   }
 
   /* ------------------------------------------------------------------------
-     3. Optional 100% Local Webcam Posture Estimator (Zero Server Uploads)
+     3. Optional 100% Local Webcam Posture Estimator
      ------------------------------------------------------------------------ */
   class LocalPostureTracker {
     constructor(videoEl) {
@@ -682,7 +817,6 @@
       if (!this.active || !this.videoEl || this.videoEl.readyState < 2) return this.state;
       this.ctx.drawImage(this.videoEl, 0, 0, 64, 48);
       const img = this.ctx.getImageData(0, 0, 64, 48).data;
-      // Track upper-body silhouette vertical luminance centroid in center band
       let wSum = 0, ySum = 0;
       for (let y = 6; y < 44; y++) {
         for (let x = 14; x < 50; x++) {
@@ -695,7 +829,6 @@
       }
       const curY = wSum > 1 ? ySum / wSum : 24;
       if (this.baseY === null) this.baseY = curY;
-      // Moving upward in image (smaller y) correlates with shoulder rise / chin tilt
       const rise = clamp((this.baseY - curY) / 4.2, 0, 0.9);
       this.state.shoulderLift = this.state.shoulderLift * 0.78 + rise * 0.22;
       this.state.chinLift = this.state.chinLift * 0.80 + (rise * 0.72) * 0.20;
@@ -712,8 +845,40 @@
   }
 
   /* ------------------------------------------------------------------------
-     4. Client-Side In-Browser Audio-to-VocalScore Auto-Parser (Works on GitHub Pages!)
+     4. Real-Song Auto-Parser with LRC Sync + Retained Playable AudioBuffer + Waveform!
      ------------------------------------------------------------------------ */
+  function parseLrcLines(text) {
+    if (!text) return [];
+    const out = [];
+    const rx = /\[(\d{1,2}):(\d{2})(?:\.(\d{1,3}))?\](.*)/;
+    for (const rawLine of text.split(/\r?\n/)) {
+      const m = rawLine.trim().match(rx);
+      if (!m) continue;
+      const min = Number(m[1]);
+      const sec = Number(m[2]);
+      const frac = m[3] ? Number(m[3].padEnd(3, '0')) / 1000 : 0;
+      const lyric = m[4].trim();
+      if (lyric) out.push({ t: min * 60 + sec + frac, text: lyric });
+    }
+    return out.sort((a, b) => a.t - b.t);
+  }
+
+  function extractWaveformBins(channelData, nBins = 140) {
+    const bins = [];
+    const step = Math.max(1, Math.floor(channelData.length / nBins));
+    let peakMax = 0.001;
+    for (let i = 0; i < nBins; i++) {
+      let sq = 0;
+      const s0 = i * step;
+      const s1 = Math.min(channelData.length, s0 + step);
+      for (let k = s0; k < s1; k += 4) sq += channelData[k] * channelData[k];
+      const rms = Math.sqrt(sq / Math.max(1, (s1 - s0) / 4));
+      bins.push(rms);
+      if (rms > peakMax) peakMax = rms;
+    }
+    return bins.map(v => Number(clamp(v / peakMax, 0.06, 1).toFixed(3)));
+  }
+
   async function parseAudioFileInBrowser(file, lyricsText = '') {
     const AC = global.AudioContext || global.webkitAudioContext;
     const ctx = new AC();
@@ -721,11 +886,13 @@
     const audioBuf = await ctx.decodeAudioData(arr.slice(0));
     const sr = audioBuf.sampleRate;
     const mono = audioBuf.getChannelData(0);
+    const totalDur = audioBuf.duration;
+    const waveformBins = extractWaveformBins(mono, 160);
 
-    // Limit to first 75 seconds for snappy instant parsing in browser
-    const maxSamples = Math.min(mono.length, Math.floor(sr * 75));
+    // Analyze up to 180s cleanly (45ms hops)
+    const maxSamples = Math.min(mono.length, Math.floor(sr * 180));
     const winSize = 1024;
-    const hop = Math.max(256, Math.floor(sr * 0.04)); // 40ms frames
+    const hop = Math.max(256, Math.floor(sr * 0.045));
     const frames = [];
 
     for (let start = 0; start + winSize < maxSamples; start += hop) {
@@ -734,73 +901,96 @@
       for (let i = 0; i < winSize; i++) sq += slice[i] * slice[i];
       const rms = Math.sqrt(sq / winSize);
       const { hz, clarity } = rms > 0.014 ? detectPitchYIN(slice, sr) : { hz: 0, clarity: 0 };
-      const voiced = hz >= 80 && hz <= 920 && clarity >= 0.36;
+      const voiced = hz >= 80 && hz <= 920 && clarity >= 0.35;
       frames.push({ t: start / sr, rms, voiced, midi: voiced ? hzToMidi(hz) : 0 });
     }
     try { await ctx.close(); } catch (_) {}
 
-    // Segment into phrases wherever silence/unvoiced gap >= 0.32s
-    const phrasesRaw = [];
-    let cur = [];
-    let silentCount = 0;
-    const gapFrames = Math.max(4, Math.round(0.32 / (hop / sr)));
-    for (const f of frames) {
-      if (f.voiced) {
-        silentCount = 0;
-        cur.push(f);
-      } else {
-        silentCount++;
-        if (cur.length >= 6 && silentCount >= gapFrames) {
-          phrasesRaw.push(cur);
-          cur = [];
-        }
-      }
-    }
-    if (cur.length >= 6) phrasesRaw.push(cur);
+    const lrcLines = parseLrcLines(lyricsText);
+    const sections = [];
 
-    // Fallback if pure instrumental / weak vocal track
-    if (!phrasesRaw.length) {
-      const dummyNotes = [60, 62, 64, 65, 67, 65, 64, 62];
-      phrasesRaw.push(dummyNotes.map((m, i) => ({ t: i * 0.5, midi: m, rms: 0.1 })));
-    }
-
-    const lyricLines = lyricsText
-      .split(/\n+/)
-      .map(s => s.trim())
-      .filter(Boolean);
-
-    const sections = phrasesRaw.slice(0, 12).map((pf, idx) => {
-      // Cluster frames into 6–10 note slots per phrase
-      const lineStr = lyricLines[idx] || '';
-      const chars = lineStr
-        ? lineStr.replace(/\s+/g, '').split('').slice(0, 12)
-        : Array.from({ length: clamp(Math.round(pf.length / 5), 5, 10) }, (_, i) => ['啦', '啊', '哦', '嗯'][i % 4]);
-      const notes = [];
-      const bucket = Math.max(1, pf.length / chars.length);
-      for (let i = 0; i < chars.length; i++) {
-        const sub = pf.slice(Math.floor(i * bucket), Math.max(Math.floor((i + 1) * bucket), Math.floor(i * bucket) + 1));
-        const mids = sub.map(x => x.midi).filter(m => m > 0).sort((a, b) => a - b);
-        const med = mids.length ? Math.round(mids[Math.floor(mids.length / 2)]) : 64;
-        const dur = clamp((sub.length * hop) / sr, 0.35, 1.2);
-        notes.push({
-          lyric: chars[i],
-          midi: clamp(med, 45, 84),
-          dur: Number(dur.toFixed(2)),
-          mark: i === 0 ? '∨' : (med >= 69 ? '○' : (i === chars.length - 1 ? '⚓' : ''))
+    if (lrcLines.length >= 2) {
+      // Exact LRC-timestamped phrase alignment on the user's real song!
+      for (let i = 0; i < Math.min(24, lrcLines.length); i++) {
+        const tStart = lrcLines[i].t;
+        const tEnd = i + 1 < lrcLines.length ? Math.min(lrcLines[i + 1].t, tStart + 10) : Math.min(totalDur, tStart + 6.5);
+        const durTotal = Math.max(1.2, tEnd - tStart);
+        const chars = lrcLines[i].text.replace(/\s+/g, '').split('').slice(0, 14);
+        if (!chars.length) continue;
+        const subFrames = frames.filter(f => f.t >= tStart && f.t <= tEnd);
+        const notes = chars.map((ch, ci) => {
+          const w0 = tStart + (ci / chars.length) * durTotal;
+          const w1 = tStart + ((ci + 1) / chars.length) * durTotal;
+          const mids = subFrames.filter(f => f.voiced && f.t >= w0 && f.t <= w1).map(f => f.midi).sort((a, b) => a - b);
+          const med = mids.length ? Math.round(mids[Math.floor(mids.length / 2)]) : 64;
+          return {
+            lyric: ch,
+            midi: clamp(med, 45, 84),
+            dur: Number((durTotal / chars.length).toFixed(2)),
+            mark: ci === 0 ? '∨' : (med >= 69 ? '○' : (ci === chars.length - 1 ? '⚓' : ''))
+          };
+        });
+        const maxM = Math.max(...notes.map(n => n.midi));
+        sections.push({
+          sectionId: `lrc_${i + 1}`,
+          label: maxM >= 69 ? `副歌高音 · 第 ${i + 1} 句` : `原曲乐句 · 第 ${i + 1} 句`,
+          audioStartSec: Number(tStart.toFixed(2)),
+          audioEndSec: Number(tEnd.toFixed(2)),
+          notes,
+          beginnerCue: {
+            oneThing: maxM >= 69 ? '检测到这句有高音峰值：提前腰侧稳住，口型微竖圆轻挂上去' : '中音平稳段：跟着原曲律动轻松说话感送气',
+            drillId: maxM >= 69 ? 'ct_ta' : 'diaphragm'
+          },
+          directorCamera: { view: maxM >= 69 ? 'larynx' : 'torso' }
         });
       }
-      const maxM = Math.max(...notes.map(n => n.midi));
-      return {
-        sectionId: `parsed_${idx + 1}`,
-        label: maxM >= 69 ? `副歌段 · 第 ${idx + 1} 句` : `主歌段 · 第 ${idx + 1} 句`,
-        notes,
-        beginnerCue: {
-          oneThing: maxM >= 69 ? '检测到这句有高音峰值：提前腰侧稳住，口型微竖圆轻挂上去' : '中音平稳段：像轻松说话一样连贯送气，肩膀放松',
-          drillId: maxM >= 69 ? 'ct_ta' : 'diaphragm'
-        },
-        directorCamera: { view: maxM >= 69 ? 'larynx' : 'torso' }
-      };
-    });
+    } else {
+      // Automatic energy/voiced phrase segmentation
+      const phrasesRaw = [];
+      let cur = [], silentCount = 0;
+      const gapFrames = Math.max(4, Math.round(0.34 / (hop / sr)));
+      for (const f of frames) {
+        if (f.voiced) { silentCount = 0; cur.push(f); }
+        else {
+          silentCount++;
+          if (cur.length >= 6 && silentCount >= gapFrames) { phrasesRaw.push(cur); cur = []; }
+        }
+      }
+      if (cur.length >= 6) phrasesRaw.push(cur);
+      if (!phrasesRaw.length) {
+        phrasesRaw.push([60, 62, 64, 65, 67, 65, 64, 62].map((m, i) => ({ t: i * 0.5, midi: m, rms: 0.1 })));
+      }
+      const plainLines = lyricsText.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+      phrasesRaw.slice(0, 16).forEach((pf, idx) => {
+        const lineStr = plainLines[idx] || '';
+        const chars = lineStr
+          ? lineStr.replace(/\s+/g, '').split('').slice(0, 12)
+          : Array.from({ length: clamp(Math.round(pf.length / 5), 5, 10) }, (_, i) => ['啦', '啊', '哦', '嗯'][i % 4]);
+        const tStart = pf[0].t;
+        const tEnd = Math.min(totalDur, pf[pf.length - 1].t + 0.35);
+        const bucket = Math.max(1, pf.length / chars.length);
+        const notes = chars.map((ch, i) => {
+          const sub = pf.slice(Math.floor(i * bucket), Math.max(Math.floor((i + 1) * bucket), Math.floor(i * bucket) + 1));
+          const mids = sub.map(x => x.midi).filter(m => m > 0).sort((a, b) => a - b);
+          const med = mids.length ? Math.round(mids[Math.floor(mids.length / 2)]) : 64;
+          const dur = clamp((sub.length * hop) / sr, 0.32, 1.35);
+          return { lyric: ch, midi: clamp(med, 45, 84), dur: Number(dur.toFixed(2)), mark: i === 0 ? '∨' : (med >= 69 ? '○' : (i === chars.length - 1 ? '⚓' : '')) };
+        });
+        const maxM = Math.max(...notes.map(n => n.midi));
+        sections.push({
+          sectionId: `parsed_${idx + 1}`,
+          label: maxM >= 69 ? `高音重点 · 第 ${idx + 1} 句` : `原曲乐句 · 第 ${idx + 1} 句`,
+          audioStartSec: Number(tStart.toFixed(2)),
+          audioEndSec: Number(tEnd.toFixed(2)),
+          notes,
+          beginnerCue: {
+            oneThing: maxM >= 69 ? '检测到高音峰值：提前腰侧稳住，口型微竖圆轻挂上去' : '中音平稳段：像轻松说话一样连贯送气，肩膀放松',
+            drillId: maxM >= 69 ? 'ct_ta' : 'diaphragm'
+          },
+          directorCamera: { view: maxM >= 69 ? 'larynx' : 'torso' }
+        });
+      });
+    }
 
     const allMidis = sections.flatMap(s => s.notes.map(n => n.midi));
     const lo = Math.min(...allMidis);
@@ -808,11 +998,13 @@
     const title = file.name.replace(/\.[^.]+$/, '');
 
     return {
-      songId: `local_${Date.now()}`,
+      songId: `real_${Date.now()}`,
+      audioBuffer: audioBuf, // Keep real decoded audio right in browser for instant playback + Karaoke reduction!
+      waveformBins,
       songMeta: {
         title,
-        source: 'browser_parsed',
-        style: '本地音频实时拆解',
+        source: 'real_audio_upload',
+        style: lrcLines.length >= 2 ? '原曲音频 + LRC 精确同步' : '原曲音频实时拆解',
         originalKey: `${global.VocalabData.midiToName(lo)} 起调`,
         bpm: 80,
         originalVocalRange: {
