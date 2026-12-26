@@ -314,7 +314,7 @@ button:disabled {
 .app-shell {
   max-width: 1380px;
   margin: 0 auto;
-  padding: 12px 16px 26px;
+  padding: 6px 16px 10px;
 }
 
 .tab-panel {
@@ -329,12 +329,12 @@ button:disabled {
   background: var(--card);
   border: 1px solid var(--border);
   border-radius: var(--radius);
-  padding: 14px 16px;
+  padding: 13px 15px;
   box-shadow: var(--shadow);
 }
 
 .card-compact {
-  padding: 11px 14px;
+  padding: 8px 12px;
 }
 
 .card-title-row {
@@ -342,7 +342,7 @@ button:disabled {
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  margin-bottom: 8px;
+  margin-bottom: 6px;
 }
 
 .card-title {
@@ -407,7 +407,7 @@ body.mode-pro .pro-only-block {
 }
 
 /* ==========================================================================
-   TAB 1: 歌曲教学 — Compact Zero-Scroll Desktop Hero
+   TAB 1: 歌曲教学 — Simultaneous 4-Layer Static Anatomy + Zero-Scroll Hero
    ========================================================================== */
 .song-strip {
   display: flex;
@@ -415,8 +415,8 @@ body.mode-pro .pro-only-block {
   justify-content: space-between;
   gap: 10px;
   flex-wrap: wrap;
-  margin-bottom: 11px;
-  padding: 9px 14px;
+  margin-bottom: 7px;
+  padding: 6px 12px;
   background: var(--card);
   border: 1px solid var(--border);
   border-radius: var(--radius);
@@ -425,7 +425,7 @@ body.mode-pro .pro-only-block {
 .song-strip-left {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
   flex-wrap: wrap;
 }
 
@@ -433,7 +433,7 @@ body.mode-pro .pro-only-block {
   background: var(--card-2);
   border: 1px solid var(--border-strong);
   border-radius: 9px;
-  padding: 5px 10px;
+  padding: 4px 10px;
   font-size: 13.5px;
   font-weight: 700;
   color: var(--fg);
@@ -443,21 +443,21 @@ body.mode-pro .pro-only-block {
 .song-strip-controls {
   display: flex;
   align-items: center;
-  gap: 7px;
+  gap: 6px;
   flex-wrap: wrap;
 }
 
 .teach-grid {
   display: grid;
-  grid-template-columns: minmax(340px, 412px) minmax(0, 1fr);
-  gap: 11px;
+  grid-template-columns: minmax(344px, 404px) minmax(0, 1fr);
+  gap: 10px;
   align-items: start;
 }
 
 .teach-main {
   display: flex;
   flex-direction: column;
-  gap: 9px;
+  gap: 7px;
   min-width: 0;
 }
 
@@ -473,7 +473,7 @@ body.mode-pro .pro-only-block {
   justify-content: space-between;
   gap: 8px;
   flex-wrap: wrap;
-  margin-bottom: 8px;
+  margin-bottom: 5px;
 }
 
 .contour-stage {
@@ -481,17 +481,17 @@ body.mode-pro .pro-only-block {
   background: var(--bg-elev);
   border: 1px solid var(--border);
   border-radius: 12px;
-  padding: 12px 12px 10px;
-  margin-bottom: 10px;
+  padding: 6px 10px 6px;
+  margin-bottom: 7px;
 }
 
 .contour-words {
   display: flex;
   align-items: flex-end;
   justify-content: space-between;
-  gap: 6px;
-  min-height: 102px;
-  padding-top: 8px;
+  gap: 5px;
+  min-height: 78px;
+  padding-top: 2px;
 }
 
 .c-word {
@@ -623,24 +623,24 @@ body.mode-pro .pro-only-block {
   justify-content: space-between;
   gap: 8px;
   flex-wrap: wrap;
-  margin-bottom: 6px;
+  margin-bottom: 4px;
 }
 
 .one-thing-main {
-  font-size: 15.5px;
+  font-size: 15px;
   font-weight: 700;
   color: var(--fg);
   margin: 0 0 4px;
 }
 
 .one-thing-metaphor {
-  font-size: 13px;
+  font-size: 12.5px;
   color: var(--muted);
-  margin: 0 0 9px;
+  margin: 0 0 6px;
   background: var(--bg-elev);
   border: 1px solid var(--border);
   border-radius: 9px;
-  padding: 7px 10px;
+  padding: 5px 9px;
 }
 
 .rescue-row {
@@ -2014,74 +2014,31 @@ body.mode-pro .pro-only-block {
 .atlas-block.prop strong { color: var(--primary); }
 
 /* ==========================================================================
-   Vocalab 5.0 Unified 3D + Real-Human Vocal Stage:
-   Live 3D Stage on Tab 1, Reparented Real-Vocal Card, Horizontal Phrase Strip,
-   Phrase Start/End Micro-Trim Controls, Call-Response Banner & Honest Lock Styles
+   Vocalab 6.0 Simultaneous 4-Layer Static Anatomy Atlas + True Sync Controls:
+   1) 4-Column Desktop / 2x2 Mobile Static Force Board (Zero Animation!)
+   2) Bilibili One-Tap Alignment & Buffer Calibration Bar
+   3) Tab 3 Static Wrong-vs-Right Medical Plate Comparison
    ========================================================================== */
-.teach-stage-col {
-  display: flex;
-  flex-direction: column;
-  gap: 9px;
-  min-width: 0;
+.layers-slot {
+  margin-bottom: 7px;
 }
 
-.teach-3d-card {
-  padding: 9px 11px;
-  border-color: var(--border-strong);
-}
-
-.teach-3d-host {
+.layers-board {
   position: relative;
-  width: 100%;
-  height: 316px;
-  border-radius: 10px;
-  overflow: hidden;
-  background: var(--stage-bg);
-  border: 1px solid var(--border);
-  margin-top: 6px;
+  padding: 7px 10px 8px;
+  border-color: var(--border-strong);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--card) 93%, var(--primary) 7%) 0%, var(--card) 100%);
 }
 
-.teach-sync-badge {
-  position: absolute;
-  top: 8px;
-  right: 8px;
-  z-index: 6;
-  padding: 2px 8px;
-  border-radius: 999px;
-  font-size: 11px;
-  font-weight: 700;
-  background: color-mix(in srgb, var(--bg-elev) 86%, transparent 14%);
-  border: 1px solid rgba(16, 185, 129, 0.45);
-  color: var(--green);
-  backdrop-filter: blur(6px);
-  pointer-events: none;
+.layers-board .organ-popover {
+  top: 36px;
+  right: 12px;
+  left: auto;
+  bottom: auto;
+  z-index: 30;
 }
 
-.teach-phase-pill {
-  position: absolute;
-  top: 8px;
-  left: 8px;
-  z-index: 6;
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 2px 8px;
-  border-radius: 999px;
-  font-size: 11px;
-  font-weight: 700;
-  background: color-mix(in srgb, var(--bg-elev) 86%, transparent 14%);
-  border: 1px solid var(--border-strong);
-  color: var(--fg);
-  backdrop-filter: blur(6px);
-  pointer-events: none;
-}
-
-/* Horizontal Compact Phrase Strip (6+ phrases with zero vertical bloat!) */
-.phrase-strip-card {
-  padding: 8px 12px;
-}
-
-.phrase-strip-head {
+.layers-board-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -2090,10 +2047,306 @@ body.mode-pro .pro-only-block {
   margin-bottom: 6px;
 }
 
+.layers-board-title-group {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.layers-board-tools {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.layers-hint {
+  font-size: 11.5px;
+  color: var(--muted);
+}
+
+.layers-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.layer-card {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: flex-start;
+  padding: 0;
+  gap: 0;
+  white-space: normal;
+  text-align: left;
+  border-radius: 11px;
+  overflow: hidden;
+  background: var(--bg-elev);
+  border: 1px solid var(--border);
+  transition: border-color 0.16s ease, box-shadow 0.16s ease, transform 0.12s ease;
+}
+
+.layer-card:hover {
+  border-color: var(--border-strong);
+  background: var(--bg-elev);
+  box-shadow: 0 6px 18px rgba(34, 211, 238, 0.14);
+}
+
+.layer-card.alert-layer {
+  border-color: rgba(239, 68, 68, 0.72);
+  box-shadow: 0 0 0 2px rgba(239, 68, 68, 0.2);
+}
+
+.layer-card.focus-layer {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 2px rgba(34, 211, 238, 0.24);
+}
+
+.layer-visual {
+  position: relative;
+  width: 100%;
+  height: 92px;
+  background: radial-gradient(circle at 50% 48%, #10253f 0%, #07111e 68%, #040912 100%);
+  border-bottom: 1px solid var(--border);
+  overflow: hidden;
+}
+
+.layer-visual img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+  pointer-events: none;
+}
+
+.layer-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.layer-tag {
+  position: absolute;
+  top: 5px;
+  left: 6px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  font-size: 10.5px;
+  font-weight: 700;
+  color: #edf4fc;
+  background: rgba(5, 11, 22, 0.78);
+  border: 1px solid rgba(125, 168, 218, 0.34);
+  backdrop-filter: blur(4px);
+}
+
+.layer-pct {
+  position: absolute;
+  top: 5px;
+  right: 6px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  font-size: 10.5px;
+  font-weight: 700;
+  font-family: var(--mono);
+  color: #67e8f9;
+  background: rgba(5, 11, 22, 0.8);
+  border: 1px solid rgba(34, 211, 238, 0.42);
+}
+
+.layer-card.alert-layer .layer-pct {
+  color: #fca5a5;
+  border-color: rgba(239, 68, 68, 0.65);
+}
+
+.layer-foot {
+  padding: 6px 8px 7px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.layer-state-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+}
+
+.layer-state-row strong {
+  font-size: 12px;
+  line-height: 1.25;
+  color: var(--fg);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.layer-meter {
+  width: 100%;
+  height: 4px;
+  border-radius: 999px;
+  background: var(--card-2);
+  overflow: hidden;
+}
+
+.layer-meter i {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  transition: width 0.2s ease, background 0.2s ease;
+}
+
+.layer-cue {
+  font-size: 11px;
+  line-height: 1.3;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Tab 3: Static Side-by-Side Wrong vs Right Medical Plate Comparison */
+.drill-compare-plates {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.drill-plate {
+  border-radius: 11px;
+  overflow: hidden;
+  background: var(--bg-elev);
+  border: 1.5px solid var(--border);
+  transition: border-color 0.18s ease, box-shadow 0.18s ease;
+}
+
+.drill-plate.wrong {
+  border-color: rgba(239, 68, 68, 0.36);
+}
+
+.drill-plate.right {
+  border-color: rgba(16, 185, 129, 0.42);
+}
+
+.drill-plate.wrong.active-phase {
+  border-color: var(--red);
+  box-shadow: 0 0 0 2.5px rgba(239, 68, 68, 0.34);
+}
+
+.drill-plate.right.active-phase {
+  border-color: var(--green);
+  box-shadow: 0 0 0 2.5px rgba(16, 185, 129, 0.36);
+}
+
+.drill-plate-visual {
+  position: relative;
+  width: 100%;
+  height: 162px;
+  background: radial-gradient(circle at 50% 48%, #10253f 0%, #07111e 68%, #040912 100%);
+  overflow: hidden;
+}
+
+.drill-plate.wrong .drill-plate-visual::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(239, 68, 68, 0.16) 0%, rgba(239, 68, 68, 0.04) 100%);
+  pointer-events: none;
+}
+
+.drill-plate.right .drill-plate-visual::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(16, 185, 129, 0.14) 0%, rgba(16, 185, 129, 0.03) 100%);
+  pointer-events: none;
+}
+
+.drill-plate-visual img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+}
+
+.drill-plate.wrong .drill-plate-visual img {
+  filter: hue-rotate(-24deg) saturate(1.18) brightness(0.92);
+}
+
+.drill-plate-badge {
+  position: absolute;
+  top: 7px;
+  left: 7px;
+  z-index: 2;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  backdrop-filter: blur(5px);
+}
+
+.drill-plate-badge.wrong {
+  background: rgba(127, 29, 29, 0.86);
+  color: #fecaca;
+  border: 1px solid rgba(239, 68, 68, 0.6);
+}
+
+.drill-plate-badge.right {
+  background: rgba(6, 78, 59, 0.88);
+  color: #a7f3d0;
+  border: 1px solid rgba(16, 185, 129, 0.65);
+}
+
+.drill-plate-cap {
+  padding: 7px 9px;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.38;
+  color: var(--fg);
+}
+
+.drill-plate.wrong .drill-plate-cap {
+  color: color-mix(in srgb, var(--red) 72%, var(--fg) 28%);
+}
+
+.drill-plate.right .drill-plate-cap {
+  color: color-mix(in srgb, var(--green) 74%, var(--fg) 26%);
+}
+
+.teach-stage-col {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+/* Horizontal Compact Phrase Strip (6+ phrases with zero vertical bloat!) */
+.phrase-strip-card {
+  padding: 7px 11px;
+}
+
+.phrase-strip-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 5px;
+}
+
 .phrase-strip-list {
   display: grid;
   grid-auto-flow: column;
-  grid-auto-columns: minmax(124px, 1fr);
+  grid-auto-columns: minmax(122px, 1fr);
   gap: 6px;
   overflow-x: auto;
   padding-bottom: 2px;
@@ -2114,8 +2367,8 @@ body.mode-pro .pro-only-block {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 2px;
-  padding: 5px 8px;
+  gap: 1px;
+  padding: 4px 8px;
   border-radius: 9px;
   background: var(--bg-elev);
   border: 1px solid var(--border);
@@ -2182,7 +2435,7 @@ body.mode-pro .pro-only-block {
   position: relative;
   width: 100%;
   aspect-ratio: 16 / 9;
-  max-height: 174px;
+  max-height: 192px;
   border-radius: 10px;
   overflow: hidden;
   background: #040811;
@@ -2227,6 +2480,27 @@ body.mode-pro .pro-only-block {
   padding-top: 5px;
   border-top: 1px solid var(--border);
   font-size: 11.5px;
+}
+
+.bili-sync-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-top: 6px;
+  padding-top: 6px;
+  border-top: 1px dashed var(--border);
+}
+
+.bili-lead-tag {
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--muted);
+  padding: 2px 6px;
+  border-radius: 6px;
+  background: var(--bg-elev);
+  border: 1px solid var(--border);
 }
 
 .trim-chip {
@@ -2346,9 +2620,9 @@ body.mode-pro .pro-only-block {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  gap: 7px;
   flex-wrap: wrap;
-  padding: 7px 12px;
+  padding: 8px 11px;
   border-radius: var(--radius);
   background: color-mix(in srgb, var(--primary-soft) 42%, var(--card) 58%);
   border: 1px dashed var(--border-strong);
@@ -2361,7 +2635,7 @@ body.mode-pro .pro-only-block {
 }
 
 .studio-real-slot .bili-player-wrap {
-  max-height: 155px;
+  max-height: 175px;
 }
 
 /* Mobile Sticky Transport */
@@ -2386,11 +2660,21 @@ body.mode-pro .pro-only-block {
   .stats-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  .teach-3d-host {
-    height: 278px;
-  }
   .bili-player-wrap {
     max-height: 220px;
+  }
+}
+
+@media (max-width: 900px) {
+  .layers-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+  }
+  .layer-visual {
+    height: 84px;
+  }
+  .layers-hint {
+    display: none;
   }
 }
 
@@ -2409,7 +2693,46 @@ body.mode-pro .pro-only-block {
     display: none;
   }
   .app-shell {
-    padding: 10px 10px 76px;
+    padding: 8px 10px 76px;
+  }
+  .song-strip {
+    padding: 6px 9px;
+    gap: 6px;
+  }
+  #btnTabAudioCapture,
+  #btnJumpStudio,
+  #btnHeroQuickTab {
+    display: none !important;
+  }
+  .layers-board {
+    padding: 7px 8px 8px;
+  }
+  .layers-board-head {
+    gap: 4px;
+    margin-bottom: 5px;
+  }
+  .layers-board-title-group {
+    gap: 4px;
+  }
+  .layer-visual {
+    height: 78px;
+  }
+  .layer-tag,
+  .layer-pct {
+    font-size: 9.5px;
+    padding: 1px 5px;
+  }
+  .layer-foot {
+    padding: 5px 6px 6px;
+  }
+  .layer-state-row strong {
+    font-size: 11px;
+  }
+  .layer-cue {
+    font-size: 10px;
+  }
+  .drill-plate-visual {
+    height: 128px;
   }
   .hot-grid,
   .contrast-cols,
@@ -2429,9 +2752,6 @@ body.mode-pro .pro-only-block {
   }
   .c-char {
     font-size: 15px;
-  }
-  .stage-host {
-    min-height: 330px;
   }
   .action-list {
     grid-template-columns: 1fr;
@@ -2457,9 +2777,9 @@ body.mode-pro .pro-only-block {
     background: color-mix(in srgb, var(--bg-elev) 94%, transparent 6%);
     backdrop-filter: blur(12px);
     border-top: 1px solid var(--border);
-    padding: 8px 12px;
+    padding: 8px 10px;
     align-items: center;
     justify-content: space-between;
-    gap: 8px;
+    gap: 6px;
   }
 }

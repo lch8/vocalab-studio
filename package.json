@@ -1,11 +1,12 @@
 {
   "name": "vocalab-studio",
-  "version": "5.0.0",
-  "description": "声境 · Vocalab Studio 5.0 — Unified 3D Holographic Anatomy + Real-Human Mandarin Hit-Song Main Stage (10 6-Phrase Hits, Timed Single-Phrase Loop + Trim, Screen-Recording/MP3 Frame-Exact 3D Sync, Auto-Stop Mic Diagnosis & Call-and-Response)",
+  "version": "6.0.0",
+  "description": "声境 · Vocalab Studio 6.0 — Simultaneous 4-Layer Static Medical Anatomy Atlas (Zero WebGL Animation) + Studio-Aligned 10 Mandarin Hit Songs with Buffer-Calibrated One-Tap Lyric Sync & Local MP3/Screen-Recording Millisecond Sync",
   "main": "index.js",
   "scripts": {
     "start": "/usr/bin/python3 server/app.py",
     "verify": "bash scripts/verify_stack.sh",
+    "build:layers": "blender --background --python scripts/render_anatomy_layers.py",
     "build:glb": "blender --background --python assets/build_medical_vocal_anatomy.py && cp out/vocal_anatomy.glb assets/ && cp out/vocal_anatomy.glb web/assets/",
     "build:3d": "npx rollup src/vocal_three_engine.js --file out/vocal_three_bundle.js --format iife --plugin @rollup/plugin-node-resolve && npx terser out/vocal_three_bundle.js -c -m -o web/assets/vocal_three_bundle.min.js"
   },

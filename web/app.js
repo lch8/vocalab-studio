@@ -1,9 +1,11 @@
 /* ==========================================================================
-   声境 · Vocalab Studio 4.0 — Real-Human Hit-Song & 3D Biomechanics Controller
-   Features: 10 Real Mandarin Hit Songs (B站 Real Singer + KTV Backing),
-   Live Browser Tab-Audio Capture -> 3D Hologram Sync, Local MP3 True Real-Time
-   Pitch-Shift (±6st) + Pitch-Preserving 0.75x + Karaoke Vocal Reduction,
-   3-Step Lyric Transfer Bridge, 6s Contrast Lab & 8-Misconception Atlas
+   声境 · Vocalab Studio 6.0 — Simultaneous 4-Layer Static Anatomy & True Sync
+   Features:
+   - 4 Simultaneously-Displayed Static Medical Anatomy Layers (Zero Animation!)
+   - 10 Real Mandarin Hit Songs with Studio-Aligned Hi-Res BVs & Official LRC
+   - Bilibili Iframe Load + Buffer Calibration + One-Tap First-Word Sync
+   - Local MP3/M4A/Screen-Recording Millisecond Sync + True Pitch-Shift (±6st)
+   - 3-Step Lyric Transfer Bridge, 6s Static Contrast Lab & 8-Misconception Atlas
    ========================================================================== */
 
 (function () {
@@ -12,18 +14,19 @@
   const Data = window.VocalabData;
   const DSP = window.VocalabDSP;
 
-  const STORAGE_KEY = 'vocalab_studio_v4_state';
+  const STORAGE_KEY = 'vocalab_studio_v6_state';
   const IS_LOCAL_SERVER = (location.hostname === '127.0.0.1' || location.hostname === 'localhost') && location.protocol.startsWith('http');
 
   const audioEngine = new DSP.GuideAudioEngine();
   const micEngine = new DSP.MicDspRecorder();
   const tabAudioEngine = new DSP.TabAudioCaptureEngine();
   let postureTracker = null;
-  let studio3D = null;
 
   const INITIAL_SONGS = (Data.REAL_HOT_SONGS && Data.REAL_HOT_SONGS.length)
     ? [...Data.REAL_HOT_SONGS]
     : [...Data.CURATED_SONGS];
+
+  const DEFAULT_BILI_LEAD = (typeof window !== 'undefined' && window.innerWidth <= 760) ? 2.0 : 1.3;
 
   const state = {
     activeTab: 'teach',
@@ -37,19 +40,22 @@
     biliTrackMode: 'vocal',     // 'vocal' | 'backing'
     biliLoadedKey: '',
     biliLooping: false,
+    biliWaitingBuffer: false,
+    biliStartPerf: 0,
+    biliLoadAtPerf: 0,
+    biliBufferLeadSec: DEFAULT_BILI_LEAD,
     biliElapsedSec: 0,
     biliSeekNonce: 0,
+    lyricAutoScroll: true,
+    focusedWordIdx: null,       // null = whole phrase anatomy; number = specific character anatomy
     tabAudioActive: false,
+    lastLiveLayerUpdateMs: 0,
     loopPhrase: true,
-    autoCam: true,
-    showLabels: true,
-    showShell: true,
     coachMode: 'single',
     timelineScope: 'phrase',
     timelineMode: 'force',
     reverbOn: true,
     postureCamOn: false,
-    lightboxOpen: false,
     backendAvailable: false,
 
     // A-B Loop (local seconds within current phrase)
@@ -86,7 +92,7 @@
     afterBlob: null,
     lastDiagnosis: null,
 
-    // In-place 3D organ quick card
+    // In-place static anatomy organ self-check card
     activeOrganId: null,
 
     // Drill & 8-Problem Atlas state
@@ -130,9 +136,44 @@
     drillsDone: 0
   };
 
+  const DRILL_PLATE_MAP = {
+    diaphragm: {
+      img: './assets/layer_breath.webp',
+      wrongCap: '❌ 吸气耸肩提胸口 · 句尾腰腹猛塌漏气发抖',
+      rightCap: '✅ 下肋腰侧 360° 撑开 · 膈肌稳托顺滑送气'
+    },
+    larynx: {
+      img: './assets/layer_larynx.webp',
+      wrongCap: '❌ 唱高音喉结猛顶上抬 · 声带挤紧发白卡喉',
+      rightCap: '✅ 半叹气保持喉位中低 · 声带通道松弛透亮'
+    },
+    ct_ta: {
+      img: './assets/layer_larynx.webp',
+      wrongCap: '❌ 死扛真声硬喊 · 过换声点突然卡死破音',
+      rightCap: '✅ 音量先轻一格拉薄声带 · 轻盈无痛滑上高音'
+    },
+    soft_palate: {
+      img: './assets/layer_tract.webp',
+      wrongCap: '❌ 软腭塌陷横向咧嘴 · 声音闷扁发尖没共鸣',
+      rightCap: '✅ 软腭微笑抬起 · 竖圆口型把声音送往眉心'
+    },
+    closure: {
+      img: './assets/layer_larynx.webp',
+      wrongCap: '❌ 声门边缘闭合太松 · 哗哗漏气声音发虚没穿透',
+      rightCap: '✅ 气泡音轻柔靠拢声带 · 省气且音色聚焦清晰'
+    },
+    neck_shoulders: {
+      img: './assets/layer_posture.webp',
+      wrongCap: '❌ 耸肩伸下巴抬头唱 · 脖子青筋暴起喉部锁死',
+      rightCap: '✅ 双肩下沉下巴微收 · 颈侧柔软松弛通道畅通'
+    }
+  };
+
   const $ = (id) => document.getElementById(id);
 
-  function showToast(msg, ms = 2400) {
+  function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
+
+  function showToast(msg, ms = 2500) {
     const el = $('toast');
     if (!el) return;
     el.textContent = msg;
@@ -149,26 +190,22 @@
   }
   function getDrill() { return Data.DRILLS.find(d => d.id === state.drillId) || Data.DRILLS[0]; }
 
-  function getThemeObj() {
-    const isLight = state.theme === 'light';
-    return {
-      isLight,
-      card: isLight ? '#ffffff' : '#101a2c',
-      fg: isLight ? '#0f172a' : '#edf4fc',
-      primary: isLight ? '#0284c7' : '#22d3ee',
-      border: isLight ? 'rgba(15,23,42,0.16)' : 'rgba(125,168,218,0.28)'
-    };
-  }
-
   function loadPersisted() {
     try {
-      const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem('vocalab_studio_v3_state') || localStorage.getItem('vocalab_studio_v2_state');
+      const raw = localStorage.getItem(STORAGE_KEY)
+        || localStorage.getItem('vocalab_studio_v4_state')
+        || localStorage.getItem('vocalab_studio_v3_state')
+        || localStorage.getItem('vocalab_studio_v2_state');
       if (!raw) return;
       const saved = JSON.parse(raw);
       if (typeof saved.voicePresetIdx === 'number') state.voicePresetIdx = saved.voicePresetIdx;
       if (typeof saved.transposeShift === 'number') state.transposeShift = saved.transposeShift;
       if (saved.theme === 'light' || saved.theme === 'dark') state.theme = saved.theme;
       if (saved.experienceMode === 'pro' || saved.experienceMode === 'beginner') state.experienceMode = saved.experienceMode;
+      if (typeof saved.biliBufferLeadSec === 'number' && saved.biliBufferLeadSec >= 0.2 && saved.biliBufferLeadSec <= 5.5) {
+        state.biliBufferLeadSec = saved.biliBufferLeadSec;
+      }
+      if (typeof saved.lyricAutoScroll === 'boolean') state.lyricAutoScroll = saved.lyricAutoScroll;
       if (saved.mastered && typeof saved.mastered === 'object') state.mastered = saved.mastered;
       if (saved.drillChecks && typeof saved.drillChecks === 'object') state.drillChecks = saved.drillChecks;
       if (Array.isArray(saved.history)) state.history = saved.history.slice(0, 60);
@@ -183,6 +220,8 @@
         transposeShift: state.transposeShift,
         theme: state.theme,
         experienceMode: state.experienceMode,
+        biliBufferLeadSec: state.biliBufferLeadSec,
+        lyricAutoScroll: state.lyricAutoScroll,
         mastered: state.mastered,
         drillChecks: state.drillChecks,
         history: state.history.slice(0, 60),
@@ -259,7 +298,6 @@
   function applyTheme() {
     document.documentElement.setAttribute('data-theme', state.theme);
     $('btnThemeToggle').textContent = state.theme === 'dark' ? '☀️' : '🌙';
-    if (studio3D) studio3D.setTheme(getThemeObj());
   }
 
   function applyExperienceMode() {
@@ -267,9 +305,9 @@
     document.body.classList.toggle('mode-pro', isPro);
     $('btnModeBeg').classList.toggle('active', !isPro);
     $('btnModePro').classList.toggle('active', isPro);
-    if (studio3D) studio3D.setExperienceMode(state.experienceMode);
     renderStudioCoach();
     renderTeachPhrase();
+    syncStaticLayersForCurrentFocus();
   }
 
   function updateGuideTrackUI() {
@@ -277,13 +315,13 @@
     const badge = $('studioTrackBadge');
     if (badge) {
       if (state.tabAudioActive) {
-        badge.textContent = '🎧 网页原唱实时驱动';
+        badge.textContent = '🎧 网页原唱实时映射';
         badge.className = 'badge badge-green';
       } else if (song.hasRealAudio) {
         badge.textContent = state.karaokeMode ? '本地真歌 · 伴奏消人声' : '本地真歌原音';
         badge.className = 'badge badge-green';
       } else if (song.isRealBili) {
-        badge.textContent = state.biliTrackMode === 'backing' ? 'B站 KTV 纯伴奏' : 'B站真人原唱';
+        badge.textContent = state.biliTrackMode === 'backing' ? 'B站 KTV 纯伴奏' : 'B站录音室原唱';
         badge.className = 'badge badge-green';
       } else {
         badge.textContent = '参考音高导唱';
@@ -335,21 +373,28 @@
     });
   }
 
+  function updateBiliSyncBarUI() {
+    const leadEl = $('biliLeadReadout');
+    if (leadEl) {
+      leadEl.textContent = `缓冲 ${state.biliBufferLeadSec.toFixed(1)}s`;
+    }
+    const scrollBtn = $('btnLyricAutoScroll');
+    if (scrollBtn) {
+      scrollBtn.textContent = state.lyricAutoScroll ? '滚字：开' : '滚字：静';
+      scrollBtn.classList.toggle('btn-active', state.lyricAutoScroll);
+    }
+  }
+
   /* ------------------------------------------------------------------------
-     Single WebGL 3D Stage & Single Real-Vocal Card Reparenting (Zero Split-Brain!)
+     Vocalab 6.0: Simultaneous 4-Layer Static Anatomy Board (Zero Animation!)
+     Reparented cleanly between Tab 1 (#teachLayersSlot) & Tab 2 (#studioLayersSlot)
      ------------------------------------------------------------------------ */
-  function attach3DToActiveHost() {
-    if (!studio3D) return;
-    if (state.lightboxOpen) {
-      studio3D.attachTo($('lightbox3DHost'));
-    } else if (state.activeTab === 'teach') {
-      const host = $('teach3DHost');
-      if (host) studio3D.attachTo(host);
-    } else if (state.activeTab === 'drills' && state.drillSubView === 'drills') {
-      studio3D.attachTo($('drill3DHost'));
-      studio3D.setView(getDrill().cameraView, true);
-    } else if (state.activeTab === 'studio') {
-      studio3D.attachTo($('studio3DHost'));
+  function attachLayersBoardToActiveTab() {
+    const board = $('anatomyLayersBoard');
+    if (!board) return;
+    const targetSlot = state.activeTab === 'studio' ? $('studioLayersSlot') : $('teachLayersSlot');
+    if (targetSlot && board.parentElement !== targetSlot) {
+      targetSlot.appendChild(board);
     }
   }
 
@@ -362,53 +407,201 @@
     }
   }
 
-  function setViewButtons(viewId) {
-    document.querySelectorAll('.view-btn, .lb-view-btn').forEach(b => {
-      b.classList.toggle('active', b.dataset.view === viewId);
+  function updateAnatomyLayers(aState, focusLabel = '当前聚焦：本句整体发力', isWordFocus = false, focusLayerKey = null) {
+    if (!aState || !$('anatomyLayersBoard')) return;
+    const isPro = state.experienceMode === 'pro';
+
+    const focusEl = $('layersFocusBadge');
+    if (focusEl) focusEl.textContent = focusLabel;
+    const resetBtn = $('btnLayersResetPhrase');
+    if (resetBtn) resetBtn.style.display = isWordFocus ? 'inline-flex' : 'none';
+
+    // 1. Breath Support Layer (Diaphragm + Lower Ribs)
+    const rib = clamp(aState.ribExpansion ?? 0.72, 0.1, 1);
+    const diaph = clamp(aState.diaphragmHold ?? 0.76, 0.1, 1);
+    const breathPct = Math.round(clamp(diaph * 0.56 + rib * 0.44, 0.18, 0.98) * 100);
+    if ($('layerValBreath')) $('layerValBreath').textContent = `稳撑 ${breathPct}%`;
+    if ($('layerStateBreath')) {
+      $('layerStateBreath').textContent = breathPct >= 78 ? '下肋强撑 · 膈肌对抗' : (breathPct >= 62 ? '下肋稳撑 · 均匀送气' : '轻吸稳气 · 说话感');
+    }
+    if ($('layerBarBreath')) {
+      $('layerBarBreath').style.width = `${breathPct}%`;
+      $('layerBarBreath').style.background = breathPct >= 75 ? '#10b981' : '#22d3ee';
+    }
+    if ($('layerCueBreath')) {
+      $('layerCueBreath').textContent = isPro
+        ? (breathPct >= 75 ? '膈肌保持低位对抗 + 下肋外扩稳压' : '肋间外肌轻度外扩，维持稳定声门下压')
+        : (breathPct >= 75 ? '腰侧像泳圈撑满，高音绝不猛收小腹' : '轻吸到腰两侧，顺畅匀速往外送气');
+    }
+    const ribReach = Math.round(24 + (breathPct / 100) * 20);
+    if ($('svgRibL')) $('svgRibL').setAttribute('x2', String(78 - ribReach));
+    if ($('svgRibLTip')) {
+      const lx = 78 - ribReach;
+      $('svgRibLTip').setAttribute('points', `${lx + 9},98 ${lx - 1},104 ${lx + 9},110`);
+    }
+    if ($('svgRibR')) $('svgRibR').setAttribute('x2', String(162 + ribReach));
+    if ($('svgRibRTip')) {
+      const rx = 162 + ribReach;
+      $('svgRibRTip').setAttribute('points', `${rx - 9},98 ${rx + 1},104 ${rx - 9},110`);
+    }
+    if ($('svgDiaphArc')) {
+      const archY = Math.round(112 - (breathPct / 100) * 20);
+      $('svgDiaphArc').setAttribute('d', `M 64 118 Q 120 ${archY} 176 118`);
+    }
+
+    // 2. Larynx & Vocal Folds Layer (CT / TA + Larynx Position)
+    const ctPct = Math.round(clamp(aState.ct ?? 0.50, 0.15, 0.98) * 100);
+    const larynxHigh = (aState.larynxHeight ?? 0.05) > 0.34;
+    if ($('layerValLarynx')) $('layerValLarynx').textContent = larynxHigh ? '喉位偏高!' : `拉长 ${ctPct}%`;
+    if ($('layerStateLarynx')) {
+      $('layerStateLarynx').textContent = larynxHigh
+        ? '⚠️ 喉结上顶 · 立刻松喉'
+        : (ctPct >= 62 ? '喉位中低 · 拉长轻挂混声' : '喉位稳沉 · 中音自然闭合');
+    }
+    if ($('layerBarLarynx')) {
+      $('layerBarLarynx').style.width = `${larynxHigh ? 94 : ctPct}%`;
+      $('layerBarLarynx').style.background = larynxHigh ? '#ef4444' : '#f59e0b';
+    }
+    if ($('layerCueLarynx')) {
+      $('layerCueLarynx').textContent = larynxHigh
+        ? '喉结别跟着高音往上冲，立刻找半打哈欠松开'
+        : (isPro
+          ? (ctPct >= 62 ? '环甲肌 (CT) 前倾拉薄声带，减小甲杓肌硬挤' : 'CT / TA 均衡张力，喉位维持中立低位')
+          : (ctPct >= 62 ? '高音先轻一格音量，带半叹气感轻挂上去' : '喉结摸着不动，像聊天一样轻松发声'));
+    }
+    if ($('svgLarynxRefLine')) {
+      const refY = larynxHigh ? 64 : 88;
+      $('svgLarynxRefLine').setAttribute('y1', String(refY));
+      $('svgLarynxRefLine').setAttribute('y2', String(refY));
+      $('svgLarynxRefLine').setAttribute('stroke', larynxHigh ? '#ef4444' : '#10b981');
+    }
+    if ($('svgLarynxLabel')) {
+      $('svgLarynxLabel').textContent = larynxHigh ? '⚠️ 喉位偏高 · 需松喉下沉' : (ctPct >= 62 ? '喉位中低 · 声带拉长轻挂' : '喉位中立 · 声带轻柔靠拢');
+      $('svgLarynxLabel').setAttribute('fill', larynxHigh ? '#fca5a5' : '#fcd34d');
+    }
+
+    // 3. Vocal Tract & Resonance Layer (Soft Palate + Pharynx + Lip Shape)
+    const sp = clamp(aState.softPalate ?? 0.76, 0.2, 1);
+    const lr = clamp(aState.lipRound ?? 0.42, 0.1, 1);
+    const tractPct = Math.round(clamp(sp * 0.68 + lr * 0.32, 0.22, 0.98) * 100);
+    const roundLips = lr >= 0.50;
+    if ($('layerValTract')) $('layerValTract').textContent = `空间 ${tractPct}%`;
+    if ($('layerStateTract')) {
+      $('layerStateTract').textContent = roundLips ? '软腭高抬 · 竖圆口型' : '软腭微抬 · 后腔舒展';
+    }
+    if ($('layerBarTract')) {
+      $('layerBarTract').style.width = `${tractPct}%`;
+      $('layerBarTract').style.background = '#a78bfa';
+    }
+    if ($('layerCueTract')) {
+      $('layerCueTract').textContent = isPro
+        ? (roundLips ? '软腭高抬 + 咽腔纵扩 + 唇部微聚增强头腔泛音' : '软腭微抬隔离过重鼻音，舌根平放不后缩')
+        : (roundLips ? '嘴唇微竖圆像含温水，声音轻送眉心前方' : '像含半口温水，嘴巴松开绝不横向咧嘴');
+    }
+    if ($('svgPalateArc')) {
+      const palY = Math.round(68 - (tractPct / 100) * 18);
+      $('svgPalateArc').setAttribute('d', `M 96 76 Q 126 ${palY} 158 64`);
+    }
+    if ($('svgTractLabel')) {
+      $('svgTractLabel').textContent = roundLips ? '软腭微笑抬 · 竖圆口型前送' : '后口腔舒展 · 舌根松平';
+    }
+
+    // 4. Neck, Shoulders & Jaw Relaxation Layer
+    const tension = Math.max(aState.neckTension ?? 0.05, aState.shoulderLift ?? 0.04, aState.chinLift ?? 0.04);
+    const tense = tension > 0.34;
+    const relaxPct = Math.round(clamp(1 - tension, 0.12, 0.98) * 100);
+    if ($('layerValPosture')) $('layerValPosture').textContent = tense ? '紧绷提醒!' : `松弛 ${relaxPct}%`;
+    if ($('layerStatePosture')) {
+      $('layerStatePosture').textContent = tense ? '⚠️ 耸肩抬下巴 · 立即放松' : '肩沉颈松 · 下颌垂软';
+    }
+    if ($('layerBarPosture')) {
+      $('layerBarPosture').style.width = `${tense ? 92 : relaxPct}%`;
+      $('layerBarPosture').style.background = tense ? '#ef4444' : '#38bdf8';
+    }
+    if ($('layerCuePosture')) {
+      $('layerCuePosture').textContent = tense
+        ? '立刻呼气把双肩放沉、下巴微收平视前方'
+        : (isPro
+          ? '胸锁乳突肌 (SCM) 与上斜方肌零代偿，下颌自然垂落'
+          : '唱高音下巴微收，脖子两侧摸着柔软不发硬');
+    }
+    if ($('svgChinLine')) $('svgChinLine').setAttribute('stroke', tense ? '#ef4444' : '#22d3ee');
+    if ($('svgPostureLabel')) {
+      $('svgPostureLabel').textContent = tense ? '⚠️ 检测到耸肩/抬头 · 立刻松肩' : '双肩下沉 · 下巴水平不仰';
+      $('svgPostureLabel').setAttribute('fill', tense ? '#fca5a5' : '#7dd3fc');
+    }
+
+    // Card highlight states (Alert red vs Focus cyan)
+    const mapFocus = { torso: 'breath', larynx: 'larynx', tract: 'tract', posture: 'posture' };
+    const activeLayer = mapFocus[focusLayerKey] || focusLayerKey;
+    document.querySelectorAll('.layer-card').forEach(card => {
+      const layer = card.dataset.layer;
+      const isAlert = (layer === 'larynx' && larynxHigh) || (layer === 'posture' && tense);
+      card.classList.toggle('alert-layer', isAlert);
+      card.classList.toggle('focus-layer', !isAlert && layer === activeLayer);
     });
+  }
+
+  function syncStaticLayersForCurrentFocus() {
+    const p = getPhrase();
+    if (!p) return;
+    const effShift = getEffectiveShift();
+    const passMidi = (Data.VOICE_PRESETS[state.voicePresetIdx] || Data.VOICE_PRESETS[1]).passaggio;
+
+    if (state.focusedWordIdx !== null && p.words[state.focusedWordIdx]) {
+      const w = p.words[state.focusedWordIdx];
+      const aState = Data.sampleAnatomyState(p, w.start + w.dur * 0.5, effShift, null);
+      const adjMidi = w.midi + effShift;
+      const isHigh = adjMidi >= passMidi;
+      const focusKey = w.mark === '∨' ? 'breath' : (isHigh ? 'larynx' : (w.mark === '○' ? 'tract' : p.cameraView));
+      updateAnatomyLayers(
+        aState,
+        `单字聚焦：「${w.ch}」${Data.midiToName(adjMidi)}${isHigh ? ' · 高音重点' : ''}`,
+        true,
+        focusKey
+      );
+      return;
+    }
+
+    // Whole-phrase representative anatomy (peak high-note tension + overall target balance)
+    const t = p.targets || {};
+    const peakState = {
+      ribExpansion: t.ribExpansion ?? 0.76,
+      diaphragmHold: t.diaphragmHold ?? 0.78,
+      lowerAbs: t.lowerAbs ?? 0.62,
+      ta: t.ta ?? 0.52,
+      ct: t.ct ?? 0.58,
+      closure: t.closure ?? 0.58,
+      larynxHeight: t.larynxHeight ?? 0.04,
+      softPalate: t.softPalate ?? 0.78,
+      jawDrop: t.jawDrop ?? 0.62,
+      lipRound: t.lipRound ?? 0.50,
+      neckTension: t.neckTension ?? 0.05,
+      shoulderLift: t.shoulderLift ?? 0.04,
+      chinLift: t.chinLift ?? 0.04
+    };
+    updateAnatomyLayers(
+      peakState,
+      `本句整体发力 · 第 ${String(p.index).padStart(2, '0')} 句（${p.difficulty}）`,
+      false,
+      p.cameraView
+    );
   }
 
   function showOrganPopover(organId) {
     const card = Data.ORGAN_CARDS[organId] || Data.ORGAN_CARDS.ribs;
     state.activeOrganId = organId;
-    $('opTitle').textContent = card.title;
-    $('opBadge').textContent = card.badge;
-    $('opFeel').textContent = `✋ 怎么感受：${card.feel}`;
-    $('opMistake').textContent = `⚠️ ${card.mistake}`;
-    $('btnOpZoomView').dataset.view = card.view;
-    $('btnOpGoDrill').dataset.drill = card.drillId;
-    $('organPopover').classList.add('show');
+    if ($('opTitle')) $('opTitle').textContent = card.title;
+    if ($('opBadge')) $('opBadge').textContent = card.badge;
+    if ($('opFeel')) $('opFeel').textContent = `✋ 怎么感受：${card.feel}`;
+    if ($('opMistake')) $('opMistake').textContent = `⚠️ ${card.mistake}`;
+    if ($('btnOpGoDrill')) $('btnOpGoDrill').dataset.drill = card.drillId;
+    if ($('organPopover')) $('organPopover').classList.add('show');
   }
 
   function hideOrganPopover() {
     state.activeOrganId = null;
-    $('organPopover').classList.remove('show');
-  }
-
-  function init3DEngine() {
-    if (typeof window.VocalGLTFStudio !== 'function') return;
-    studio3D = new window.VocalGLTFStudio({
-      webglCanvas: $('webglCanvas'),
-      overlayCanvas: $('overlayCanvas'),
-      glbUrl: './assets/vocal_anatomy.glb',
-      onSelectOrgan: (organId) => {
-        if (state.lightboxOpen) {
-          closeLightbox();
-          jumpToDrill(Data.ORGAN_CARDS[organId]?.drillId || organId, true);
-        } else if (state.activeTab === 'studio') {
-          showOrganPopover(organId);
-        } else {
-          jumpToDrill(Data.ORGAN_CARDS[organId]?.drillId || organId, true);
-        }
-      },
-      onReady: ({ meshCount, morphCount }) => {
-        const meta = $('stageModelMeta');
-        if (meta) meta.textContent = `医学级 ${meshCount} 网格 · ${morphCount} 变形`;
-        studio3D.setTheme(getThemeObj());
-        studio3D.setExperienceMode(state.experienceMode);
-        attach3DToActiveHost();
-      }
-    });
+    if ($('organPopover')) $('organPopover').classList.remove('show');
   }
 
   /* ------------------------------------------------------------------------
@@ -430,11 +623,10 @@
     });
 
     if (tabId === 'teach' || tabId === 'studio') {
+      attachLayersBoardToActiveTab();
       attachRealVocalCardToActiveTab();
-    }
-    if (tabId === 'teach' || tabId === 'studio' || tabId === 'drills') {
+      syncStaticLayersForCurrentFocus();
       requestAnimationFrame(() => {
-        attach3DToActiveHost();
         if (tabId === 'studio') drawTimeline();
         if (tabId === 'teach') drawPitchRibbon();
       });
@@ -468,7 +660,6 @@
       renderAtlasView();
     } else {
       renderDrillView();
-      requestAnimationFrame(() => attach3DToActiveHost());
     }
   }
 
@@ -581,7 +772,7 @@
   }
 
   /* ------------------------------------------------------------------------
-     Vocalab 5.0: Bilibili Timed Single-Phrase Loop, Phrase Trim & Tab-Audio Sync
+     Vocalab 6.0: Bilibili Studio Sync, Buffer Calibration & One-Tap Alignment
      ------------------------------------------------------------------------ */
   function renderRealVocalCard(forceAutoplay = false, jumpSec = null, seekNonce = 0) {
     const song = getSong();
@@ -592,6 +783,8 @@
     const localBox = $('localTrackBox');
     const labelEl = $('biliTrackLabel');
     const trimRow = $('biliTrimRow');
+    const syncBar = $('biliSyncBar');
+    const heroTapBtn = $('btnHeroTapSync');
     const customBtn = $('btnToggleBiliCustom');
     const openLink = $('linkBiliOpen');
     const upStrip = $('quickUpgradeStrip');
@@ -605,6 +798,8 @@
       wrap.style.display = 'none';
       if (sw) sw.style.display = 'none';
       if (trimRow) trimRow.style.display = 'none';
+      if (syncBar) syncBar.style.display = 'none';
+      if (heroTapBtn) heroTapBtn.style.display = 'none';
       if (customBtn) customBtn.style.display = 'none';
       if (openLink) openLink.style.display = 'none';
       if ($('biliCustomRow')) $('biliCustomRow').classList.remove('show');
@@ -626,7 +821,7 @@
         $('btnLocalKaraokeQuick').textContent = state.karaokeMode ? '🎵 伴奏消音：开' : '🎵 切换伴奏消人声';
         $('btnLocalKaraokeQuick').classList.toggle('btn-green', state.karaokeMode);
       }
-      if (labelEl) labelEl.textContent = '本地真歌 · 0延迟单句循环 + 逐帧 3D 同步';
+      if (labelEl) labelEl.textContent = '本地真歌 · 毫秒级零误差歌词同步 + 0延迟单句循环';
       return;
     }
 
@@ -634,6 +829,8 @@
       wrap.style.display = 'block';
       if (localBox) localBox.classList.remove('show');
       if (trimRow) trimRow.style.display = 'flex';
+      if (syncBar) syncBar.style.display = 'flex';
+      if (heroTapBtn) heroTapBtn.style.display = 'inline-flex';
       if (sw) {
         sw.style.display = 'inline-flex';
         sw.querySelectorAll('button').forEach(b => {
@@ -652,16 +849,17 @@
         : (song.biliVocal || song.biliBacking);
       const page = track.page || 1;
       const baseKey = `${track.bvid}|${page}`;
-      const tVal = typeof jumpSec === 'number' ? Math.max(0, Math.floor(jumpSec)) : 0;
+      const tVal = typeof jumpSec === 'number' ? Math.max(0, Math.floor(jumpSec)) : Math.max(0, Math.floor((p && p.tSec) || 0));
 
       if (forceAutoplay || jumpSec !== null || seekNonce > 0 || state.biliLoadedKey !== baseKey) {
         const src = `https://player.bilibili.com/player.html?bvid=${encodeURIComponent(track.bvid)}&p=${page}&danmaku=0&high_quality=1&autoplay=${forceAutoplay ? 1 : 0}${tVal > 0 ? `&t=${tVal}` : ''}${seekNonce > 0 ? `&_r=${seekNonce}` : ''}`;
+        state.biliLoadAtPerf = 0;
         iframe.src = src;
         state.biliLoadedKey = baseKey;
       }
 
       if (labelEl) {
-        const modeTag = (state.biliTrackMode === 'backing' && song.biliBacking) ? 'KTV纯伴奏' : '真人原唱';
+        const modeTag = (state.biliTrackMode === 'backing' && song.biliBacking) ? 'KTV纯伴奏' : '录音室原唱';
         labelEl.textContent = track.label || `${song.artist ? song.artist + '《' + song.title + '》' : song.title}（${modeTag}）`;
       }
       if (openLink) {
@@ -674,6 +872,7 @@
         $('btnBiliJumpPhrase').classList.toggle('btn-danger', state.biliLooping);
         $('btnBiliJumpPhrase').classList.toggle('btn-active', !state.biliLooping);
       }
+      updateBiliSyncBarUI();
       return;
     }
 
@@ -681,6 +880,8 @@
     wrap.style.display = 'none';
     if (sw) sw.style.display = 'none';
     if (trimRow) trimRow.style.display = 'none';
+    if (syncBar) syncBar.style.display = 'none';
+    if (heroTapBtn) heroTapBtn.style.display = 'none';
     if (openLink) openLink.style.display = 'none';
     if (customBtn) customBtn.style.display = 'inline-flex';
     if (localBox) localBox.classList.add('show');
@@ -698,28 +899,33 @@
     if (!song.isRealBili || (!song.biliVocal && !song.biliBacking)) return;
     stopPlayback();
     state.biliLooping = true;
+    state.biliWaitingBuffer = true;
+    state.biliStartPerf = performance.now();
+    state.biliLoadAtPerf = 0;
     state.biliElapsedSec = 0;
     state.playLocalTime = 0;
     state.lastTriggeredWordIdx = -1;
     state.biliSeekNonce += 1;
+    highlightWordIndex(-1);
+    if ($('teachProgressFill')) $('teachProgressFill').style.width = '0%';
     const sec = (p && typeof p.tSec === 'number') ? p.tSec : 0;
     renderRealVocalCard(true, sec, state.biliSeekNonce);
     updatePlayButtons();
-    if (studio3D && state.autoCam) {
-      studio3D.applyDirectorCamera(p.cameraView, true);
-      setViewButtons(p.cameraView);
-    }
+    if ($('teach3DSyncBadge')) $('teach3DSyncBadge').textContent = `⏳ 缓冲对齐中 (${state.biliBufferLeadSec.toFixed(1)}s)…`;
     if (!silentToast) {
-      const modeName = (state.biliTrackMode === 'backing' && song.biliBacking) ? 'KTV纯伴奏' : '真人原唱';
-      const loopMsg = state.loopPhrase ? `已开启定时单句循环（每 ${p.biliDurSec || 7}s 自动回跳）` : `播完本句（${p.biliDurSec || 7}s）自动停止`;
-      showToast(`🎬 ${modeName} 3D 同步中（${formatMMSS(sec)}）：${loopMsg}；若浏览器拦截自动播，轻点左侧视频▶即可`, 3800);
+      const modeName = (state.biliTrackMode === 'backing' && song.biliBacking) ? 'KTV纯伴奏' : '录音室原唱';
+      const firstCh = (p && p.words && p.words[0]) ? p.words[0].ch : '第1字';
+      showToast(`🎬 ${modeName} 定位 ${formatMMSS(sec)}（自动等视频缓冲 ${state.biliBufferLeadSec.toFixed(1)}s 再走字）；听到「${firstCh}」开口瞬间点「🎯 对齐第1字」可精确锁拍！`, 4200);
     }
   }
 
   function stopBiliPhraseSync() {
     if (!state.biliLooping) return;
     state.biliLooping = false;
+    state.biliWaitingBuffer = false;
     state.biliElapsedSec = 0;
+    highlightWordIndex(state.focusedWordIdx !== null ? state.focusedWordIdx : -1);
+    if ($('teachProgressFill')) $('teachProgressFill').style.width = '0%';
     const song = getSong();
     const p = getPhrase();
     if (song && song.isRealBili) {
@@ -728,16 +934,70 @@
     updatePlayButtons();
   }
 
+  function tapSyncFirstWord() {
+    const song = getSong();
+    const p = getPhrase();
+    if (!p) return;
+    const firstCh = (p.words && p.words[0]) ? p.words[0].ch : '第1字';
+
+    if (song.hasRealAudio) {
+      state.playLocalTime = 0;
+      state.lastTriggeredWordIdx = 0;
+      highlightWordIndex(0);
+      if (state.playing) { stopPlayback(); startPlayback(); }
+      else startPlayback();
+      showToast(`🎯 本地真歌已毫秒级对齐句首「${firstCh}」！`, 2200);
+      return;
+    }
+
+    const nowMs = performance.now();
+    const wasLooping = state.biliLooping;
+
+    // Auto-learn real network/mobile iframe buffering latency when user taps during Bilibili launch!
+    if (wasLooping) {
+      const refPerf = state.biliLoadAtPerf > 0 ? state.biliLoadAtPerf : state.biliStartPerf;
+      if (refPerf > 0 && (nowMs - refPerf) > 150 && (nowMs - refPerf) < 9500) {
+        const measured = clamp((nowMs - refPerf) / 1000, 0.2, 5.5);
+        state.biliBufferLeadSec = Number(measured.toFixed(1));
+        savePersisted();
+        updateBiliSyncBarUI();
+      }
+    } else {
+      // User tapped Play directly inside the Bilibili iframe! Lock lyrics immediately WITHOUT reloading!
+      stopPlayback();
+      state.biliLooping = true;
+    }
+
+    const winDur = Math.max(3, Number(p.biliDurSec) || Math.round(p.duration + 1.0));
+    const firstStart = (p.words && p.words[0] && typeof p.words[0].start === 'number') ? p.words[0].start : 0;
+    state.biliWaitingBuffer = false;
+    state.playLocalTime = firstStart;
+    state.biliElapsedSec = p.duration > 0 ? (firstStart / p.duration) * winDur : 0;
+    state.lastTriggeredWordIdx = 0;
+    state.lyricAutoScroll = true;
+    updateBiliSyncBarUI();
+    updatePlayButtons();
+    highlightWordIndex(0);
+    if ($('teachProgressFill')) $('teachProgressFill').style.width = '4%';
+    if ($('teach3DSyncBadge')) $('teach3DSyncBadge').textContent = '🟢 歌词已对齐第1字';
+
+    if (wasLooping) {
+      showToast(`🎯 已精准对齐第 1 字「${firstCh}」！已记住当前网络缓冲 ${state.biliBufferLeadSec.toFixed(1)}s，后续循环自动卡准`, 3200);
+    } else {
+      showToast(`🎯 已锁定正在播放的原唱！歌词从第 1 字「${firstCh}」开始同步走拍`, 3000);
+    }
+  }
+
   function adjustBiliTiming(deltaStart, deltaDur) {
     const p = getPhrase();
     if (!p) return;
     if (deltaStart) p.tSec = Math.max(0, Math.round((p.tSec || 0) + deltaStart));
     if (deltaDur) p.biliDurSec = Math.max(3, Math.min(20, Math.round((p.biliDurSec || 7) + deltaDur)));
-    renderRealVocalCard(false, null, 0);
+    renderRealVocalCard(false, p.tSec, 0);
     if (state.biliLooping) {
       startBiliPhraseSync(true);
     }
-    showToast(`已微调本句时间：起始 ${formatMMSS(p.tSec)} · 循环时长 ${p.biliDurSec}s`, 2000);
+    showToast(`已微调本句时间：起始 ${formatMMSS(p.tSec)} · 循环时长 ${p.biliDurSec}s`, 2200);
   }
 
   function adjustLocalPhraseTrim(deltaStart, deltaEnd) {
@@ -780,7 +1040,7 @@
     if (song.isRealBili && (song.biliVocal || song.biliBacking)) {
       if (state.biliLooping) {
         stopBiliPhraseSync();
-        showToast('已停止真人原唱单句循环与 3D 同步');
+        showToast('已停止真人原唱单句循环与歌词同步');
       } else {
         startBiliPhraseSync(false);
       }
@@ -805,7 +1065,7 @@
     }
     const btn2 = $('btnStudioTabAudio');
     if (btn2) {
-      btn2.textContent = on ? '⏹ 停止原唱直连' : '🎧 网页原唱驱动3D';
+      btn2.textContent = on ? '⏹ 停止原唱直连' : '🎧 网页原唱直连';
       btn2.classList.toggle('btn-danger', on);
       btn2.classList.toggle('btn-green', !on);
     }
@@ -823,6 +1083,7 @@
       tabAudioEngine.stop();
       state.tabAudioActive = false;
       updateTabAudioUI();
+      syncStaticLayersForCurrentFocus();
       showToast('已停止网页音乐直连采集');
       return;
     }
@@ -830,6 +1091,7 @@
       await tabAudioEngine.start(() => {
         state.tabAudioActive = false;
         updateTabAudioUI();
+        syncStaticLayersForCurrentFocus();
         showToast('网页标签页音频共享已结束');
       });
       state.tabAudioActive = true;
@@ -840,9 +1102,9 @@
         songTitle: getSong().title,
         phraseIdx: state.phraseIdx,
         phraseTitle: 'QQ音乐 / 网易云 / B站 实时直连',
-        note: '开启浏览器标签页原唱音频实时采集并驱动 3D 解剖'
+        note: '开启浏览器标签页原唱音频实时采集并映射 4 层发力图谱'
       });
-      showToast('🎧 已直连网页真人原唱！切到「3D 自由精修」看真人歌声实时驱动 3D 发声动画！', 3800);
+      showToast('🎧 已直连网页真人原唱！上方 4 层发力图谱将随原唱歌声更新读数', 3600);
     } catch (err) {
       state.tabAudioActive = false;
       updateTabAudioUI();
@@ -855,7 +1117,7 @@
     if (!input) return;
     const bvid = Data.extractBvid(input.value);
     if (!bvid) {
-      showToast('请粘贴有效的 B站视频链接或 BV号（例如 BV1w3411H7Fr）', 3000);
+      showToast('请粘贴有效的 B站视频链接或 BV号（例如 BV1BZbSzZEGT）', 3000);
       return;
     }
     const song = getSong();
@@ -990,6 +1252,7 @@
     state.biliLoadedKey = '';
     const song = getSong();
     state.phraseIdx = phraseIdxOverride !== null ? phraseIdxOverride : (song.defaultPhraseIndex ?? 0);
+    state.focusedWordIdx = null;
     state.metaphorIdx = 0;
     state.bridgeStep = 0;
     state.playLocalTime = 0;
@@ -1004,7 +1267,7 @@
     updateCompareUI();
     updateABLoopUI();
     renderSongSelect();
-    renderAllSongViews();
+    renderAllSongViews(true);
   }
 
   function selectPhrase(idx) {
@@ -1014,6 +1277,7 @@
     cancelCallAndResponse(true);
     const song = getSong();
     state.phraseIdx = Math.max(0, Math.min(song.phrases.length - 1, idx));
+    state.focusedWordIdx = null;
     state.metaphorIdx = 0;
     state.playLocalTime = 0;
     state.abStart = null;
@@ -1021,24 +1285,20 @@
     state.pitchTrail = [];
     updateABLoopUI();
     hideDiagBanners();
-    renderAllSongViews();
-    if (studio3D && state.autoCam && (state.activeTab === 'teach' || state.activeTab === 'studio')) {
-      const p = getPhrase();
-      studio3D.applyDirectorCamera(p.cameraView, true);
-      setViewButtons(p.cameraView);
-    }
+    renderAllSongViews(true);
   }
 
-  function renderAllSongViews() {
+  function renderAllSongViews(requeueBili = false) {
     const song = getSong();
+    const p = getPhrase();
     $('songMetaBadge').textContent = `${song.artist ? song.artist + ' · ' : ''}${song.key} · ${song.range}`;
     const srcBadge = $('songSourceBadge');
     if (srcBadge) {
       if (song.hasRealAudio) {
-        srcBadge.textContent = '🎵 本地真歌（真升降调 + 逐帧3D）';
+        srcBadge.textContent = '🎵 本地真歌（毫秒同步 + 真升降调）';
         srcBadge.className = 'badge badge-green';
       } else if (song.isRealBili) {
-        srcBadge.textContent = (state.biliTrackMode === 'backing' && song.biliBacking) ? '🎹 B站 KTV纯伴奏' : '🎬 B站真人原唱';
+        srcBadge.textContent = (state.biliTrackMode === 'backing' && song.biliBacking) ? '🎹 B站 KTV纯伴奏' : '🎬 B站录音室原唱';
         srcBadge.className = 'badge badge-green';
       } else {
         srcBadge.textContent = '🎹 参考解析曲';
@@ -1054,11 +1314,13 @@
     updateVoiceUI();
     updateSpeedUI();
     updateGuideTrackUI();
-    renderRealVocalCard(false, null, 0);
+    updateBiliSyncBarUI();
+    renderRealVocalCard(false, requeueBili ? ((p && typeof p.tSec === 'number') ? p.tSec : 0) : null, 0);
     renderTeachPhrase();
     renderSongMap();
     renderStudioPhrase();
     renderStudioCoach();
+    syncStaticLayersForCurrentFocus();
     updatePlayButtons();
     updateLoopButtons();
     drawTimeline();
@@ -1083,9 +1345,9 @@
     } else if (state.bridgeStep === 3) {
       $('teachWordTip').textContent = '三步偷渡 ③：字头轻碰、90% 留给下方绿色母音形状';
     } else if (isBiliKeyLocked()) {
-      $('teachWordTip').textContent = '已按原唱原调标音 · 点任意字试听参考音高';
+      $('teachWordTip').textContent = '点任意字试听参考音高并切换上方 4 层单字发力图';
     } else {
-      $('teachWordTip').textContent = '点任意一个字可试听单音与发力要点';
+      $('teachWordTip').textContent = '点任意字可试听单音并查看上方 4 层单字发力图';
     }
 
     const mKey = `${song.id}:${p.id}`;
@@ -1105,7 +1367,7 @@
 
     p.words.forEach((w, i) => {
       const adjMidi = w.midi + effShift;
-      const pct = ((adjMidi - minM) / span) * 28;
+      const pct = ((adjMidi - minM) / span) * 26;
       const isHigh = adjMidi >= passMidi;
       const pureVowel = Data.getStepVowel(w.ch, w.mark);
       const displayChar = state.bridgeStep === 1 ? '呜' : (state.bridgeStep === 2 ? pureVowel : w.ch);
@@ -1113,7 +1375,7 @@
       const vowelHint = state.bridgeStep === 3 ? `<div class="c-vowel-hint">${pureVowel}</div>` : '';
 
       const cell = document.createElement('div');
-      cell.className = `c-word${isHigh ? ' is-high' : ''}`;
+      cell.className = `c-word${isHigh ? ' is-high' : ''}${state.focusedWordIdx === i ? ' active' : ''}`;
       cell.dataset.idx = String(i);
       cell.title = state.bridgeStep > 0 ? `原词「${w.ch}」→ 锚定母音「${pureVowel}」 (${Data.midiToName(adjMidi)})` : `${w.ch} · ${Data.midiToName(adjMidi)}`;
       const markCls = w.mark === '∨' ? 'mark-breath' : (w.mark === '○' || w.mark === '↗' ? 'mark-warn' : '');
@@ -1132,7 +1394,9 @@
         const synthMark = state.bridgeStep === 1 ? '○' : w.mark;
         audioEngine.playGuideNote(mode, adjMidi, Math.max(0.46, w.dur), 0.45, synthMark, synthCh);
         state.playLocalTime = w.start + 0.05;
+        state.focusedWordIdx = i;
         highlightWordIndex(i);
+        syncStaticLayersForCurrentFocus();
         const meaning = state.bridgeStep === 1
           ? `步骤①「呜」(${Data.midiToName(adjMidi)})：先屏蔽「${w.ch}」的咬字，用圆润轻哼过音高`
           : state.bridgeStep === 2
@@ -1158,8 +1422,6 @@
     $('oneThingMetaphor').textContent = `💡 体感比喻：${ot.metaphors[mIdx]}`;
     $('btnSwapMetaphor').textContent = `换个说法 (${mIdx + 1}/${totalMeta})`;
     $('oneThingProNote').textContent = `🔬 专业声学与肌群解析：${p.proNote}`;
-
-    if (studio3D) studio3D.setSpotlightFocus(ot.spotlight || null);
   }
 
   function renderSongMap() {
@@ -1192,7 +1454,7 @@
   }
 
   /* ------------------------------------------------------------------------
-     TAB 2: 3D Studio 3-Line Context Lyrics & Phase-Synced Coaching
+     TAB 2: Full-Song Force Spectrum — 3-Line Context Lyrics & Coaching
      ------------------------------------------------------------------------ */
   function renderStudioPhrase() {
     const song = getSong();
@@ -1208,7 +1470,7 @@
     line.innerHTML = '';
     p.words.forEach((w, i) => {
       const el = document.createElement('div');
-      el.className = 's-word';
+      el.className = `s-word${state.focusedWordIdx === i ? ' active' : ''}`;
       el.dataset.idx = String(i);
       el.innerHTML = `<span class="s-word-mark">${w.mark || ''}</span><span class="s-word-ch">${w.ch}</span>`;
       el.title = `${Data.midiToName(w.midi + effShift)} ${w.mark ? '· ' + (Data.MARK_MEANINGS[w.mark] || '') : ''}`;
@@ -1216,7 +1478,10 @@
         const mode = state.guideTrack === 'backing' ? 'vocal' : state.guideTrack;
         audioEngine.playGuideNote(mode, w.midi + effShift, Math.max(0.45, w.dur), 0.44, w.mark, w.ch);
         state.playLocalTime = w.start + 0.04;
+        state.focusedWordIdx = i;
         highlightWordIndex(i);
+        syncStaticLayersForCurrentFocus();
+        drawTimeline();
       });
       line.appendChild(el);
     });
@@ -1271,7 +1536,7 @@
 
   function computePhaseLabel(st) {
     if (st.inhaling) return '吸气准备';
-    if (!st.voiced) return '吸气准备';
+    if (!st.voiced) return '本句发力要点';
     if ((st.ct || 0) >= 0.64) return '换声过渡';
     if ((st.lowerAbs || 0) >= 0.72) return '收尾减压';
     if (state.playLocalTime < 1.1) return '轻柔起音';
@@ -1306,10 +1571,6 @@
     }
 
     updatePlayButtons();
-    if (studio3D && state.autoCam) {
-      studio3D.applyDirectorCamera(p.cameraView, true);
-      setViewButtons(p.cameraView);
-    }
   }
 
   function stopPlayback() {
@@ -1362,13 +1623,14 @@
     if (localQuick) {
       localQuick.textContent = state.playing ? '⏸ 暂停本句真歌' : '▶ 播放本句真歌';
     }
-    $('btnTeachPlay').textContent = state.playing ? '⏸ 停参考音' : (song.hasRealAudio ? '▶ 播放本句' : '🎹 参考音');
+    if ($('btnTeachPlay')) $('btnTeachPlay').textContent = state.playing ? '⏸ 停参考音' : (song.hasRealAudio ? '▶ 播放本句' : '🎹 参考音');
     const studioActive = song.isRealBili && !song.hasRealAudio ? state.biliLooping : state.playing;
-    $('btnStudioPlay').textContent = studioActive ? '⏹' : '▶';
-    $('btnMobPlay').textContent = (song.isRealBili && !song.hasRealAudio)
-      ? (state.biliLooping ? '⏹ 停原唱' : ((state.biliTrackMode === 'backing' && song.biliBacking) ? '▶ 纯伴奏' : '▶ 真人原唱'))
-      : (state.playing ? '⏸ 暂停' : '▶ 播放');
-    $('btnLbPlay').textContent = studioActive ? '⏹ 停止同步' : '▶ 同步播放动作';
+    if ($('btnStudioPlay')) $('btnStudioPlay').textContent = studioActive ? '⏹' : '▶';
+    if ($('btnMobPlay')) {
+      $('btnMobPlay').textContent = (song.isRealBili && !song.hasRealAudio)
+        ? (state.biliLooping ? '⏹ 停原唱' : ((state.biliTrackMode === 'backing' && song.biliBacking) ? '▶ 纯伴奏' : '▶ 真人原唱'))
+        : (state.playing ? '⏸ 暂停' : '▶ 播放');
+    }
   }
 
   function playHardestTwoWords() {
@@ -1385,11 +1647,15 @@
     const ch2 = w2 ? (state.bridgeStep === 1 ? '呜' : (state.bridgeStep === 2 ? Data.getStepVowel(w2.ch, w2.mark) : w2.ch)) : '';
     const mk1 = state.bridgeStep === 1 ? '○' : w1.mark;
     const mk2 = w2 ? (state.bridgeStep === 1 ? '○' : w2.mark) : '';
+    state.focusedWordIdx = idx;
     highlightWordIndex(idx);
+    syncStaticLayersForCurrentFocus();
     audioEngine.playGuideNote(mode, w1.midi + effShift, Math.max(0.55, w1.dur * 1.15), 0.48, mk1, ch1);
     if (w2) {
       setTimeout(() => {
+        state.focusedWordIdx = idx + 1;
         highlightWordIndex(idx + 1);
+        syncStaticLayersForCurrentFocus();
         audioEngine.playGuideNote(mode, w2.midi + effShift, Math.max(0.62, w2.dur * 1.18), 0.48, mk2, ch2);
       }, Math.round(Math.max(0.50, w1.dur * 1.1) * 1000));
     }
@@ -1452,7 +1718,7 @@
     }
     if (cr.active && $('callRespText')) {
       if (cr.stage === 'listen') {
-        $('callRespText').textContent = '① 先听一遍原唱示范（看左侧 3D 发力）→ 结束后自动倒计时轮到你唱！';
+        $('callRespText').textContent = '① 先听一遍原唱示范（对照上方 4 层发力图）→ 结束后自动倒计时轮到你唱！';
       } else if (cr.stage === 'countdown') {
         $('callRespText').textContent = '② 3 拍准备吸气！🎧 建议佩戴耳机，防止伴奏串音干扰音准判定';
       } else if (cr.stage === 'sing') {
@@ -1505,7 +1771,7 @@
     } else {
       state.playLocalTime = 0;
       startPlayback();
-      showToast('🔄 一带一启动：① 先听一遍旋律与 3D 发力，播完自动倒计时轮到你唱！', 3000);
+      showToast('🔄 一带一启动：① 先听一遍旋律与 4 层发力图，播完自动倒计时轮到你唱！', 3000);
     }
   }
 
@@ -1943,9 +2209,22 @@
       const tGlobal = frac * song.totalDuration;
       const foundIdx = song.phrases.findIndex(ph => tGlobal <= ph.endSec + 0.35);
       const targetIdx = foundIdx >= 0 ? foundIdx : song.phrases.length - 1;
-      if (targetIdx !== state.phraseIdx) { state.phraseIdx = targetIdx; renderAllSongViews(); }
+      if (targetIdx !== state.phraseIdx) { state.phraseIdx = targetIdx; renderAllSongViews(false); }
       const p = getPhrase();
       state.playLocalTime = Math.max(0, Math.min(p.duration, tGlobal - p.startSec));
+    }
+    const p = getPhrase();
+    if (p) {
+      const effShift = getEffectiveShift();
+      const aState = Data.sampleAnatomyState(p, state.playLocalTime, effShift, null);
+      let activeIdx = -1;
+      for (let i = 0; i < p.words.length; i++) {
+        if (state.playLocalTime >= p.words[i].start && state.playLocalTime <= p.words[i].end) { activeIdx = i; break; }
+      }
+      state.focusedWordIdx = activeIdx >= 0 ? activeIdx : null;
+      highlightWordIndex(activeIdx);
+      const wCh = activeIdx >= 0 ? `「${p.words[activeIdx].ch}」` : '';
+      updateAnatomyLayers(aState, `时间点 ${state.playLocalTime.toFixed(1)}s ${wCh}`, activeIdx >= 0, p.cameraView);
     }
     drawTimeline();
   }
@@ -2025,7 +2304,7 @@
   }
 
   /* ------------------------------------------------------------------------
-     6s Wrong-vs-Right Contrast Lab Controller
+     6s Wrong-vs-Right Contrast Lab Controller (Static Dual Medical Plates!)
      ------------------------------------------------------------------------ */
   function syncContrastUI() {
     const drill = getDrill();
@@ -2039,21 +2318,25 @@
     const pct = Math.max(0, Math.min(100, (c.elapsed / 5.0) * 100));
     $('contrastProgressFill').style.width = `${c.phase === 'done' ? 100 : pct.toFixed(1)}%`;
 
-    $('contrastWrongBox').classList.toggle('active-phase', c.running && c.phase === 'wrong');
-    $('contrastRightBox').classList.toggle('active-phase', c.running && c.phase === 'right');
+    const wrongOn = c.running && c.phase === 'wrong';
+    const rightOn = c.running && c.phase === 'right';
+    $('contrastWrongBox').classList.toggle('active-phase', wrongOn);
+    $('contrastRightBox').classList.toggle('active-phase', rightOn);
+    if ($('drillPlateWrong')) $('drillPlateWrong').classList.toggle('active-phase', wrongOn);
+    if ($('drillPlateRight')) $('drillPlateRight').classList.toggle('active-phase', rightOn);
 
     const badge = $('contrastPhaseBadge');
-    if (c.running && c.phase === 'wrong') {
+    if (wrongOn) {
       badge.textContent = `🔴 故意做错中 · ${c.elapsed.toFixed(1)}s / 5.0s`;
       badge.className = 'badge badge-red';
     } else if (c.running && c.phase === 'rest') {
       badge.textContent = `⏸ 停 1 秒松肩呼气 · ${c.elapsed.toFixed(1)}s / 5.0s`;
       badge.className = 'badge badge-amber';
-    } else if (c.running && c.phase === 'right') {
+    } else if (rightOn) {
       badge.textContent = `🟢 反射做对中 · ${c.elapsed.toFixed(1)}s / 5.0s`;
       badge.className = 'badge badge-green';
     } else if (c.phase === 'done' && c.result) {
-      badge.textContent = c.result.isMic ? '✓ 实测反差完成' : '✓ 3D 错对演示完成';
+      badge.textContent = c.result.isMic ? '✓ 实测反差完成' : '✓ 错对演示完成';
       badge.className = 'badge badge-green';
     } else {
       badge.textContent = '待体验 · 0.0s / 5.0s';
@@ -2062,7 +2345,7 @@
 
     const demoBtn = $('btnContrastDemo');
     const micBtn = $('btnContrastMic');
-    demoBtn.textContent = (c.running && c.mode === 'demo') ? '⏹ 停止演示' : '🔊 演示 3D 错对反差 (6秒)';
+    demoBtn.textContent = (c.running && c.mode === 'demo') ? '⏹ 停止演示' : '🔊 演示错对反差 (6秒)';
     micBtn.textContent = (c.running && c.mode === 'mic') ? '⏹ 停止实测' : '🎙 开麦实测 6 秒反差';
     micBtn.classList.toggle('active-rec', c.running && c.mode === 'mic');
 
@@ -2127,7 +2410,7 @@
         state.micMode = 'contrast';
         updateMicButtons();
       } catch (_) {
-        showToast('未能开启麦克风，已为你切换为「3D + 声音错对演示」模式！', 3200);
+        showToast('未能开启麦克风，已为你切换为「错对声音与静态图演示」模式！', 3200);
         mode = 'demo';
       }
     }
@@ -2145,7 +2428,7 @@
 
     showToast(mode === 'mic'
       ? '开始！前 2 秒先按红色框故意做错 → 停 1 秒松肩 → 后 2 秒按绿色框反射做对！'
-      : '请看左侧 3D 全息模型：先变红紧绷 2 秒 → 停 1 秒松肩 → 变绿松弛 2 秒！', 3800);
+      : '请对照左侧静态错对双图：先听红色紧绷 2 秒 → 停 1 秒松肩 → 再听绿色松弛 2 秒！', 3800);
   }
 
   function finishContrastLab() {
@@ -2193,7 +2476,7 @@
       songTitle: getSong().title,
       phraseIdx: state.phraseIdx,
       phraseTitle: drill.pill,
-      note: `${usedRealMic ? '开麦实测' : '3D 演示'}反差完成：紧绷度 ${wrongStrain}% → ${rightStrain}%`
+      note: `${usedRealMic ? '开麦实测' : '错对演示'}反差完成：紧绷度 ${wrongStrain}% → ${rightStrain}%`
     });
     showToast(`✓ 反差完成！记住刚才绿色的松弛体感，勾选左侧自检并回原句验证！`, 3400);
   }
@@ -2320,7 +2603,7 @@
       jumpToDrill(active.drillId, false);
       const card = $('contrastLabCard');
       if (card) card.scrollIntoView({ behavior: 'smooth', block: 'center' });
-      showToast(`已定位到「${getDrill().pill}」，点击「演示 3D 错对反差」或「开麦实测」体验！`, 3400);
+      showToast(`已定位到「${getDrill().pill}」，点击「演示错对反差」或「开麦实测」体验！`, 3400);
     });
 
     $('btnAtlasToBridge').addEventListener('click', () => {
@@ -2344,7 +2627,6 @@
         state.drillRemaining = d.durationSec * state.drillRounds;
         state.drillStepIdx = 0;
         renderDrillView();
-        if (studio3D) studio3D.setView(d.cameraView, true);
       });
       pillWrap.appendChild(btn);
     });
@@ -2359,7 +2641,12 @@
       backBtn.style.display = 'none';
     }
 
-    $('drill3DTitle').textContent = `3D 重点透视 · ${drill.pill}`;
+    $('drill3DTitle').textContent = `静态解剖对比 · ${drill.pill}`;
+    const plate = DRILL_PLATE_MAP[drill.id] || DRILL_PLATE_MAP.larynx;
+    if ($('drillWrongImg')) $('drillWrongImg').src = plate.img;
+    if ($('drillRightImg')) $('drillRightImg').src = plate.img;
+    if ($('drillPlateWrongCap')) $('drillPlateWrongCap').textContent = plate.wrongCap;
+    if ($('drillPlateRightCap')) $('drillPlateRightCap').textContent = plate.rightCap;
     $('drillTactileText').textContent = drill.tactileCue;
     $('drillSymptomBadge').textContent = `针对：${drill.symptom}`;
     $('drillTitle').textContent = drill.title;
@@ -2548,19 +2835,19 @@
           <h3 class="hot-card-title">${t.title} <span style="font-size:12.5px;font-weight:500;color:var(--muted);">· ${t.artist}</span></h3>
           <div class="hot-card-meta">${t.key} · ${t.range} · ${t.bpm} BPM</div>
           <div style="font-size:11.5px;color:var(--muted);margin-top:4px;">${t.style}</div>
-          <div style="margin-top:6px;"><span class="badge badge-green" style="font-size:10.5px;">🎬 B站真人原唱 + 🎹 KTV纯伴奏</span></div>
+          <div style="margin-top:6px;"><span class="badge badge-green" style="font-size:10.5px;">🎬 录音室原唱 + 🎹 KTV纯伴奏</span></div>
         </div>
         <div style="display:flex;gap:5px;margin-top:5px;">
           <button class="btn-primary btn-xs" style="flex:1;" data-open-vocal="${t.id}">▶ 真人原唱学唱</button>
           <button class="btn-xs" data-open-backing="${t.id}" title="直接用这首歌的 B站 KTV 纯伴奏练习">🎹 伴奏</button>
-          <button class="btn-xs btn-ghost" data-open-3d="${t.id}" title="直接看 3D 发声解剖">3D</button>
+          <button class="btn-xs btn-ghost" data-open-3d="${t.id}" title="查看全曲分层发力谱与时间轴">发力谱</button>
         </div>
       `;
       card.querySelector(`[data-open-vocal="${t.id}"]`).addEventListener('click', () => {
         state.biliTrackMode = 'vocal';
         selectSong(t.id, t.defaultPhraseIndex ?? 2);
         switchTab('teach');
-        showToast(`🎬 已载入 ${t.artist}《${t.title}》真人原唱！点右侧播放器或「播本句真人原唱」立刻听！`, 3000);
+        showToast(`🎬 已载入 ${t.artist}《${t.title}》录音室原唱！点「▶ 播本句真人原唱」立刻跟练！`, 3000);
       });
       card.querySelector(`[data-open-backing="${t.id}"]`).addEventListener('click', () => {
         state.biliTrackMode = 'backing';
@@ -2722,20 +3009,6 @@
     });
   }
 
-  function openLightbox() {
-    state.lightboxOpen = true;
-    hideOrganPopover();
-    $('modelLightbox').classList.add('open');
-    requestAnimationFrame(() => attach3DToActiveHost());
-  }
-
-  function closeLightbox() {
-    if (!state.lightboxOpen) return;
-    state.lightboxOpen = false;
-    $('modelLightbox').classList.remove('open');
-    requestAnimationFrame(() => attach3DToActiveHost());
-  }
-
   function renderVoicePresets() {
     const grid = $('voicePresetGrid');
     grid.innerHTML = '';
@@ -2755,7 +3028,7 @@
         savePersisted();
         updateVoiceUI();
         renderVoicePresets();
-        renderAllSongViews();
+        renderAllSongViews(false);
         showToast(`已切换为「${p.label}」（自动移调 ${p.shift === 0 ? '原调' : (p.shift > 0 ? '+' + p.shift : p.shift)}）`);
       });
       grid.appendChild(btn);
@@ -2763,7 +3036,7 @@
   }
 
   /* ------------------------------------------------------------------------
-     Main 60fps Loop
+     Main Playback, Sync & Real-Time DSP Loop (Zero 60fps 3D Flicker!)
      ------------------------------------------------------------------------ */
   let lastFrameMs = performance.now();
 
@@ -2780,36 +3053,68 @@
       const startBound = state.abStart !== null ? state.abStart : 0;
       const endBound = state.abEnd !== null ? state.abEnd : (p ? p.duration : 5);
 
-      // A. Bilibili Timed Single-Phrase Sync & Loop Clock (Drives Lyrics + 3D Anatomy!)
+      let syncLabel = song.hasRealAudio ? '🟢 本地真歌毫秒同步就绪' : '🟢 静态分层图就绪';
+
+      // A. Bilibili Buffer-Calibrated Timed Single-Phrase Sync & Loop Clock
       if (state.biliLooping && p && song.isRealBili) {
-        const winDur = Math.max(3, Number(p.biliDurSec) || Math.round(p.duration + 1.5));
-        state.biliElapsedSec += dt;
-        state.playLocalTime = Math.min(p.duration, (state.biliElapsedSec / winDur) * p.duration);
-
-        let activeIdx = -1;
-        for (let i = 0; i < p.words.length; i++) {
-          if (state.playLocalTime >= p.words[i].start && state.playLocalTime < p.words[i].end) { activeIdx = i; break; }
-        }
-        if (activeIdx >= 0 && activeIdx !== state.lastTriggeredWordIdx) {
-          state.lastTriggeredWordIdx = activeIdx;
-          highlightWordIndex(activeIdx);
-        }
-        const pct = Math.max(0, Math.min(100, (state.biliElapsedSec / winDur) * 100));
-        $('teachProgressFill').style.width = `${pct.toFixed(1)}%`;
-        if (state.activeTab === 'studio') drawTimeline();
-
-        if (state.biliElapsedSec >= winDur) {
-          if (state.callResp.active && state.callResp.stage === 'listen') {
-            stopBiliPhraseSync();
-            startMicCheckWithCountdown(true);
-          } else if (state.loopPhrase) {
+        if (state.biliWaitingBuffer) {
+          const sinceStart = (nowMs - state.biliStartPerf) / 1000;
+          const sinceLoad = state.biliLoadAtPerf > 0 ? (nowMs - state.biliLoadAtPerf) / 1000 : -1;
+          const isReady = (sinceLoad >= state.biliBufferLeadSec) || (sinceStart >= state.biliBufferLeadSec + 2.8);
+          if (!isReady) {
+            const rem = sinceLoad >= 0
+              ? Math.max(0.1, state.biliBufferLeadSec - sinceLoad)
+              : Math.max(0.1, state.biliBufferLeadSec + 1.0 - sinceStart);
+            syncLabel = `⏳ 视频缓冲校准中 (${rem.toFixed(1)}s)…`;
+          } else {
+            state.biliWaitingBuffer = false;
             state.biliElapsedSec = 0;
             state.playLocalTime = 0;
             state.lastTriggeredWordIdx = -1;
-            state.biliSeekNonce += 1;
-            renderRealVocalCard(true, p.tSec || 0, state.biliSeekNonce);
+          }
+        }
+
+        if (!state.biliWaitingBuffer) {
+          const winDur = Math.max(3, Number(p.biliDurSec) || Math.round(p.duration + 1.0));
+          state.biliElapsedSec += dt;
+          state.playLocalTime = Math.min(p.duration, (state.biliElapsedSec / winDur) * p.duration);
+
+          if (state.lyricAutoScroll) {
+            let activeIdx = -1;
+            for (let i = 0; i < p.words.length; i++) {
+              if (state.playLocalTime >= p.words[i].start && state.playLocalTime < p.words[i].end) { activeIdx = i; break; }
+            }
+            if (activeIdx >= 0 && activeIdx !== state.lastTriggeredWordIdx) {
+              state.lastTriggeredWordIdx = activeIdx;
+              highlightWordIndex(activeIdx);
+            }
+            syncLabel = '🟢 歌词对拍同步中';
           } else {
-            stopBiliPhraseSync();
+            syncLabel = '🟢 原唱循环中（静词模式）';
+          }
+
+          const pct = Math.max(0, Math.min(100, (state.biliElapsedSec / winDur) * 100));
+          if ($('teachProgressFill')) $('teachProgressFill').style.width = `${pct.toFixed(1)}%`;
+          if (state.activeTab === 'studio') drawTimeline();
+
+          if (state.biliElapsedSec >= winDur) {
+            if (state.callResp.active && state.callResp.stage === 'listen') {
+              stopBiliPhraseSync();
+              startMicCheckWithCountdown(true);
+            } else if (state.loopPhrase) {
+              state.biliWaitingBuffer = true;
+              state.biliStartPerf = nowMs;
+              state.biliLoadAtPerf = 0;
+              state.biliElapsedSec = 0;
+              state.playLocalTime = 0;
+              state.lastTriggeredWordIdx = -1;
+              highlightWordIndex(-1);
+              if ($('teachProgressFill')) $('teachProgressFill').style.width = '0%';
+              state.biliSeekNonce += 1;
+              renderRealVocalCard(true, p.tSec || 0, state.biliSeekNonce);
+            } else {
+              stopBiliPhraseSync();
+            }
           }
         }
       }
@@ -2822,7 +3127,6 @@
         }
         if (state.playLocalTime >= endBound) {
           if (state.micMode === 'check') {
-            // Auto-stop after 1 complete phrase pass and generate instant diagnosis!
             toggleMicSession('check');
           } else if (state.callResp.active && state.callResp.stage === 'listen') {
             stopPlayback();
@@ -2861,8 +3165,9 @@
           highlightWordIndex(activeIdx);
         }
         const pct = Math.max(0, Math.min(100, (state.playLocalTime / Math.max(0.1, p.duration)) * 100));
-        $('teachProgressFill').style.width = `${pct.toFixed(1)}%`;
+        if ($('teachProgressFill')) $('teachProgressFill').style.width = `${pct.toFixed(1)}%`;
         if (state.activeTab === 'studio') drawTimeline();
+        syncLabel = song.hasRealAudio ? '🟢 毫秒真同步播放中' : '🎹 参考音高导唱中';
       }
 
       // Live DSP, Posture & Browser Tab-Audio sampling
@@ -2873,7 +3178,7 @@
       if (tabLive && tabLive.active) {
         const readText = tabLive.voiced
           ? `网页原唱实时同步 · 音高 ${Data.midiToName(tabLive.midi)} (${Math.round(tabLive.f0)} Hz)`
-          : '网页原唱已直连 · 检测到音乐播放时将自动驱动 3D 发力…';
+          : '网页原唱已直连 · 检测到歌声时将更新上方 4 层发力读数…';
         const rEl = $('tabAudioReadout');
         if (rEl && rEl.textContent !== readText) rEl.textContent = readText;
         const badgeText = tabLive.voiced
@@ -2881,6 +3186,7 @@
           : '🎧 原唱直连中';
         const bEl = $('studioTabAudioBadge');
         if (bEl && bEl.textContent !== badgeText) bEl.textContent = badgeText;
+        syncLabel = tabLive.voiced ? `🎧 原唱实时 ${Data.midiToName(tabLive.midi)}` : '🎧 网页原唱直连中';
       }
 
       if (state.micMode === 'calib' && live.voiced) {
@@ -2904,78 +3210,31 @@
         state.pitchTrail.push({ xFrac, midi: live.midi, status });
         if (state.pitchTrail.length > 420) state.pitchTrail.shift();
         if (state.activeTab === 'teach') drawPitchRibbon();
+        syncLabel = '🎙 实时声学体检中';
       }
 
-      // Compute 3D biomechanical state + live singing phase & sync badge
-      let anatomyState;
-      let syncLabel = '🟢 乐句节拍同步';
-      if (state.activeTab === 'drills' && state.drillSubView === 'drills' && !state.lightboxOpen) {
-        const d = getDrill();
-        const wave = 0.5 + 0.5 * Math.sin(nowSec * (state.drillSlow ? 1.4 : 2.4));
-        const baseState = Data.sampleAnatomyState(p, 0, effShift, null);
-        if (state.contrast.running && state.contrast.phase === 'wrong' && d.contrast && d.contrast.wrongPose) {
-          const wp = d.contrast.wrongPose;
-          anatomyState = {
-            ...baseState,
-            ...wp,
-            neckTension: Math.min(1, (wp.neckTension || 0.72) * (0.90 + 0.10 * wave)),
-            larynxHeight: Math.min(1, (wp.larynxHeight || 0.75) * (0.92 + 0.08 * wave)),
-            shoulderLift: Math.min(1, (wp.shoulderLift || 0.65) * (0.90 + 0.10 * wave))
-          };
-          if (studio3D) studio3D.setSpotlightFocus({ green: [], red: ['larynx', 'neck_shoulders'] });
-        } else if (state.contrast.running && state.contrast.phase === 'rest') {
-          anatomyState = {
-            ...baseState,
-            voiced: false,
-            inhaling: true,
-            amp: 0,
-            neckTension: 0.02,
-            shoulderLift: 0.02,
-            chinLift: 0.01,
-            larynxHeight: 0.0
-          };
-          if (studio3D) studio3D.setSpotlightFocus(null);
-        } else {
-          anatomyState = {
-            ...baseState,
-            ...d.pose,
-            ribExpansion: Math.min(1, (d.pose.ribExpansion || 0.7) * (0.86 + 0.14 * wave)),
-            diaphragmHold: Math.min(1, (d.pose.diaphragmHold || 0.7) * (0.88 + 0.12 * wave)),
-            ct: Math.min(1, (d.pose.ct || 0.5) * (0.85 + 0.15 * wave))
-          };
-          if (studio3D) {
-            const focusOrgan = d.id === 'diaphragm' ? 'ribs' : d.id;
-            studio3D.setSpotlightFocus({ green: [focusOrgan], red: [] });
-          }
+      // Calm throttled (~2.5 Hz) live status reflection onto static 4-layer board ONLY while mic or tab-audio is actively capturing
+      if ((micEngine.active && live.voiced) || (tabLive && tabLive.active && tabLive.voiced)) {
+        if (nowMs - state.lastLiveLayerUpdateMs >= 420 && p && (state.activeTab === 'teach' || state.activeTab === 'studio')) {
+          state.lastLiveLayerUpdateMs = nowMs;
+          const liveState = micEngine.active
+            ? Data.sampleAnatomyState(p, state.playLocalTime, effShift, live)
+            : { ...Data.sampleAnatomyState(p, state.playLocalTime, effShift, null), ...tabLive };
+          const label = micEngine.active
+            ? `🎙 实时声学检测 · ${Data.midiToName(live.midi)}`
+            : `🎧 原唱实时读数 · ${Data.midiToName(tabLive.midi)}`;
+          updateAnatomyLayers(liveState, label, false, p.cameraView);
         }
-      } else if (micEngine.active) {
-        anatomyState = Data.sampleAnatomyState(p, state.playLocalTime, effShift, live);
-        syncLabel = '🎙 你的人声实时驱动';
-      } else if (tabLive && tabLive.active) {
-        const baseState = Data.sampleAnatomyState(p, state.playLocalTime, effShift, null);
-        anatomyState = { ...baseState, ...tabLive };
-        syncLabel = tabLive.voiced ? `🎧 原唱实时 ${Data.midiToName(tabLive.midi)}` : '🎧 网页原唱直连中';
-      } else if (song.hasRealAudio && song.audioTrackFrames && typeof Data.sampleRealAudioAnatomy === 'function') {
-        anatomyState = Data.sampleRealAudioAnatomy(song, p, state.playLocalTime, effShift);
-        syncLabel = state.playing ? '🟢 真歌音轨逐帧同步' : '🟢 本地真歌就绪';
-      } else {
-        anatomyState = Data.sampleAnatomyState(p, state.playLocalTime, effShift, null);
-        syncLabel = state.biliLooping ? '🟢 原唱节拍同步中' : '🟢 乐句节拍同步';
       }
 
-      const phaseStr = computePhaseLabel(anatomyState);
-      if ($('stagePhaseText').textContent !== phaseStr) {
-        $('stagePhaseText').textContent = phaseStr;
-        $('coachPhaseBadge').textContent = phaseStr;
-      }
-      const tpEl = $('teachPhaseText');
-      if (tpEl && tpEl.textContent !== phaseStr) tpEl.textContent = phaseStr;
       const syncEl = $('teach3DSyncBadge');
       if (syncEl && syncEl.textContent !== syncLabel) syncEl.textContent = syncLabel;
 
-      const shouldRender3D = state.lightboxOpen || state.activeTab === 'teach' || state.activeTab === 'studio' || (state.activeTab === 'drills' && state.drillSubView === 'drills');
-      if (studio3D && shouldRender3D) {
-        studio3D.render(anatomyState, dt, nowSec, getThemeObj());
+      const phaseBadge = $('coachPhaseBadge');
+      if (phaseBadge && state.activeTab === 'studio' && p) {
+        const st = Data.sampleAnatomyState(p, state.playLocalTime, effShift, null);
+        const phaseStr = computePhaseLabel(st);
+        if (phaseBadge.textContent !== phaseStr) phaseBadge.textContent = phaseStr;
       }
 
       drawProSpectrum(live, nowSec);
@@ -2997,10 +3256,53 @@
     $('btnModePro').addEventListener('click', () => { state.experienceMode = 'pro'; savePersisted(); applyExperienceMode(); showToast('已切换为「专业原理」：已解锁解剖术语与频谱遥测'); });
     $('btnThemeToggle').addEventListener('click', () => { state.theme = state.theme === 'dark' ? 'light' : 'dark'; savePersisted(); applyTheme(); drawTimeline(); });
 
+    // 4-Layer Static Anatomy Cards -> Non-disruptive 3-second touch self-check popover
+    document.querySelectorAll('.layer-card').forEach(card => {
+      card.addEventListener('click', () => showOrganPopover(card.dataset.organ || 'diaphragm'));
+    });
+    if ($('btnLayersResetPhrase')) {
+      $('btnLayersResetPhrase').addEventListener('click', () => {
+        state.focusedWordIdx = null;
+        highlightWordIndex(-1);
+        syncStaticLayersForCurrentFocus();
+        showToast('已恢复查看本句整体 4 层发力图谱');
+      });
+    }
+    if ($('btnCloseOrganPop')) $('btnCloseOrganPop').addEventListener('click', hideOrganPopover);
+    if ($('btnOpGoDrill')) {
+      $('btnOpGoDrill').addEventListener('click', (e) => {
+        const d = e.currentTarget.dataset.drill || 'diaphragm';
+        hideOrganPopover();
+        jumpToDrill(d, true);
+      });
+    }
+
+    // Track Bilibili iframe real load event so lyric timer waits for actual video buffer!
+    const biliIframe = $('biliPlayerIframe');
+    if (biliIframe) {
+      biliIframe.addEventListener('load', () => {
+        state.biliLoadAtPerf = performance.now();
+      });
+    }
+
+    // One-Tap Beat Sync Alignment & Static/Auto-Scroll Lyrics Toggle
+    if ($('btnBiliTapSync')) $('btnBiliTapSync').addEventListener('click', tapSyncFirstWord);
+    if ($('btnHeroTapSync')) $('btnHeroTapSync').addEventListener('click', tapSyncFirstWord);
+    if ($('btnMobSync')) $('btnMobSync').addEventListener('click', tapSyncFirstWord);
+    if ($('btnLyricAutoScroll')) {
+      $('btnLyricAutoScroll').addEventListener('click', () => {
+        state.lyricAutoScroll = !state.lyricAutoScroll;
+        savePersisted();
+        updateBiliSyncBarUI();
+        if (!state.lyricAutoScroll) highlightWordIndex(state.focusedWordIdx !== null ? state.focusedWordIdx : -1);
+        showToast(state.lyricAutoScroll ? '已开启自动滚字（随原唱逐字高亮）' : '已切换为静词模式（歌词静止不乱跳，专注听原唱）', 2600);
+      });
+    }
+
     // Karaoke vocal reduction toggle for uploaded real songs
     const toggleKaraoke = () => {
       state.karaokeMode = !state.karaokeMode;
-      renderAllSongViews();
+      renderAllSongViews(false);
       if (state.playing) { stopPlayback(); startPlayback(); }
       showToast(state.karaokeMode ? '已开启伴奏模式（实时减弱本地真歌中置人声）' : '已切回本地真歌原音');
     };
@@ -3008,17 +3310,17 @@
     if ($('btnLocalKaraokeQuick')) $('btnLocalKaraokeQuick').addEventListener('click', toggleKaraoke);
     if ($('btnLocalPlayQuick')) $('btnLocalPlayQuick').addEventListener('click', togglePlayback);
 
-    // Vocalab 5.0: Live Browser Tab-Audio Capture & Direct Local/Video Upload Triggers
+    // Live Browser Tab-Audio Capture & Direct Local/Video Upload Triggers
     if ($('btnTabAudioCapture')) $('btnTabAudioCapture').addEventListener('click', toggleTabAudioCapture);
     if ($('btnStudioTabAudio')) $('btnStudioTabAudio').addEventListener('click', toggleTabAudioCapture);
     if ($('btnLibTabAudio')) $('btnLibTabAudio').addEventListener('click', toggleTabAudioCapture);
     if ($('btnHeroQuickTab')) $('btnHeroQuickTab').addEventListener('click', toggleTabAudioCapture);
     if ($('btnStopTabAudioBanner')) $('btnStopTabAudioBanner').addEventListener('click', () => { if (state.tabAudioActive) toggleTabAudioCapture(); });
-    if ($('btnTabBannerTo3D')) $('btnTabBannerTo3D').addEventListener('click', () => openLightbox());
+    if ($('btnTabBannerTo3D')) $('btnTabBannerTo3D').addEventListener('click', () => switchTab('studio'));
     if ($('btnQuickImportMp3')) $('btnQuickImportMp3').addEventListener('click', () => { switchTab('library'); window.scrollTo({ top: 0, behavior: 'smooth' }); });
     if ($('btnHeroQuickUpload')) $('btnHeroQuickUpload').addEventListener('click', () => { $('audioFileInput')?.click(); });
 
-    // Vocalab 5.0: Bilibili Vocal/Backing Switcher, Timed Single-Phrase Loop & Trim Micro-Adjusters
+    // Bilibili Vocal/Backing Switcher, Timed Single-Phrase Loop & Trim Micro-Adjusters
     document.querySelectorAll('#biliTrackSwitch button').forEach(btn => {
       btn.addEventListener('click', () => {
         const mode = btn.dataset.biliMode;
@@ -3027,14 +3329,14 @@
           showToast('这首自选歌曲暂未绑定伴奏 BV，请点「🔗 换BV」粘贴伴奏链接！', 3000);
           if ($('biliCustomRow')) $('biliCustomRow').classList.add('show');
           state.biliTrackMode = 'backing';
-          renderAllSongViews();
+          renderAllSongViews(false);
           return;
         }
         state.biliTrackMode = mode;
         state.biliLoadedKey = '';
-        renderAllSongViews();
+        renderAllSongViews(false);
         startBiliPhraseSync(true);
-        showToast(mode === 'backing' ? '🎹 已切换为 B站 KTV 纯伴奏并定位到当前句！' : '🎤 已切换为 B站真人原唱并定位到当前句！');
+        showToast(mode === 'backing' ? '🎹 已切换为 B站 KTV 纯伴奏并定位到当前句！' : '🎤 已切换为 B站录音室原唱并定位到当前句！');
       });
     });
     if ($('btnBiliJumpPhrase')) $('btnBiliJumpPhrase').addEventListener('click', playRealSingerCurrentPhrase);
@@ -3069,11 +3371,11 @@
     $('songSelect').addEventListener('change', (e) => selectSong(e.target.value));
     const shiftKey = (delta) => {
       if (isBiliKeyLocked()) {
-        showToast('B站外链视频受浏览器安全限制不支持变调；点「🎬 录屏/MP3 真歌」选一段录屏或 MP3 即可实时 ±6 半音真升降调！', 3800);
+        showToast('B站外链视频受浏览器安全限制不支持变调；点「🎬 录屏/MP3 真同步」选一段录屏或 MP3 即可实时 ±6 半音真升降调！', 3800);
         return;
       }
       state.transposeShift = Math.max(-6, Math.min(6, state.transposeShift + delta));
-      savePersisted(); updateVoiceUI(); renderAllSongViews();
+      savePersisted(); updateVoiceUI(); renderAllSongViews(false);
       if (getSong().hasRealAudio) {
         if (state.playing) { stopPlayback(); startPlayback(); }
         const s = state.transposeShift === 0 ? '原调' : (state.transposeShift > 0 ? `+${state.transposeShift} 半音` : `${state.transposeShift} 半音`);
@@ -3168,41 +3470,7 @@
       setTimeout(() => audioEngine.playDemoCompare('after', state.reverbOn), 2800);
     });
 
-    // Tab 1 & Tab 2 3D Stage & In-Place Organ Popover
-    document.querySelectorAll('.view-btn, .lb-view-btn').forEach(btn => {
-      btn.addEventListener('click', () => {
-        const v = btn.dataset.view;
-        setViewButtons(v);
-        if (studio3D) studio3D.setView(v, true);
-      });
-    });
-    $('btnAutoCam').addEventListener('click', () => {
-      state.autoCam = !state.autoCam;
-      $('btnAutoCam').classList.toggle('btn-active', state.autoCam);
-      $('btnAutoCam').textContent = `自动跟拍：${state.autoCam ? '开' : '关'}`;
-    });
-    $('btnToggleLabels').addEventListener('click', () => { state.showLabels = !state.showLabels; $('btnToggleLabels').classList.toggle('btn-active', state.showLabels); if (studio3D) studio3D.setShowLabels(state.showLabels); });
-    $('btnToggleShell').addEventListener('click', () => { state.showShell = !state.showShell; $('btnToggleShell').classList.toggle('btn-active', state.showShell); if (studio3D) studio3D.setShowShell(state.showShell); });
-    $('btnResetOrbit').addEventListener('click', () => { if (studio3D) studio3D.resetOrbit(); });
-    if ($('btnTeachExpand3D')) $('btnTeachExpand3D').addEventListener('click', openLightbox);
-    $('btnExpandModel').addEventListener('click', openLightbox);
-    $('btnDrillExpand').addEventListener('click', openLightbox);
-    $('btnCloseLightbox').addEventListener('click', closeLightbox);
-    $('btnLbPlay').addEventListener('click', playRealSingerCurrentPhrase);
-
-    $('btnCloseOrganPop').addEventListener('click', hideOrganPopover);
-    $('btnOpZoomView').addEventListener('click', (e) => {
-      const v = e.currentTarget.dataset.view || 'full';
-      setViewButtons(v);
-      if (studio3D) studio3D.setView(v, true);
-    });
-    $('btnOpGoDrill').addEventListener('click', (e) => {
-      const d = e.currentTarget.dataset.drill || 'diaphragm';
-      hideOrganPopover();
-      jumpToDrill(d, true);
-    });
-
-    // Tab 2 big Play button plays & loops real singer (B站 or local) in sync with 3D!
+    // Tab 2 Controls
     $('btnStudioPlay').addEventListener('click', playRealSingerCurrentPhrase);
     $('btnStudioMic').addEventListener('click', () => startMicCheckWithCountdown(false));
     $('btnUtAB').addEventListener('click', cycleABLoop);
@@ -3304,19 +3572,18 @@
     $('btnModelInfo').addEventListener('click', () => $('infoModal').classList.add('open'));
     $('btnCloseInfo').addEventListener('click', () => $('infoModal').classList.remove('open'));
 
-    [$('modelLightbox'), $('calibModal'), $('infoModal')].forEach(bd => {
-      bd.addEventListener('click', (e) => { if (e.target === bd) { if (bd === $('modelLightbox')) closeLightbox(); else bd.classList.remove('open'); } });
+    [$('calibModal'), $('infoModal')].forEach(bd => {
+      if (!bd) return;
+      bd.addEventListener('click', (e) => { if (e.target === bd) bd.classList.remove('open'); });
     });
     window.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape') { closeLightbox(); hideOrganPopover(); $('calibModal').classList.remove('open'); $('infoModal').classList.remove('open'); }
+      if (e.key === 'Escape') { hideOrganPopover(); $('calibModal').classList.remove('open'); $('infoModal').classList.remove('open'); }
     });
 
-    $('btnMobPlay').addEventListener('click', playRealSingerCurrentPhrase);
-    $('btnMobMic').addEventListener('click', () => startMicCheckWithCountdown(false));
-    $('btnMob3D').addEventListener('click', () => switchTab(state.activeTab === 'studio' ? 'teach' : 'studio'));
+    if ($('btnMobPlay')) $('btnMobPlay').addEventListener('click', playRealSingerCurrentPhrase);
+    if ($('btnMobMic')) $('btnMobMic').addEventListener('click', () => startMicCheckWithCountdown(false));
 
     window.addEventListener('resize', () => {
-      if (studio3D) studio3D.forceResize();
       if (state.activeTab === 'studio') drawTimeline();
       if (state.activeTab === 'teach') drawPitchRibbon();
     });
@@ -3331,9 +3598,11 @@
     updateGuideTrackUI();
     updateTabAudioUI();
     updateLoopButtons();
+    updateBiliSyncBarUI();
+    attachLayersBoardToActiveTab();
     attachRealVocalCardToActiveTab();
     renderSongSelect();
-    renderAllSongViews();
+    renderAllSongViews(true);
     syncDrillSubViewUI();
     renderDrillView();
     renderAtlasView();
@@ -3341,7 +3610,6 @@
     renderHistoryTab();
     updateCompareUI();
     bindEvents();
-    init3DEngine();
     initOptionalBackend();
     requestAnimationFrame(mainLoop);
   }

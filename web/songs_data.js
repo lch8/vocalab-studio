@@ -142,16 +142,16 @@
       bpm: 74,
       range: 'D3 – G4',
       difficulty: '入门',
-      biliVocal:   { bvid: 'BV1w3411H7Fr', page: 1, label: '周杰伦《晴天》4K无损原唱 MV' },
+      biliVocal:   { bvid: 'BV1BZbSzZEGT', page: 1, label: '周杰伦《晴天》Hi-Res 录音室原唱 (04:30)' },
       biliBacking: { bvid: 'BV11h4y1E7JC', page: 1, label: '周杰伦《晴天》高质量纯伴奏' },
       defaultPhraseIndex: 2,
       phrases: [
         makePhrase({
-          id: 'qt_01', part: '主歌 · 叙事起句', difficulty: '入门', cameraView: 'torso', tSec: 28, chord: [55, 59, 62],
-          chars: ['故', '事', '的', '小', '黄', '花', '从', '出', '生', '那', '年'],
-          midis: [62, 62, 62, 59, 62, 64, 62, 62, 62, 59, 62],
-          durs:  [0.42, 0.42, 0.36, 0.44, 0.48, 0.72, 0.38, 0.42, 0.42, 0.44, 0.78],
-          marks: ['∨', '', '', '☁', '', '⚓', '∨', '', '', '', '⚓'],
+          id: 'qt_01', part: '主歌 · 叙事起句', difficulty: '入门', cameraView: 'torso', tSec: 29, biliDurSec: 7, chord: [55, 59, 62],
+          chars: ['故', '事', '的', '小', '黄', '花', '从', '出', '生', '那', '年', '就', '飘', '着'],
+          midis: [62, 62, 62, 59, 62, 64, 62, 62, 62, 59, 62, 64, 62, 62],
+          durs:  [0.42, 0.42, 0.34, 0.44, 0.48, 0.72, 0.36, 0.40, 0.40, 0.42, 0.46, 0.36, 0.44, 0.78],
+          marks: ['∨', '', '', '☁', '', '⚓', '∨', '', '', '', '', '', '', '~'],
           oneThing: {
             tag: '松弛说话感', title: '像抱着吉他轻声聊往事，字头轻巧绝不顶喉咙',
             metaphors: ['想象对着耳边讲校园故事，肩颈像晒太阳一样松软。', '腰侧微微撑开稳住气流，不要每唱两字就猛吸胸口。', '「花」字尾音留三分余气自然落稳。'],
@@ -161,7 +161,7 @@
           targets: { ribExpansion: 0.64, diaphragmHold: 0.66, ta: 0.62, ct: 0.32, closure: 0.50, jawDrop: 0.44 }
         }),
         makePhrase({
-          id: 'qt_02', part: '预副歌 · 节奏推进', difficulty: '入门', cameraView: 'tract', tSec: 54, chord: [52, 55, 59, 64],
+          id: 'qt_02', part: '预副歌 · 节奏推进', difficulty: '入门', cameraView: 'tract', tSec: 50, biliDurSec: 7, chord: [52, 55, 59, 64],
           chars: ['吹', '着', '前', '奏', '望', '着', '天', '空', '我', '想', '起'],
           midis: [64, 62, 64, 67, 64, 62, 60, 62, 59, 60, 62],
           durs:  [0.42, 0.38, 0.44, 0.56, 0.44, 0.38, 0.48, 0.62, 0.38, 0.44, 0.64],
@@ -174,7 +174,7 @@
           targets: { ribExpansion: 0.70, diaphragmHold: 0.72, softPalate: 0.72, jawDrop: 0.52, lipRound: 0.48 }
         }),
         makePhrase({
-          id: 'qt_03', part: '副歌 · 建议先唱', difficulty: '高音重点', cameraView: 'larynx', tSec: 78, chord: [48, 55, 60, 64],
+          id: 'qt_03', part: '副歌① · 建议先唱', difficulty: '高音重点', cameraView: 'larynx', tSec: 85, biliDurSec: 6, chord: [48, 55, 60, 64],
           chars: ['刮', '风', '这', '天', '我', '试', '过', '握', '着', '你', '手'],
           midis: [67, 67, 67, 67, 64, 67, 69, 71, 69, 67, 64],
           durs:  [0.44, 0.48, 0.40, 0.52, 0.38, 0.42, 0.44, 0.66, 0.44, 0.48, 0.94],
@@ -188,33 +188,33 @@
           targets: { ribExpansion: 0.80, diaphragmHold: 0.82, lowerAbs: 0.68, ta: 0.42, ct: 0.74, closure: 0.60, softPalate: 0.82, jawDrop: 0.68, lipRound: 0.68 }
         }),
         makePhrase({
-          id: 'qt_03b', part: '副歌② · 连续高音稳托', difficulty: '高音重点', cameraView: 'larynx', tSec: 84, biliDurSec: 7, chord: [55, 59, 62, 67],
-          chars: ['但', '偏', '偏', '风', '渐', '渐', '把', '距', '离', '吹', '得', '好', '远'],
+          id: 'qt_03b', part: '副歌② · 连续高音稳托', difficulty: '高音重点', cameraView: 'larynx', tSec: 90, biliDurSec: 8, chord: [55, 59, 62, 67],
+          chars: ['但', '偏', '偏', '雨', '渐', '渐', '大', '到', '我', '看', '你', '不', '见'],
           midis: [64, 67, 67, 67, 67, 64, 67, 69, 71, 69, 67, 64, 62],
-          durs:  [0.36, 0.42, 0.44, 0.44, 0.40, 0.42, 0.40, 0.46, 0.58, 0.44, 0.40, 0.44, 0.96],
-          marks: ['∨', '', '○', '', '', '', '', '↗', '○', '', '', '⚓', '~'],
+          durs:  [0.36, 0.42, 0.44, 0.44, 0.40, 0.42, 0.44, 0.46, 0.56, 0.46, 0.42, 0.44, 0.96],
+          marks: ['∨', '', '○', '', '', '', '↗', '○', '○', '', '', '⚓', '~'],
           oneThing: {
-            tag: '连续高音不断气', title: '「距离」二次冲高别再吸大口胸气，靠腰侧惯性轻顺过去',
-            metaphors: ['把整段副歌想成在冰面上滑行，而不是每句重新踩油门。', '「离」字微收口型不咧嘴，省力一半！', '唱完留 0.2 秒快速无声小偷气接下一句。'],
+            tag: '连续高音不断气', title: '「大到我」二次冲高别再吸大口胸气，靠腰侧惯性轻顺过去',
+            metaphors: ['把整段副歌想成在冰面上滑行，而不是每句重新踩油门。', '「雨、我」微收口型不咧嘴，省力一半！', '唱完留 0.2 秒快速无声小偷气接下一句。'],
             drillId: 'ct_ta', spotlight: { green: ['ct_ta', 'diaphragm'], red: ['larynx'] }
           },
           targets: { ribExpansion: 0.80, diaphragmHold: 0.84, ct: 0.72, ta: 0.44, softPalate: 0.82, lipRound: 0.64 }
         }),
         makePhrase({
-          id: 'qt_03c', part: '副歌③ · 情感推高', difficulty: '进阶', cameraView: 'tract', tSec: 90, biliDurSec: 6, chord: [52, 55, 59, 64],
-          chars: ['好', '不', '容', '易', '又', '能', '再', '多', '爱', '一', '天'],
-          midis: [62, 64, 67, 67, 67, 64, 67, 69, 67, 64, 62],
-          durs:  [0.40, 0.38, 0.44, 0.48, 0.38, 0.40, 0.44, 0.48, 0.56, 0.42, 0.96],
-          marks: ['∨', '', '○', '', '', '', '↗', '○', '⚓', '', '~'],
+          id: 'qt_03c', part: '副歌③ · 情感推高', difficulty: '高音重点', cameraView: 'tract', tSec: 118, biliDurSec: 8, chord: [52, 55, 59, 64],
+          chars: ['但', '偏', '偏', '风', '渐', '渐', '把', '距', '离', '吹', '得', '好', '远'],
+          midis: [64, 67, 67, 67, 67, 64, 67, 69, 71, 69, 67, 64, 62],
+          durs:  [0.36, 0.42, 0.44, 0.44, 0.40, 0.42, 0.40, 0.48, 0.58, 0.46, 0.42, 0.46, 0.96],
+          marks: ['∨', '', '○', '', '', '', '', '↗', '○', '', '', '⚓', '~'],
           oneThing: {
-            tag: '微笑后口腔亮度', title: '唱「多爱一天」悄悄抬一点笑肌，声音立刻温暖清亮',
-            metaphors: ['像在雨后阳光里微笑感叹，下巴始终自然垂落。', '「一天」稳稳拖满拍子，不要抢拍切掉尾音。', '手放肋骨两侧确认后半句没有突然塌气。'],
+            tag: '微笑后口腔亮度', title: '唱到「距离」悄悄抬起软腭笑肌，下巴垂松绝不仰头顶喉',
+            metaphors: ['像在雨后微风里远远呼唤，下巴始终自然垂落。', '「好远」稳稳拖满拍子，不要抢拍切掉尾音。', '手放肋骨两侧确认后半句没有突然塌气。'],
             drillId: 'soft_palate', spotlight: { green: ['soft_palate', 'ribs'], red: ['neck_shoulders'] }
           },
-          targets: { ribExpansion: 0.78, diaphragmHold: 0.80, softPalate: 0.82, ct: 0.64, ta: 0.48 }
+          targets: { ribExpansion: 0.80, diaphragmHold: 0.82, softPalate: 0.84, ct: 0.72, ta: 0.44 }
         }),
         makePhrase({
-          id: 'qt_04', part: '副歌收尾 · 长音稳气', difficulty: '进阶', cameraView: 'torso', tSec: 96, biliDurSec: 7, chord: [50, 54, 57, 62],
+          id: 'qt_04', part: '副歌收尾 · 长音稳气', difficulty: '进阶', cameraView: 'torso', tSec: 133, biliDurSec: 8, chord: [50, 54, 57, 62],
           chars: ['但', '故', '事', '的', '最', '后', '你', '好', '像', '还', '是', '说', '了', '拜', '拜'],
           midis: [62, 64, 67, 64, 67, 67, 64, 62, 64, 67, 64, 62, 60, 62, 62],
           durs:  [0.34, 0.38, 0.40, 0.32, 0.42, 0.44, 0.36, 0.38, 0.40, 0.38, 0.36, 0.40, 0.36, 0.46, 0.96],
@@ -240,15 +240,15 @@
       bpm: 72,
       range: 'C3 – F4',
       difficulty: '入门',
-      biliVocal:   { bvid: 'BV1aJ4m1a7jC', page: 1, label: '陈奕迅《十年》原唱完整版' },
+      biliVocal:   { bvid: 'BV1aJ4m1a7jC', page: 1, label: '陈奕迅《十年》录音室完整原唱' },
       biliBacking: { bvid: 'BV1Ha4y1W7SG', page: 2, label: '陈奕迅《十年》无损原版伴奏' },
       defaultPhraseIndex: 2,
       phrases: [
         makePhrase({
-          id: 'sn_01', part: '主歌 · 低音沉稳', difficulty: '入门', cameraView: 'torso', tSec: 18, chord: [56, 60, 63],
+          id: 'sn_01', part: '主歌 · 低音沉稳', difficulty: '入门', cameraView: 'torso', tSec: 15, biliDurSec: 5, chord: [56, 60, 63],
           chars: ['如', '果', '那', '两', '个', '字', '没', '有', '颤', '抖'],
           midis: [56, 58, 60, 58, 56, 53, 56, 58, 60, 58],
-          durs:  [0.48, 0.48, 0.54, 0.46, 0.44, 0.56, 0.46, 0.46, 0.54, 0.96],
+          durs:  [0.44, 0.42, 0.48, 0.40, 0.38, 0.46, 0.40, 0.40, 0.48, 0.82],
           marks: ['∨', '', '⚓', '', '', '☁', '', '', '○', '~'],
           oneThing: {
             tag: '低音不压喉', title: '唱低音别低头压下巴！视线平视，让胸口自然嗡嗡共鸣',
@@ -259,20 +259,20 @@
           targets: { ta: 0.74, ct: 0.24, closure: 0.58, larynxHeight: -0.05, jawDrop: 0.48, ribExpansion: 0.66 }
         }),
         makePhrase({
-          id: 'sn_02', part: '预副歌 · 渐强推进', difficulty: '入门', cameraView: 'tract', tSec: 40, chord: [53, 56, 60],
-          chars: ['既', '然', '找', '不', '到', '逗', '留', '的', '原', '因'],
-          midis: [58, 60, 61, 60, 58, 56, 58, 60, 61, 63],
-          durs:  [0.46, 0.46, 0.52, 0.44, 0.50, 0.48, 0.48, 0.40, 0.50, 0.92],
-          marks: ['∨', '', '○', '', '', '', '', '', '↗', '⚓'],
+          id: 'sn_02', part: '预副歌 · 渐强推进', difficulty: '入门', cameraView: 'tract', tSec: 47, biliDurSec: 7, chord: [53, 56, 60],
+          chars: ['怀', '抱', '既', '然', '不', '能', '逗', '留', '何', '不', '在', '离', '开', '的', '时', '候'],
+          midis: [58, 60, 61, 60, 58, 56, 58, 60, 58, 60, 61, 63, 61, 60, 61, 63],
+          durs:  [0.40, 0.40, 0.38, 0.38, 0.38, 0.38, 0.44, 0.60, 0.34, 0.34, 0.36, 0.40, 0.42, 0.32, 0.42, 0.72],
+          marks: ['∨', '', '○', '', '', '', '', '⚓', '∨', '', '', '↗', '○', '', '', '⚓'],
           oneThing: {
             tag: '声带聚拢不虚', title: '音高渐升时靠腰腹慢慢加力，声音保持聚光不漏风',
-            metaphors: ['像慢慢旋亮一盏台灯，不是突然猛地一喊。', '「原因」两字悄悄抬一点笑肌，准备顺滑接进副歌。', '肩颈全程保持松软可随时轻转头。'],
+            metaphors: ['像慢慢旋亮一盏台灯，不是突然猛地一喊。', '「时候」两字悄悄抬一点笑肌，准备顺滑接进副歌。', '肩颈全程保持松软可随时轻转头。'],
             drillId: 'closure', spotlight: { green: ['closure', 'soft_palate'], red: ['neck_shoulders'] }
           },
           targets: { closure: 0.62, softPalate: 0.72, ribExpansion: 0.72, diaphragmHold: 0.74 }
         }),
         makePhrase({
-          id: 'sn_03', part: '副歌① · 建议先唱', difficulty: '入门', cameraView: 'full', tSec: 56, biliDurSec: 6, chord: [56, 60, 63, 68],
+          id: 'sn_03', part: '副歌① · 建议先唱', difficulty: '入门', cameraView: 'full', tSec: 61, biliDurSec: 6, chord: [56, 60, 63, 68],
           chars: ['十', '年', '之', '前', '我', '不', '认', '识', '你'],
           midis: [63, 65, 63, 60, 58, 60, 63, 65, 63],
           durs:  [0.50, 0.50, 0.46, 0.62, 0.44, 0.46, 0.50, 0.52, 1.05],
@@ -285,10 +285,10 @@
           targets: { ta: 0.64, ct: 0.46, closure: 0.64, ribExpansion: 0.76, diaphragmHold: 0.78, softPalate: 0.76 }
         }),
         makePhrase({
-          id: 'sn_03b', part: '副歌② · 平稳连贯', difficulty: '入门', cameraView: 'torso', tSec: 62, biliDurSec: 7, chord: [53, 56, 60, 65],
+          id: 'sn_03b', part: '副歌② · 平稳连贯', difficulty: '入门', cameraView: 'torso', tSec: 65, biliDurSec: 6, chord: [53, 56, 60, 65],
           chars: ['你', '不', '属', '于', '我', '我', '们', '还', '是', '一', '样'],
           midis: [63, 65, 63, 60, 58, 56, 58, 60, 63, 65, 63],
-          durs:  [0.44, 0.44, 0.48, 0.44, 0.68, 0.42, 0.42, 0.46, 0.46, 0.50, 0.96],
+          durs:  [0.42, 0.42, 0.46, 0.42, 0.64, 0.40, 0.40, 0.44, 0.44, 0.48, 0.90],
           marks: ['∨', '', '○', '', '⚓', '∨', '', '', '', '○', '~'],
           oneThing: {
             tag: '句间偷气顺滑', title: '在「不属于我」后轻吸半口气，立刻稳稳接上「我们还是一样」',
@@ -298,10 +298,10 @@
           targets: { ta: 0.64, ct: 0.44, closure: 0.62, ribExpansion: 0.76, diaphragmHold: 0.78 }
         }),
         makePhrase({
-          id: 'sn_03c', part: '副歌③ · 十年之后', difficulty: '进阶', cameraView: 'tract', tSec: 69, biliDurSec: 7, chord: [56, 60, 63, 68],
+          id: 'sn_03c', part: '副歌③ · 十年之后', difficulty: '进阶', cameraView: 'tract', tSec: 76, biliDurSec: 6, chord: [56, 60, 63, 68],
           chars: ['十', '年', '之', '后', '我', '们', '是', '朋', '友', '还', '可', '以', '问', '候'],
           midis: [63, 65, 63, 60, 58, 60, 63, 65, 63, 61, 60, 61, 63, 61],
-          durs:  [0.44, 0.44, 0.42, 0.56, 0.40, 0.40, 0.42, 0.46, 0.62, 0.40, 0.42, 0.42, 0.48, 0.92],
+          durs:  [0.40, 0.40, 0.38, 0.50, 0.36, 0.36, 0.38, 0.42, 0.54, 0.36, 0.38, 0.38, 0.44, 0.80],
           marks: ['∨', '', '', '⚓', '', '', '', '○', '⚓', '', '', '', '○', '~'],
           oneThing: {
             tag: '柔和转折递进', title: '「还可以问候」音量比前一句微收两分，情绪更显释然克制',
@@ -311,7 +311,7 @@
           targets: { ta: 0.60, ct: 0.50, softPalate: 0.78, ribExpansion: 0.78, diaphragmHold: 0.80 }
         }),
         makePhrase({
-          id: 'sn_04', part: '副歌收尾 · 泣诉长音', difficulty: '进阶', cameraView: 'larynx', tSec: 76, biliDurSec: 7, chord: [51, 55, 58, 63],
+          id: 'sn_04', part: '副歌收尾 · 泣诉长音', difficulty: '进阶', cameraView: 'larynx', tSec: 82, biliDurSec: 7, chord: [51, 55, 58, 63],
           chars: ['只', '是', '那', '种', '温', '柔', '再', '也', '找', '不', '到'],
           midis: [63, 65, 68, 65, 63, 61, 60, 61, 63, 61, 60],
           durs:  [0.44, 0.44, 0.64, 0.46, 0.50, 0.52, 0.46, 0.44, 0.54, 0.48, 1.05],
@@ -337,12 +337,12 @@
       bpm: 68,
       range: 'C4 – G5',
       difficulty: '进阶',
-      biliVocal:   { bvid: 'BV19Y41137fy', page: 1, label: '周深《大鱼》4K60FPS 神级现场原唱' },
+      biliVocal:   { bvid: 'BV1hz42127S8', page: 1, label: '周深《大鱼》Hi-Res 录音室原唱' },
       biliBacking: { bvid: 'BV1JHzVYCEbT', page: 1, label: '周深《大鱼》动态简谱+纯伴奏' },
       defaultPhraseIndex: 2,
       phrases: [
         makePhrase({
-          id: 'dy_01', part: '主歌 · 空灵气声', difficulty: '入门', cameraView: 'tract', tSec: 22, chord: [53, 57, 60],
+          id: 'dy_01', part: '主歌 · 空灵气声', difficulty: '入门', cameraView: 'tract', tSec: 42, biliDurSec: 7, chord: [53, 57, 60],
           chars: ['海', '浪', '无', '声', '将', '夜', '幕', '深', '深', '淹', '没'],
           midis: [60, 62, 65, 64, 62, 60, 57, 60, 62, 64, 62],
           durs:  [0.52, 0.52, 0.54, 0.52, 0.46, 0.50, 0.52, 0.48, 0.48, 0.54, 0.98],
@@ -355,26 +355,26 @@
           targets: { closure: 0.38, softPalate: 0.78, ct: 0.56, ta: 0.36, ribExpansion: 0.72 }
         }),
         makePhrase({
-          id: 'dy_02', part: '预副歌 · 蓄势上行', difficulty: '进阶', cameraView: 'larynx', tSec: 50, chord: [50, 53, 57],
-          chars: ['大', '鱼', '的', '翅', '膀', '已', '经', '太', '辽', '阔'],
-          midis: [62, 65, 64, 65, 69, 67, 65, 64, 65, 67],
-          durs:  [0.48, 0.52, 0.42, 0.48, 0.64, 0.46, 0.46, 0.50, 0.54, 0.92],
-          marks: ['∨', '○', '', '', '↗', '', '', '', '○', '⚓'],
+          id: 'dy_02', part: '预副歌 · 凝望蓄势', difficulty: '入门', cameraView: 'tract', tSec: 63, biliDurSec: 6, chord: [50, 53, 57],
+          chars: ['凝', '望', '你', '沉', '睡', '的', '轮', '廓'],
+          midis: [62, 65, 64, 65, 69, 67, 65, 67],
+          durs:  [0.54, 0.58, 0.46, 0.54, 0.66, 0.46, 0.64, 1.05],
+          marks: ['∨', '○', '', '', '↗', '', '○', '⚓'],
           oneThing: {
-            tag: '轻换声预备', title: '「膀」字上跳提前把音量降轻一格，像羽毛飘上去',
+            tag: '轻换声预备', title: '「沉睡」上行提前把音量降轻一格，像羽毛飘进副歌',
             metaphors: ['绝不要用厚重胸声硬冲，越往上声音越像细长笛声。', '后口腔像闻到清香一样悄悄撑高。', '提前为副歌留足三分余气。'],
             drillId: 'ct_ta', spotlight: { green: ['ct_ta', 'soft_palate'], red: ['larynx'] }
           },
           targets: { ct: 0.70, ta: 0.34, softPalate: 0.84, lipRound: 0.62, ribExpansion: 0.78 }
         }),
         makePhrase({
-          id: 'dy_03', part: '副歌① · 建议先唱', difficulty: '高音重点', cameraView: 'larynx', tSec: 72, biliDurSec: 8, chord: [46, 53, 58, 62],
-          chars: ['看', '海', '天', '一', '色', '听', '风', '起', '浪', '涌'],
+          id: 'dy_03', part: '副歌① · 建议先唱', difficulty: '高音重点', cameraView: 'larynx', tSec: 69, biliDurSec: 7, chord: [46, 53, 58, 62],
+          chars: ['看', '海', '天', '一', '色', '听', '风', '起', '雨', '落'],
           midis: [65, 69, 72, 70, 69, 67, 69, 72, 74, 72],
           durs:  [0.48, 0.52, 0.64, 0.48, 0.52, 0.46, 0.50, 0.58, 0.74, 1.06],
           marks: ['∨', '', '↗', '', '', '', '↗', '○', '○', '~'],
           oneThing: {
-            tag: '丝滑切头声', title: '「起、浪、涌」用委屈轻哼「呜」的通道丝滑挂进头声，零断层',
+            tag: '丝滑切头声', title: '「起、雨、落」用委屈轻哼「呜」的通道丝滑挂进头声，零断层',
             metaphors: ['音量先收轻一半！越轻巧气流越流畅，反而最仙气不破音。', '先点「3步偷渡」用纯「呜」滑一遍，立刻摸到周深式轻混通道。', '头顶想象打开一扇小天窗，声音从头顶轻飘出去。'],
             drillId: 'ct_ta', spotlight: { green: ['ct_ta', 'soft_palate'], red: ['larynx'] }
           },
@@ -382,7 +382,20 @@
           targets: { ct: 0.86, ta: 0.26, closure: 0.48, softPalate: 0.90, lipRound: 0.72, jawDrop: 0.70, ribExpansion: 0.82 }
         }),
         makePhrase({
-          id: 'dy_03b', part: '副歌② · 柔美深情', difficulty: '高音重点', cameraView: 'larynx', tSec: 80, biliDurSec: 8, chord: [53, 57, 60, 65],
+          id: 'dy_03b', part: '副歌② · 展翅辽阔', difficulty: '进阶', cameraView: 'tract', tSec: 83, biliDurSec: 7, chord: [50, 53, 57, 62],
+          chars: ['大', '鱼', '的', '翅', '膀', '已', '经', '太', '辽', '阔'],
+          midis: [62, 65, 64, 65, 69, 67, 65, 64, 65, 67],
+          durs:  [0.50, 0.54, 0.44, 0.50, 0.66, 0.48, 0.48, 0.52, 0.56, 0.98],
+          marks: ['∨', '○', '', '', '↗', '', '', '', '○', '⚓'],
+          oneThing: {
+            tag: '辽阔头腔延展', title: '「翅膀」柔和撑开后口腔空间，顺滑过渡到后半段高潮',
+            metaphors: ['想象展开双臂迎着海风，声道宽敞而松弛。', '不要急着收气，腰侧稳托到「辽阔」落稳。', '为下一句「怕你飞远去」预留轻盈头声支点。'],
+            drillId: 'soft_palate', spotlight: { green: ['soft_palate', 'ribs'], red: ['neck_shoulders'] }
+          },
+          targets: { ct: 0.74, ta: 0.32, softPalate: 0.86, lipRound: 0.64, ribExpansion: 0.80 }
+        }),
+        makePhrase({
+          id: 'dy_03c', part: '副歌③ · 柔美高潮', difficulty: '高音重点', cameraView: 'larynx', tSec: 97, biliDurSec: 7, chord: [53, 57, 60, 65],
           chars: ['怕', '你', '飞', '远', '去', '怕', '你', '离', '我', '而', '去'],
           midis: [72, 74, 72, 69, 67, 69, 72, 74, 72, 69, 67],
           durs:  [0.46, 0.46, 0.54, 0.54, 0.76, 0.46, 0.46, 0.54, 0.48, 0.48, 1.02],
@@ -395,7 +408,7 @@
           targets: { ct: 0.86, ta: 0.26, softPalate: 0.90, lipRound: 0.70, ribExpansion: 0.82 }
         }),
         makePhrase({
-          id: 'dy_03c', part: '副歌③ · 留白倾诉', difficulty: '进阶', cameraView: 'tract', tSec: 88, biliDurSec: 7, chord: [50, 53, 57, 62],
+          id: 'dy_04', part: '副歌收尾 · 留白倾诉', difficulty: '进阶', cameraView: 'torso', tSec: 104, biliDurSec: 6, chord: [50, 53, 57, 62],
           chars: ['更', '怕', '你', '永', '远', '停', '留', '在', '这', '里'],
           midis: [69, 72, 70, 69, 67, 65, 67, 69, 67, 65],
           durs:  [0.46, 0.54, 0.46, 0.52, 0.52, 0.48, 0.52, 0.48, 0.50, 1.15],
@@ -406,19 +419,6 @@
             drillId: 'diaphragm', spotlight: { green: ['diaphragm', 'soft_palate'], red: ['neck_shoulders'] }
           },
           targets: { ct: 0.72, ta: 0.36, softPalate: 0.84, ribExpansion: 0.80, diaphragmHold: 0.82 }
-        }),
-        makePhrase({
-          id: 'dy_04', part: '经典吟唱 · 绵长尾音', difficulty: '高音重点', cameraView: 'torso', tSec: 210, biliDurSec: 8, chord: [53, 57, 60, 65],
-          chars: ['啊', '—', '—', '—', '啊', '—', '—', '—'],
-          midis: [72, 74, 72, 69, 67, 69, 65, 65],
-          durs:  [0.72, 0.70, 0.68, 0.68, 0.66, 0.68, 0.72, 1.15],
-          marks: ['∨', '○', '~', '⚓', '↗', '○', '~', '~'],
-          oneThing: {
-            tag: '细吸管匀速吐气', title: '绵长吟唱全靠腰侧延迟塌回，把气拉成一条细长丝绸',
-            metaphors: ['想象用一根细吸管匀速吹水泡，绝不第一拍把气全吐光。', '嘴唇保持微竖圆「哦-啊」之间，音色通透不刺耳。', '收尾温柔渐弱，像浪花退回大海。'],
-            drillId: 'diaphragm', spotlight: { green: ['diaphragm', 'soft_palate'], red: ['neck_shoulders'] }
-          },
-          targets: { ribExpansion: 0.86, diaphragmHold: 0.88, lowerAbs: 0.78, ct: 0.84, ta: 0.24, softPalate: 0.90 }
         })
       ]
     }),
@@ -434,15 +434,15 @@
       bpm: 88,
       range: 'B3 – E5',
       difficulty: '挑战',
-      biliVocal:   { bvid: 'BV1s2LAzkERH', page: 1, label: '邓紫棋《光年之外》官方 MV Hi-Res原唱' },
+      biliVocal:   { bvid: 'BV1oM411o72x', page: 1, label: '邓紫棋《光年之外》Hi-Res 录音室动态歌词版' },
       biliBacking: { bvid: 'BV1KfJ1zuEbP', page: 1, label: '邓紫棋《光年之外》高品质和声伴奏' },
       defaultPhraseIndex: 2,
       phrases: [
         makePhrase({
-          id: 'gn_01', part: '主歌 · 律动低语', difficulty: '入门', cameraView: 'torso', tSec: 16, chord: [52, 56, 59],
+          id: 'gn_01', part: '主歌 · 律动低语', difficulty: '入门', cameraView: 'torso', tSec: 12, biliDurSec: 5, chord: [52, 56, 59],
           chars: ['感', '受', '停', '在', '我', '发', '端', '的', '指', '尖'],
           midis: [64, 66, 68, 66, 64, 66, 68, 69, 68, 66],
-          durs:  [0.40, 0.40, 0.48, 0.40, 0.38, 0.42, 0.46, 0.40, 0.44, 0.86],
+          durs:  [0.36, 0.36, 0.44, 0.36, 0.34, 0.38, 0.42, 0.36, 0.40, 0.78],
           marks: ['∨', '', '·', '', '', '', '↗', '○', '', '⚓'],
           oneThing: {
             tag: '轻弹节奏踩支点', title: '主歌别把音量推太满，每个重拍小腹轻弹蓄力',
@@ -452,63 +452,50 @@
           targets: { ribExpansion: 0.70, diaphragmHold: 0.72, ta: 0.56, ct: 0.48 }
         }),
         makePhrase({
-          id: 'gn_02', part: '预副歌 · 爬坡增压', difficulty: '进阶', cameraView: 'tract', tSec: 38, chord: [57, 61, 64],
-          chars: ['乱', '世', '以', '外', '的', '纯', '粹', '有', '你', '陪'],
-          midis: [66, 68, 69, 71, 69, 68, 66, 68, 69, 71],
-          durs:  [0.42, 0.42, 0.44, 0.54, 0.40, 0.46, 0.52, 0.44, 0.48, 0.88],
-          marks: ['∨', '', '', '↗', '', '', '⚓', '', '↗', '○'],
+          id: 'gn_02', part: '副歌① · 乱世相遇', difficulty: '进阶', cameraView: 'tract', tSec: 45, biliDurSec: 5, chord: [57, 61, 64],
+          chars: ['缘', '分', '让', '我', '们', '相', '遇', '乱', '世', '以', '外'],
+          midis: [66, 68, 69, 68, 66, 68, 71, 69, 68, 69, 71],
+          durs:  [0.36, 0.36, 0.40, 0.36, 0.34, 0.42, 0.48, 0.40, 0.40, 0.44, 0.78],
+          marks: ['∨', '', '', '', '', '↗', '○', '', '', '↗', '⚓'],
           oneThing: {
             tag: '面罩聚光不咧嘴', title: '爬坡上行时把声音集中到鼻梁后方，千万别横着咧嘴',
-            metaphors: ['闻花香挑起口腔后顶，高音就像打出去一束聚光灯。', '下巴自然垂落，别随着爬坡偷偷抬下巴！', '进副歌前做一次快速无声腰侧小吸气。'],
+            metaphors: ['闻花香挑起口腔后顶，高音就像打出去一束聚光灯。', '下巴自然垂落，别随着爬坡偷偷抬下巴！', '进高潮前做一次快速无声腰侧小吸气。'],
             drillId: 'soft_palate', spotlight: { green: ['soft_palate', 'ct_ta'], red: ['neck_shoulders'] }
           },
           targets: { softPalate: 0.84, twang: 0.68, ct: 0.68, ta: 0.46, lipRound: 0.58 }
         }),
         makePhrase({
-          id: 'gn_03', part: '副歌① · 建议先唱', difficulty: '高音重点', cameraView: 'larynx', tSec: 52, biliDurSec: 7, chord: [52, 56, 59, 64],
-          chars: ['缘', '分', '让', '我', '们', '慢', '慢', '紧', '靠'],
-          midis: [68, 71, 73, 71, 68, 71, 73, 75, 73],
-          durs:  [0.44, 0.44, 0.58, 0.44, 0.42, 0.48, 0.48, 0.72, 1.00],
-          marks: ['∨', '', '↗', '', '', '○', '', '○', '⚓'],
+          id: 'gn_03', part: '副歌② · 建议先唱', difficulty: '高音重点', cameraView: 'larynx', tSec: 50, biliDurSec: 6, chord: [52, 56, 59, 64],
+          chars: ['命', '运', '却', '要', '我', '们', '危', '难', '中', '相', '爱'],
+          midis: [68, 71, 73, 71, 68, 68, 71, 73, 75, 73, 71],
+          durs:  [0.40, 0.40, 0.46, 0.40, 0.38, 0.38, 0.46, 0.48, 0.56, 0.48, 0.90],
+          marks: ['∨', '', '↗', '', '', '', '○', '', '○', '', '⚓'],
           oneThing: {
-            tag: '强混高音不撕嗓', title: '「紧靠」爆发高音靠腰腹撑稳 + 面罩集中，绝不用嗓子硬喊',
-            metaphors: ['想象声音像激光束从眉心射向远方，喉咙反而是空而凉的。', '男生可导入本地真歌降 3–4 个半音练顺肌肉记忆，绝不硬撕嗓！', '高音卡住了？立刻点「3步偷渡」先用「呜」打通无痛通道。'],
+            tag: '强混高音不撕嗓', title: '「危难中」爆发高音靠腰腹撑稳 + 面罩集中，绝不用嗓子硬喊',
+            metaphors: ['想象声音像激光束从眉心射向远方，喉咙反而是空而凉的。', '男生可导入本地录屏/MP3 降 3–4 半音练顺肌肉记忆，绝不硬撕嗓！', '高音卡住了？立刻点「3步偷渡」先用「呜」打通无痛通道。'],
             drillId: 'ct_ta', spotlight: { green: ['ct_ta', 'diaphragm'], red: ['larynx', 'neck_shoulders'] }
           },
           proNote: '高能量混声（CT 0.84 / TA 0.46 + 高 Twang 0.78），通过面罩聚焦（2.8–3.5 kHz）换取穿透力，降低声门碰撞伤害。',
           targets: { ct: 0.84, ta: 0.46, closure: 0.66, softPalate: 0.88, twang: 0.78, jawDrop: 0.76, lipRound: 0.62, ribExpansion: 0.86, diaphragmHold: 0.88 }
         }),
         makePhrase({
-          id: 'gn_03b', part: '副歌② · 悬空回环', difficulty: '高音重点', cameraView: 'larynx', tSec: 59, biliDurSec: 7, chord: [56, 59, 63, 68],
-          chars: ['然', '后', '孤', '单', '被', '吞', '没', '了', '无', '聊', '变', '得', '有', '话', '聊'],
-          midis: [68, 71, 73, 71, 68, 71, 73, 71, 68, 71, 73, 71, 68, 71, 73],
-          durs:  [0.34, 0.34, 0.40, 0.40, 0.34, 0.38, 0.44, 0.34, 0.36, 0.42, 0.38, 0.34, 0.38, 0.42, 0.82],
-          marks: ['∨', '', '○', '', '', '↗', '○', '', '∨', '', '○', '', '', '↗', '⚓'],
-          oneThing: {
-            tag: '快密高音省气跑', title: '15 字连发只给「孤单、吞没、话聊」三个重拍，其余字轻飘掠过',
-            metaphors: ['像在水面上打水漂轻点即起，绝不能每个字都用力砸！', '中间「无聊」前快速偷半口气。', '全程保持笑肌微微上提。'],
-            drillId: 'diaphragm', spotlight: { green: ['ribs', 'soft_palate'], red: ['neck_shoulders'] }
-          },
-          targets: { ct: 0.80, ta: 0.44, twang: 0.76, softPalate: 0.86, ribExpansion: 0.84 }
-        }),
-        makePhrase({
-          id: 'gn_04', part: '副歌③ · 极速爆发', difficulty: '高音重点', cameraView: 'larynx', tSec: 66, biliDurSec: 6, chord: [49, 52, 56, 61],
+          id: 'gn_03b', part: '副歌③ · 极速爆发', difficulty: '高音重点', cameraView: 'larynx', tSec: 67, biliDurSec: 5, chord: [49, 52, 56, 61],
           chars: ['没', '想', '到', '为', '了', '你', '我', '能', '疯', '狂', '到'],
           midis: [71, 73, 75, 73, 71, 68, 71, 73, 75, 76, 73],
-          durs:  [0.40, 0.42, 0.52, 0.42, 0.40, 0.50, 0.40, 0.44, 0.54, 0.68, 0.96],
+          durs:  [0.36, 0.38, 0.46, 0.38, 0.36, 0.44, 0.36, 0.40, 0.48, 0.60, 0.84],
           marks: ['∨', '', '○', '', '', '⚓', '', '↗', '○', '○', '~'],
           oneThing: {
             tag: '惊喜偷气不耸肩', title: '高密高音前用 0.2 秒「突然看到惊喜」式无声吸气瞬间补满腰侧',
-            metaphors: ['「疯狂到」嘴张竖圆两指宽，绝不横向拉扯嘴角。', '边唱边能轻轻点头或转头，就说明脖子没有代偿！', '配下方「肩颈解绑」6 秒错对实验效果立竿见影。'],
+            metaphors: ['「疯狂到」嘴张竖圆两指宽，绝不横向拉扯嘴角。', '边唱边能轻轻点头或转头，就说明脖子没有代偿！', '配下方「肩颈解绑」实验效果立竿见影。'],
             drillId: 'neck_shoulders', spotlight: { green: ['diaphragm', 'ct_ta'], red: ['neck_shoulders', 'larynx'] }
           },
           targets: { ct: 0.88, ta: 0.42, softPalate: 0.90, twang: 0.80, jawDrop: 0.78, ribExpansion: 0.88 }
         }),
         makePhrase({
-          id: 'gn_05', part: '副歌高潮 · 终极稳托', difficulty: '高音重点', cameraView: 'larynx', tSec: 72, biliDurSec: 7, chord: [57, 61, 64, 69],
+          id: 'gn_04', part: '副歌高潮 · 山崩海啸', difficulty: '高音重点', cameraView: 'larynx', tSec: 72, biliDurSec: 6, chord: [57, 61, 64, 69],
           chars: ['山', '崩', '海', '啸', '没', '有', '你', '根', '本', '不', '想', '逃'],
           midis: [75, 76, 75, 73, 71, 68, 71, 73, 71, 68, 71, 73],
-          durs:  [0.46, 0.58, 0.46, 0.54, 0.38, 0.38, 0.46, 0.42, 0.42, 0.42, 0.48, 1.05],
+          durs:  [0.42, 0.52, 0.42, 0.50, 0.36, 0.36, 0.42, 0.38, 0.38, 0.38, 0.44, 0.96],
           marks: ['∨', '○', '', '⚓', '', '', '↗', '○', '', '', '○', '~'],
           oneThing: {
             tag: '高潮爆发小腹托稳', title: '全曲最高「山崩海啸」靠腰腹核心稳顶、喉结绝不上蹿',
@@ -516,6 +503,19 @@
             drillId: 'ct_ta', spotlight: { green: ['ct_ta', 'diaphragm'], red: ['larynx', 'neck_shoulders'] }
           },
           targets: { ct: 0.90, ta: 0.42, twang: 0.82, softPalate: 0.92, jawDrop: 0.80, ribExpansion: 0.88, diaphragmHold: 0.90 }
+        }),
+        makePhrase({
+          id: 'gn_05', part: '副歌收尾 · 臂弯稳托', difficulty: '进阶', cameraView: 'tract', tSec: 89, biliDurSec: 8, chord: [52, 56, 59, 64],
+          chars: ['一', '双', '围', '在', '我', '胸', '口', '的', '臂', '弯'],
+          midis: [68, 71, 73, 71, 68, 71, 73, 71, 75, 73],
+          durs:  [0.42, 0.42, 0.48, 0.40, 0.38, 0.46, 0.48, 0.38, 0.56, 0.96],
+          marks: ['∨', '', '○', '', '', '↗', '○', '', '○', '~'],
+          oneThing: {
+            tag: '强弱回收稳住', title: '高潮后回落到宽广抒情，保持软腭高位让中音一样饱满透亮',
+            metaphors: ['像风暴过后的星空，宽广、沉稳、零紧绷。', '腰侧保持稳撑到「臂弯」完全落稳。', '注意双肩自然下沉。'],
+            drillId: 'soft_palate', spotlight: { green: ['soft_palate', 'diaphragm'], red: ['neck_shoulders'] }
+          },
+          targets: { ct: 0.78, ta: 0.46, softPalate: 0.86, ribExpansion: 0.82, diaphragmHold: 0.84 }
         })
       ]
     }),
@@ -536,7 +536,7 @@
       defaultPhraseIndex: 2,
       phrases: [
         makePhrase({
-          id: 'qf_01', part: '主歌 · 青春轻快', difficulty: '入门', cameraView: 'torso', tSec: 26, chord: [58, 62, 65],
+          id: 'qf_01', part: '主歌 · 青春轻快', difficulty: '入门', cameraView: 'torso', tSec: 26, biliDurSec: 6, chord: [58, 62, 65],
           chars: ['这', '一', '路', '上', '走', '走', '停', '停', '顺', '着', '少', '年'],
           midis: [62, 65, 65, 62, 65, 67, 65, 62, 60, 62, 65, 67],
           durs:  [0.34, 0.34, 0.40, 0.38, 0.38, 0.38, 0.44, 0.56, 0.36, 0.36, 0.42, 0.62],
@@ -549,20 +549,20 @@
           targets: { ribExpansion: 0.68, diaphragmHold: 0.70, jawDrop: 0.46, ta: 0.54, ct: 0.46 }
         }),
         makePhrase({
-          id: 'qf_02', part: '预副歌 · 极速蓄能', difficulty: '进阶', cameraView: 'tract', tSec: 58, chord: [53, 57, 60],
-          chars: ['心', '之', '所', '动', '且', '就', '随', '缘', '去', '吧'],
-          midis: [65, 67, 69, 70, 69, 67, 65, 67, 69, 67],
-          durs:  [0.36, 0.36, 0.40, 0.50, 0.38, 0.38, 0.42, 0.44, 0.48, 0.72],
-          marks: ['∨', '', '', '○', '', '', '', '↗', '○', '⚓'],
+          id: 'qf_02', part: '预副歌 · 极速蓄能', difficulty: '进阶', cameraView: 'tract', tSec: 63, biliDurSec: 5, chord: [53, 57, 60],
+          chars: ['如', '今', '走', '过', '这', '世', '间', '万', '般', '流', '连'],
+          midis: [65, 67, 69, 70, 69, 67, 65, 67, 69, 70, 69],
+          durs:  [0.36, 0.36, 0.40, 0.48, 0.36, 0.38, 0.42, 0.42, 0.44, 0.46, 0.72],
+          marks: ['∨', '', '', '○', '', '', '', '↗', '○', '', '⚓'],
           oneThing: {
             tag: '气口踩进拍子', title: '把换气提前放进副歌前半拍，双肩纹丝不动',
-            metaphors: ['嘴巴微张无声一吸就满，千万别发出刺耳的抽气声。', '「去吧」留半口气直接顶进副歌高音！', '导入本地音频后可用「0.75×」慢速先把快节奏踩稳再加速。'],
+            metaphors: ['嘴巴微张无声一吸就满，千万别发出刺耳的抽气声。', '「流连」留半口气直接顶进副歌高音！', '导入本地录屏/音频后可用「0.75×」慢速先把快节奏踩稳再加速。'],
             drillId: 'soft_palate', spotlight: { green: ['soft_palate', 'ribs'], red: ['neck_shoulders'] }
           },
           targets: { ribExpansion: 0.76, diaphragmHold: 0.78, softPalate: 0.80, ct: 0.66 }
         }),
         makePhrase({
-          id: 'qf_03', part: '副歌① · 建议先唱', difficulty: '高音重点', cameraView: 'larynx', tSec: 75, biliDurSec: 6, chord: [58, 62, 65, 70],
+          id: 'qf_03', part: '副歌① · 建议先唱', difficulty: '高音重点', cameraView: 'larynx', tSec: 76, biliDurSec: 5, chord: [58, 62, 65, 70],
           chars: ['我', '曾', '难', '自', '拔', '于', '世', '界', '之', '大'],
           midis: [65, 67, 70, 72, 74, 72, 70, 67, 70, 72],
           durs:  [0.36, 0.38, 0.46, 0.42, 0.58, 0.38, 0.44, 0.46, 0.42, 0.84],
@@ -576,10 +576,10 @@
           targets: { ct: 0.84, ta: 0.36, closure: 0.56, softPalate: 0.86, lipRound: 0.68, jawDrop: 0.66, ribExpansion: 0.84 }
         }),
         makePhrase({
-          id: 'qf_03b', part: '副歌② · 飞跃延展', difficulty: '高音重点', cameraView: 'larynx', tSec: 81, biliDurSec: 6, chord: [55, 58, 62, 67],
+          id: 'qf_03b', part: '副歌② · 飞跃延展', difficulty: '高音重点', cameraView: 'larynx', tSec: 80, biliDurSec: 4, chord: [55, 58, 62, 67],
           chars: ['也', '沉', '溺', '于', '其', '中', '梦', '话'],
           midis: [65, 67, 70, 72, 74, 72, 70, 72],
-          durs:  [0.36, 0.40, 0.48, 0.40, 0.48, 0.50, 0.52, 0.96],
+          durs:  [0.34, 0.38, 0.46, 0.38, 0.46, 0.48, 0.50, 0.88],
           marks: ['∨', '', '↗', '○', '○', '', '⚓', '~'],
           oneThing: {
             tag: '高音不砸回胸口', title: '「沉溺于其中」保持轻盈头混位置，像放风筝一样稳拉着线',
@@ -589,27 +589,27 @@
           targets: { ct: 0.84, ta: 0.36, softPalate: 0.88, lipRound: 0.68, ribExpansion: 0.84 }
         }),
         makePhrase({
-          id: 'qf_03c', part: '副歌③ · 晚风回旋', difficulty: '进阶', cameraView: 'tract', tSec: 87, biliDurSec: 7, chord: [51, 55, 58, 63],
-          chars: ['晚', '风', '吹', '起', '你', '鬓', '间', '的', '白', '发'],
-          midis: [70, 72, 70, 67, 65, 67, 70, 67, 65, 67],
-          durs:  [0.42, 0.44, 0.46, 0.44, 0.38, 0.44, 0.48, 0.36, 0.48, 0.92],
-          marks: ['∨', '○', '', '⚓', '', '↗', '○', '', '', '~'],
+          id: 'qf_03c', part: '副歌③ · 随缘释怀', difficulty: '进阶', cameraView: 'tract', tSec: 96, biliDurSec: 6, chord: [51, 55, 58, 63],
+          chars: ['心', '之', '所', '动', '且', '就', '随', '缘', '去', '吧'],
+          midis: [65, 67, 69, 70, 69, 67, 65, 67, 69, 67],
+          durs:  [0.40, 0.40, 0.44, 0.52, 0.40, 0.40, 0.44, 0.46, 0.50, 0.90],
+          marks: ['∨', '', '', '○', '', '', '', '↗', '○', '~'],
           oneThing: {
-            tag: '舒展放松减压', title: '进入柔情回忆句，顺势把喉咙彻底松开，气息流畅呼吸感拉满',
-            metaphors: ['像在晚风里深吸一口清爽空气，声音温暖通透。', '「白发」前稳托住，自然顺进最后一句发问。', '感受高音过后的轻松释怀！'],
+            tag: '舒展放松减压', title: '进入洒脱收束句，顺势把喉咙彻底松开，气息流畅呼吸感拉满',
+            metaphors: ['像在晚风里深吸一口清爽空气，声音温暖通透。', '「去吧」嘴角微抬微笑收尾，音准绝不往下掉。', '感受高音过后的轻松释怀！'],
             drillId: 'soft_palate', spotlight: { green: ['soft_palate', 'ribs'], red: ['neck_shoulders'] }
           },
           targets: { ct: 0.72, ta: 0.42, softPalate: 0.84, ribExpansion: 0.80 }
         }),
         makePhrase({
-          id: 'qf_04', part: '副歌尾句 · 洒脱释怀', difficulty: '高音重点', cameraView: 'full', tSec: 94, biliDurSec: 6, chord: [55, 58, 62, 67],
-          chars: ['以', '爱', '之', '名', '你', '还', '愿', '意', '吗'],
-          midis: [70, 72, 70, 67, 65, 67, 70, 69, 65],
-          durs:  [0.40, 0.50, 0.40, 0.52, 0.42, 0.44, 0.56, 0.48, 1.06],
-          marks: ['∨', '○', '', '⚓', '', '', '○', '', '~'],
+          id: 'qf_04', part: '尾声高潮 · 晚风白发', difficulty: '高音重点', cameraView: 'full', tSec: 220, biliDurSec: 5, chord: [55, 58, 62, 67],
+          chars: ['晚', '风', '吹', '起', '你', '鬓', '间', '的', '白', '发'],
+          midis: [70, 72, 70, 67, 65, 67, 70, 67, 65, 67],
+          durs:  [0.40, 0.42, 0.44, 0.42, 0.36, 0.42, 0.46, 0.34, 0.46, 0.88],
+          marks: ['∨', '○', '', '⚓', '', '↗', '○', '', '', '~'],
           oneThing: {
-            tag: '笑肌收尾不掉音', title: '最后「愿意吗」嘴角微抬微笑着收尾，音准绝不会往下掉',
-            metaphors: ['像在晚风里温柔发问，尾音靠小腹轻收拖住。', '放松肩颈，体会高潮之后舒展通透的释放感。', '唱完留 1 秒余韵再松气！'],
+            tag: '笑肌收尾不掉音', title: '尾声主歌回归柔和发问，嘴角微抬微笑收尾音准极稳',
+            metaphors: ['像在晚风里温柔诉说，尾音靠小腹轻收拖住。', '放松肩颈，体会高潮之后舒展通透的释放感。', '唱完留 1 秒余韵再松气！'],
             drillId: 'diaphragm', spotlight: { green: ['diaphragm', 'soft_palate'], red: ['neck_shoulders'] }
           },
           targets: { ribExpansion: 0.78, diaphragmHold: 0.82, lowerAbs: 0.74, softPalate: 0.82, ct: 0.68 }
@@ -628,38 +628,12 @@
       bpm: 76,
       range: 'Bb3 – Eb5',
       difficulty: '入门',
-      biliVocal:   { bvid: 'BV1Tp84z7E5k', page: 1, label: '刘若英《后来》4K Hi-Res原唱' },
+      biliVocal:   { bvid: 'BV1Tp84z7E5k', page: 1, label: '刘若英《后来》4K Hi-Res 录音室原唱' },
       biliBacking: { bvid: 'BV1Wg4y1m717', page: 1, label: '刘若英《后来》KTV 原版伴奏' },
-      defaultPhraseIndex: 2,
+      defaultPhraseIndex: 0,
       phrases: [
         makePhrase({
-          id: 'hl_01', part: '主歌 · 温柔回忆', difficulty: '入门', cameraView: 'torso', tSec: 20, chord: [51, 55, 58],
-          chars: ['栀', '子', '花', '白', '花', '瓣', '落', '在', '我', '蓝', '色', '百', '褶', '裙'],
-          midis: [63, 63, 63, 65, 67, 65, 63, 60, 58, 60, 63, 65, 63, 63],
-          durs:  [0.38, 0.36, 0.44, 0.40, 0.42, 0.56, 0.38, 0.38, 0.36, 0.40, 0.40, 0.42, 0.42, 0.88],
-          marks: ['∨', '', '', '', '○', '⚓', '∨', '', '', '', '', '', '', '~'],
-          oneThing: {
-            tag: '清澈叙事感', title: '像轻声念一封旧信，后槽牙微松，字字清晰又温柔',
-            metaphors: ['「花瓣」后悄悄补半口腰侧气，后面 8 个字就会特别从容。', '不用刻意学撕裂或哭腔，自然干净最打动人。', '手放胸口感受平稳放松的起伏。'],
-            drillId: 'diaphragm', spotlight: { green: ['ribs', 'diaphragm'], red: ['neck_shoulders'] }
-          },
-          targets: { ribExpansion: 0.64, diaphragmHold: 0.66, ta: 0.56, ct: 0.38 }
-        }),
-        makePhrase({
-          id: 'hl_02', part: '预副歌 · 情起上扬', difficulty: '入门', cameraView: 'tract', tSec: 48, chord: [48, 51, 55],
-          chars: ['那', '时', '候', '的', '爱', '情', '为', '什', '么', '就', '能', '那', '样', '简', '单'],
-          midis: [65, 67, 68, 67, 65, 63, 60, 63, 65, 67, 68, 67, 65, 63, 65],
-          durs:  [0.38, 0.38, 0.44, 0.34, 0.46, 0.56, 0.38, 0.38, 0.36, 0.40, 0.42, 0.42, 0.42, 0.44, 0.86],
-          marks: ['∨', '', '○', '', '⚓', '', '∨', '', '', '', '○', '', '', '', '⚓'],
-          oneThing: {
-            tag: '长乐句分段呼吸', title: '在「爱情」后留一个轻巧气口，声音保持明亮微笑感',
-            metaphors: ['口型不要扁着笑，像含着一小口温水微笑着往外送。', '气息跟着旋律起伏，越到「简单」越要稳住腰侧。', '肩膀垂沉如水，绝不耸肩吸气。'],
-            drillId: 'soft_palate', spotlight: { green: ['soft_palate', 'diaphragm'], red: ['neck_shoulders'] }
-          },
-          targets: { softPalate: 0.76, ribExpansion: 0.72, diaphragmHold: 0.74, ct: 0.52 }
-        }),
-        makePhrase({
-          id: 'hl_03', part: '副歌① · 建议先唱', difficulty: '进阶', cameraView: 'larynx', tSec: 66, biliDurSec: 6, chord: [51, 55, 58, 63],
+          id: 'hl_03', part: '开篇副歌 · 建议先唱', difficulty: '进阶', cameraView: 'larynx', tSec: 12, biliDurSec: 7, chord: [51, 55, 58, 63],
           chars: ['后', '来', '我', '总', '算', '学', '会', '了', '如', '何', '去', '爱'],
           midis: [67, 70, 67, 65, 67, 70, 72, 70, 67, 65, 63, 65],
           durs:  [0.48, 0.58, 0.38, 0.42, 0.44, 0.46, 0.56, 0.38, 0.44, 0.44, 0.48, 0.98],
@@ -672,10 +646,10 @@
           targets: { softPalate: 0.84, lipRound: 0.60, ct: 0.66, ta: 0.48, ribExpansion: 0.78, diaphragmHold: 0.80 }
         }),
         makePhrase({
-          id: 'hl_03b', part: '副歌② · 温柔承接', difficulty: '进阶', cameraView: 'tract', tSec: 72, biliDurSec: 7, chord: [48, 51, 55, 60],
+          id: 'hl_03b', part: '副歌② · 温柔承接', difficulty: '进阶', cameraView: 'tract', tSec: 19, biliDurSec: 6, chord: [48, 51, 55, 60],
           chars: ['可', '惜', '你', '早', '已', '远', '去', '消', '失', '在', '人', '海'],
           midis: [65, 67, 65, 63, 65, 67, 65, 63, 60, 58, 60, 63],
-          durs:  [0.40, 0.44, 0.40, 0.46, 0.44, 0.52, 0.64, 0.44, 0.44, 0.40, 0.48, 0.96],
+          durs:  [0.38, 0.42, 0.38, 0.44, 0.42, 0.48, 0.58, 0.42, 0.42, 0.38, 0.44, 0.88],
           marks: ['∨', '', '', '○', '', '⚓', '', '∨', '', '', '☁', '~'],
           oneThing: {
             tag: '中音温润连贯', title: '从高点温柔落下来，保持微笑共鸣不塌成闷白声',
@@ -685,7 +659,7 @@
           targets: { softPalate: 0.78, ribExpansion: 0.76, diaphragmHold: 0.78, ct: 0.54 }
         }),
         makePhrase({
-          id: 'hl_03c', part: '副歌③ · 泪光再起', difficulty: '进阶', cameraView: 'larynx', tSec: 79, biliDurSec: 7, chord: [51, 55, 58, 63],
+          id: 'hl_03c', part: '副歌③ · 泪光再起', difficulty: '进阶', cameraView: 'larynx', tSec: 25, biliDurSec: 7, chord: [51, 55, 58, 63],
           chars: ['后', '来', '终', '于', '在', '眼', '泪', '中', '明', '白'],
           midis: [67, 70, 67, 65, 67, 70, 72, 70, 67, 65],
           durs:  [0.48, 0.56, 0.42, 0.42, 0.42, 0.48, 0.58, 0.46, 0.50, 0.96],
@@ -698,10 +672,10 @@
           targets: { softPalate: 0.84, lipRound: 0.62, ct: 0.68, ribExpansion: 0.80, diaphragmHold: 0.82 }
         }),
         makePhrase({
-          id: 'hl_04', part: '副歌高潮 · 眼泪释怀', difficulty: '高音重点', cameraView: 'larynx', tSec: 86, biliDurSec: 7, chord: [56, 60, 63, 68],
+          id: 'hl_04', part: '副歌④ · 眼泪释怀', difficulty: '高音重点', cameraView: 'larynx', tSec: 32, biliDurSec: 6, chord: [56, 60, 63, 68],
           chars: ['有', '些', '人', '一', '旦', '错', '过', '就', '不', '再'],
           midis: [67, 70, 72, 70, 68, 67, 65, 63, 65, 63],
-          durs:  [0.44, 0.44, 0.62, 0.44, 0.48, 0.48, 0.48, 0.44, 0.50, 1.15],
+          durs:  [0.42, 0.42, 0.58, 0.42, 0.46, 0.46, 0.46, 0.42, 0.48, 1.05],
           marks: ['∨', '', '○', '', '', '⚓', '', '', '', '~'],
           oneThing: {
             tag: '尾音渐弱稳托', title: '「一旦错过」声音饱满，到「不再」顺滑收轻不抖',
@@ -709,6 +683,32 @@
             drillId: 'diaphragm', spotlight: { green: ['diaphragm', 'larynx'], red: ['neck_shoulders'] }
           },
           targets: { ribExpansion: 0.80, diaphragmHold: 0.84, lowerAbs: 0.74, softPalate: 0.82, ct: 0.68 }
+        }),
+        makePhrase({
+          id: 'hl_01', part: '主歌 · 温柔回忆', difficulty: '入门', cameraView: 'torso', tSec: 40, biliDurSec: 11, chord: [51, 55, 58],
+          chars: ['栀', '子', '花', '白', '花', '瓣', '落', '在', '我', '蓝', '色', '百', '褶', '裙', '上'],
+          midis: [63, 63, 63, 65, 67, 65, 63, 60, 58, 60, 63, 65, 63, 63, 63],
+          durs:  [0.46, 0.42, 0.52, 0.46, 0.48, 0.64, 0.44, 0.44, 0.42, 0.46, 0.46, 0.48, 0.48, 0.48, 0.96],
+          marks: ['∨', '', '', '', '○', '⚓', '∨', '', '', '', '', '', '', '', '~'],
+          oneThing: {
+            tag: '清澈叙事感', title: '像轻声念一封旧信，后槽牙微松，字字清晰又温柔',
+            metaphors: ['「花瓣」后悄悄补半口腰侧气，后面 9 个字就会特别从容。', '不用刻意学撕裂或哭腔，自然干净最打动人。', '手放胸口感受平稳放松的起伏。'],
+            drillId: 'diaphragm', spotlight: { green: ['ribs', 'diaphragm'], red: ['neck_shoulders'] }
+          },
+          targets: { ribExpansion: 0.64, diaphragmHold: 0.66, ta: 0.56, ct: 0.38 }
+        }),
+        makePhrase({
+          id: 'hl_02', part: '预副歌 · 情起上扬', difficulty: '入门', cameraView: 'tract', tSec: 91, biliDurSec: 11, chord: [48, 51, 55],
+          chars: ['那', '时', '候', '的', '爱', '情', '为', '什', '么', '就', '能', '那', '样', '简', '单'],
+          midis: [65, 67, 68, 67, 65, 63, 60, 63, 65, 67, 68, 67, 65, 63, 65],
+          durs:  [0.44, 0.44, 0.50, 0.40, 0.52, 0.66, 0.44, 0.44, 0.42, 0.46, 0.48, 0.48, 0.48, 0.50, 0.96],
+          marks: ['∨', '', '○', '', '⚓', '', '∨', '', '', '', '○', '', '', '', '⚓'],
+          oneThing: {
+            tag: '长乐句分段呼吸', title: '在「爱情」后留一个轻巧气口，声音保持明亮微笑感',
+            metaphors: ['口型不要扁着笑，像含着一小口温水微笑着往外送。', '气息跟着旋律起伏，越到「简单」越要稳住腰侧。', '肩膀垂沉如水，绝不耸肩吸气。'],
+            drillId: 'soft_palate', spotlight: { green: ['soft_palate', 'diaphragm'], red: ['neck_shoulders'] }
+          },
+          targets: { softPalate: 0.76, ribExpansion: 0.72, diaphragmHold: 0.74, ct: 0.52 }
         })
       ]
     }),
@@ -724,12 +724,12 @@
       bpm: 84,
       range: 'C3 – A4',
       difficulty: '进阶',
-      biliVocal:   { bvid: 'BV1ifUDBREF3', page: 1, label: '陈奕迅《孤勇者》Hi-Res无损原唱' },
+      biliVocal:   { bvid: 'BV1ifUDBREF3', page: 1, label: '陈奕迅《孤勇者》Hi-Res 无损原唱' },
       biliBacking: { bvid: 'BV1K5pge9E8t', page: 1, label: '陈奕迅《孤勇者》KTV 伴奏字幕版' },
       defaultPhraseIndex: 2,
       phrases: [
         makePhrase({
-          id: 'gy_01', part: '主歌 · 低沉叙事', difficulty: '入门', cameraView: 'torso', tSec: 18, chord: [55, 58, 62],
+          id: 'gy_01', part: '主歌 · 低沉叙事', difficulty: '入门', cameraView: 'torso', tSec: 18, biliDurSec: 7, chord: [55, 58, 62],
           chars: ['都', '是', '勇', '敢', '的', '你', '额', '头', '的', '伤', '口'],
           midis: [55, 58, 62, 60, 58, 55, 58, 62, 60, 58, 55],
           durs:  [0.44, 0.42, 0.48, 0.46, 0.36, 0.62, 0.44, 0.46, 0.38, 0.48, 0.86],
@@ -742,7 +742,7 @@
           targets: { ta: 0.72, ct: 0.28, closure: 0.60, larynxHeight: -0.04, ribExpansion: 0.68 }
         }),
         makePhrase({
-          id: 'gy_02', part: '预副歌 · 节奏点燃', difficulty: '进阶', cameraView: 'tract', tSec: 46, chord: [51, 55, 58],
+          id: 'gy_02', part: '预副歌 · 节奏点燃', difficulty: '进阶', cameraView: 'tract', tSec: 44, biliDurSec: 8, chord: [51, 55, 58],
           chars: ['他', '们', '说', '要', '带', '着', '光', '驯', '服', '每', '一', '头', '怪', '兽'],
           midis: [58, 60, 62, 62, 65, 62, 60, 58, 60, 62, 62, 65, 67, 65],
           durs:  [0.36, 0.36, 0.46, 0.38, 0.42, 0.36, 0.56, 0.38, 0.38, 0.38, 0.36, 0.44, 0.48, 0.78],
@@ -755,21 +755,21 @@
           targets: { ribExpansion: 0.76, diaphragmHold: 0.80, lowerAbs: 0.72, twang: 0.62, softPalate: 0.78 }
         }),
         makePhrase({
-          id: 'gy_03', part: '副歌① · 建议先唱', difficulty: '高音重点', cameraView: 'larynx', tSec: 64, biliDurSec: 7, chord: [58, 62, 65, 70],
+          id: 'gy_03', part: '副歌① · 建议先唱', difficulty: '高音重点', cameraView: 'larynx', tSec: 74, biliDurSec: 7, chord: [58, 62, 65, 70],
           chars: ['爱', '你', '孤', '身', '走', '暗', '巷', '爱', '你', '不', '跪', '的', '模', '样'],
           midis: [65, 67, 70, 70, 67, 65, 67, 65, 67, 70, 70, 67, 65, 62],
           durs:  [0.42, 0.40, 0.46, 0.46, 0.44, 0.46, 0.68, 0.40, 0.40, 0.44, 0.48, 0.38, 0.46, 0.90],
           marks: ['∨', '', '○', '⚓', '', '', '○', '∨', '', '○', '⚓', '', '', '~'],
           oneThing: {
             tag: '燃系强混不吼嗓', title: '「孤身、不跪」用面罩集中 + 腰腹外撑推出力量，绝不仰头青筋暴起',
-            metaphors: ['想象力量 80% 在腰两侧、20% 聚在鼻梁面罩，喉咙只当通畅水管！', '唱「暗巷、模样」口型竖着打开，避免大白嗓撕喊。', '导入本地音频后可降 2 半音练顺肌肉记忆，再挑战原调！'],
+            metaphors: ['想象力量 80% 在腰两侧、20% 聚在鼻梁面罩，喉咙只当通畅水管！', '唱「暗巷、模样」口型竖着打开，避免大白嗓撕喊。', '导入本地录屏/音频后可降 2 半音练顺肌肉记忆，再挑战原调！'],
             drillId: 'ct_ta', spotlight: { green: ['ct_ta', 'diaphragm'], red: ['neck_shoulders', 'larynx'] }
           },
           proNote: '典型男声强混声区（F4–Bb4），以腰腹支撑与面罩 Twang 替代声门硬撞，保护声带耐力。',
           targets: { ct: 0.76, ta: 0.54, closure: 0.68, twang: 0.74, softPalate: 0.84, jawDrop: 0.72, ribExpansion: 0.86, diaphragmHold: 0.86 }
         }),
         makePhrase({
-          id: 'gy_03b', part: '副歌② · 绝望对峙', difficulty: '高音重点', cameraView: 'larynx', tSec: 71, biliDurSec: 7, chord: [55, 58, 62, 67],
+          id: 'gy_03b', part: '副歌② · 绝望对峙', difficulty: '高音重点', cameraView: 'larynx', tSec: 81, biliDurSec: 7, chord: [55, 58, 62, 67],
           chars: ['爱', '你', '对', '峙', '过', '绝', '望', '不', '肯', '哭', '一', '场'],
           midis: [65, 67, 70, 70, 67, 65, 67, 65, 67, 70, 67, 65],
           durs:  [0.42, 0.40, 0.46, 0.46, 0.42, 0.48, 0.68, 0.42, 0.44, 0.52, 0.46, 0.94],
@@ -782,7 +782,7 @@
           targets: { ct: 0.76, ta: 0.52, twang: 0.74, softPalate: 0.84, ribExpansion: 0.86, diaphragmHold: 0.86 }
         }),
         makePhrase({
-          id: 'gy_03c', part: '副歌③ · 呐喊前行', difficulty: '高音重点', cameraView: 'torso', tSec: 78, biliDurSec: 6, chord: [51, 55, 58, 63],
+          id: 'gy_03c', part: '副歌③ · 呐喊前行', difficulty: '高音重点', cameraView: 'torso', tSec: 88, biliDurSec: 7, chord: [51, 55, 58, 63],
           chars: ['爱', '你', '破', '烂', '的', '衣', '裳', '却', '敢', '堵', '命', '运', '的', '枪'],
           midis: [65, 67, 70, 70, 67, 65, 67, 65, 67, 70, 72, 70, 67, 65],
           durs:  [0.38, 0.38, 0.44, 0.44, 0.36, 0.44, 0.60, 0.38, 0.42, 0.46, 0.52, 0.44, 0.38, 0.90],
@@ -795,7 +795,7 @@
           targets: { ct: 0.80, ta: 0.50, twang: 0.76, softPalate: 0.86, ribExpansion: 0.86 }
         }),
         makePhrase({
-          id: 'gy_04', part: '副歌呐喊 · 终极释放', difficulty: '高音重点', cameraView: 'larynx', tSec: 84, biliDurSec: 7, chord: [53, 57, 60, 65],
+          id: 'gy_04', part: '副歌呐喊 · 终极释放', difficulty: '高音重点', cameraView: 'larynx', tSec: 96, biliDurSec: 7, chord: [53, 57, 60, 65],
           chars: ['去', '吗', '配', '吗', '这', '褴', '褛', '的', '披', '风'],
           midis: [70, 67, 70, 67, 65, 67, 70, 67, 65, 67],
           durs:  [0.46, 0.56, 0.46, 0.56, 0.40, 0.44, 0.48, 0.38, 0.48, 0.96],
@@ -821,15 +821,15 @@
       bpm: 92,
       range: 'E3 – A4',
       difficulty: '入门',
-      biliVocal:   { bvid: 'BV1B34y1N72X', page: 1, label: '周杰伦《稻香》真·4K MV原唱' },
+      biliVocal:   { bvid: 'BV1Qyt6zQEG9', page: 1, label: '周杰伦《稻香》Hi-Res 录音室原唱 (03:44)' },
       biliBacking: { bvid: 'BV1Qs421g7CF', page: 1, label: '周杰伦《稻香》动态歌词纯伴奏' },
-      defaultPhraseIndex: 2,
+      defaultPhraseIndex: 1,
       phrases: [
         makePhrase({
-          id: 'dx_01', part: '主歌 · 轻快说唱', difficulty: '入门', cameraView: 'tract', tSec: 28, chord: [57, 61, 64],
+          id: 'dx_01', part: '主歌 · 轻快说唱', difficulty: '入门', cameraView: 'tract', tSec: 31, biliDurSec: 4, chord: [57, 61, 64],
           chars: ['对', '这', '个', '世', '界', '如', '果', '你', '有', '太', '多', '的', '抱', '怨'],
           midis: [61, 61, 61, 64, 61, 57, 57, 57, 61, 64, 61, 57, 59, 57],
-          durs:  [0.32, 0.30, 0.30, 0.36, 0.38, 0.32, 0.32, 0.32, 0.34, 0.36, 0.36, 0.30, 0.42, 0.68],
+          durs:  [0.24, 0.22, 0.22, 0.28, 0.30, 0.24, 0.24, 0.24, 0.26, 0.28, 0.28, 0.22, 0.32, 0.56],
           marks: ['∨', '', '', '·', '', '', '', '', '', '·', '', '', '', '⚓'],
           oneThing: {
             tag: '快嘴松下巴', title: '快节奏最忌咬牙切齿！下巴垂松，只动嘴唇和舌尖轻轻带过',
@@ -839,23 +839,10 @@
           targets: { jawDrop: 0.46, tongueRetraction: 0.04, ribExpansion: 0.66, ta: 0.58, ct: 0.34 }
         }),
         makePhrase({
-          id: 'dx_02', part: '预副歌 · 笑意扬起', difficulty: '入门', cameraView: 'tract', tSec: 48, chord: [54, 57, 61],
-          chars: ['笑', '一', '个', '吧', '功', '成', '名', '就', '不', '是', '目', '的'],
-          midis: [64, 61, 59, 57, 59, 61, 64, 61, 59, 57, 59, 61],
-          durs:  [0.40, 0.34, 0.34, 0.54, 0.38, 0.38, 0.42, 0.42, 0.36, 0.36, 0.42, 0.72],
-          marks: ['∨', '', '', '⚓', '∨', '', '○', '', '', '', '', '⚓'],
-          oneThing: {
-            tag: '带笑明亮共鸣', title: '真的微微扬起嘴角唱「笑一个吧」，声音瞬间充满阳光弹性',
-            metaphors: ['苹果肌一抬，声音自动跑到前面，不会闷在喉咙里。', '节奏轻快跳跃，绝不拖拍。', '「目的」稳住气口准备进最温暖的副歌！'],
-            drillId: 'soft_palate', spotlight: { green: ['soft_palate', 'ribs'], red: ['neck_shoulders'] }
-          },
-          targets: { softPalate: 0.74, twang: 0.56, ribExpansion: 0.70 }
-        }),
-        makePhrase({
-          id: 'dx_03', part: '副歌① · 建议先唱', difficulty: '入门', cameraView: 'full', tSec: 62, biliDurSec: 6, chord: [57, 61, 64, 69],
+          id: 'dx_03', part: '副歌① · 建议先唱', difficulty: '入门', cameraView: 'full', tSec: 54, biliDurSec: 4, chord: [57, 61, 64, 69],
           chars: ['还', '记', '得', '你', '说', '家', '是', '唯', '一', '的', '城', '堡'],
           midis: [64, 66, 64, 61, 64, 69, 68, 66, 64, 61, 64, 66],
-          durs:  [0.36, 0.38, 0.34, 0.38, 0.42, 0.56, 0.38, 0.40, 0.38, 0.34, 0.44, 0.88],
+          durs:  [0.26, 0.28, 0.26, 0.28, 0.32, 0.42, 0.28, 0.30, 0.28, 0.26, 0.34, 0.64],
           marks: ['∨', '', '', '', '', '○', '', '', '', '', '⚓', '~'],
           oneThing: {
             tag: '阳光轻混上扬', title: '「家」字跳上去时像抛起一只纸飞机，轻快明亮绝不重砸',
@@ -865,10 +852,10 @@
           targets: { ct: 0.64, ta: 0.48, softPalate: 0.80, ribExpansion: 0.76, diaphragmHold: 0.78 }
         }),
         makePhrase({
-          id: 'dx_03b', part: '副歌② · 轻快奔跑', difficulty: '入门', cameraView: 'torso', tSec: 67, biliDurSec: 5, chord: [54, 57, 61, 66],
+          id: 'dx_03b', part: '副歌② · 轻快奔跑', difficulty: '入门', cameraView: 'torso', tSec: 58, biliDurSec: 3, chord: [54, 57, 61, 66],
           chars: ['随', '着', '稻', '香', '河', '流', '继', '续', '奔', '跑'],
           midis: [64, 64, 66, 64, 61, 64, 66, 64, 61, 59],
-          durs:  [0.36, 0.34, 0.40, 0.42, 0.40, 0.42, 0.40, 0.40, 0.44, 0.82],
+          durs:  [0.26, 0.26, 0.30, 0.30, 0.28, 0.30, 0.28, 0.28, 0.32, 0.56],
           marks: ['∨', '', '○', '', '', '', '·', '', '⚓', '~'],
           oneThing: {
             tag: '弹性律动不沉重', title: '字头轻弹像踩着节拍轻跑，气息连成一条欢快的曲线',
@@ -878,23 +865,36 @@
           targets: { ct: 0.56, ta: 0.50, softPalate: 0.78, ribExpansion: 0.74 }
         }),
         makePhrase({
-          id: 'dx_03c', part: '副歌③ · 温暖微笑', difficulty: '入门', cameraView: 'tract', tSec: 71, biliDurSec: 5, chord: [50, 54, 57, 62],
+          id: 'dx_03c', part: '副歌③ · 温暖微笑', difficulty: '入门', cameraView: 'tract', tSec: 61, biliDurSec: 5, chord: [50, 54, 57, 62],
           chars: ['微', '微', '笑', '小', '时', '候', '的', '梦', '我', '知', '道'],
           midis: [61, 64, 66, 64, 61, 64, 61, 64, 61, 59, 57],
-          durs:  [0.38, 0.38, 0.54, 0.36, 0.36, 0.42, 0.34, 0.46, 0.36, 0.42, 0.84],
+          durs:  [0.34, 0.34, 0.50, 0.32, 0.32, 0.38, 0.30, 0.42, 0.34, 0.38, 0.76],
           marks: ['∨', '', '○', '', '', '', '', '⚓', '', '', '~'],
           oneThing: {
             tag: '甜亮微笑位置', title: '「微微笑」嘴角轻扬，把声音稳稳留在温暖明亮的前方共鸣点',
-            metaphors: ['像回忆起童年暑假的微风，轻松又治愈。', '最后「我知道」自然收轻，引出「回家吧」。', '手放胸口与腰侧感受轻松自在的呼吸！'],
+            metaphors: ['像回忆起童年暑假的微风，轻松又治愈。', '最后「我知道」自然收轻，引出「不要哭」。', '手放胸口与腰侧感受轻松自在的呼吸！'],
             drillId: 'soft_palate', spotlight: { green: ['soft_palate', 'diaphragm'], red: ['neck_shoulders'] }
           },
           targets: { softPalate: 0.80, ribExpansion: 0.74, diaphragmHold: 0.76 }
         }),
         makePhrase({
-          id: 'dx_04', part: '副歌收尾 · 温暖回归', difficulty: '入门', cameraView: 'torso', tSec: 76, biliDurSec: 6, chord: [52, 56, 59, 64],
+          id: 'dx_02', part: '副歌④ · 萤火虫逃跑', difficulty: '入门', cameraView: 'tract', tSec: 66, biliDurSec: 4, chord: [54, 57, 61],
+          chars: ['不', '要', '哭', '让', '萤', '火', '虫', '带', '着', '你', '逃', '跑'],
+          midis: [64, 61, 59, 57, 59, 61, 64, 61, 59, 57, 59, 61],
+          durs:  [0.28, 0.28, 0.42, 0.26, 0.28, 0.28, 0.32, 0.30, 0.26, 0.26, 0.34, 0.62],
+          marks: ['∨', '', '⚓', '', '', '○', '', '', '', '', '⚓', '~'],
+          oneThing: {
+            tag: '带笑明亮共鸣', title: '嘴角微微扬起唱「不要哭」，声音瞬间充满阳光弹性',
+            metaphors: ['苹果肌一抬，声音自动跑到前面，不会闷在喉咙里。', '节奏轻快跳跃，绝不拖拍。', '「逃跑」稳住气口准备接最后一句「回家吧」！'],
+            drillId: 'soft_palate', spotlight: { green: ['soft_palate', 'ribs'], red: ['neck_shoulders'] }
+          },
+          targets: { softPalate: 0.76, twang: 0.56, ribExpansion: 0.72 }
+        }),
+        makePhrase({
+          id: 'dx_04', part: '副歌收尾 · 温暖回归', difficulty: '入门', cameraView: 'torso', tSec: 72, biliDurSec: 5, chord: [52, 56, 59, 64],
           chars: ['回', '家', '吧', '回', '到', '最', '初', '的', '美', '好'],
           midis: [64, 66, 64, 61, 64, 66, 64, 61, 59, 57],
-          durs:  [0.40, 0.48, 0.56, 0.40, 0.42, 0.48, 0.46, 0.38, 0.50, 1.05],
+          durs:  [0.36, 0.44, 0.50, 0.36, 0.38, 0.44, 0.42, 0.34, 0.46, 0.92],
           marks: ['∨', '○', '⚓', '∨', '', '○', '', '', '⚓', '~'],
           oneThing: {
             tag: '温暖连贯收尾', title: '「回家吧」温柔一呼，后半句连成一条平滑弧线落稳',
@@ -917,15 +917,15 @@
       bpm: 74,
       range: 'D3 – G4',
       difficulty: '进阶',
-      biliVocal:   { bvid: 'BV1vP4y1R75b', page: 1, label: '薛之谦《演员》无损音质完整版原唱' },
+      biliVocal:   { bvid: 'BV1vP4y1R75b', page: 1, label: '薛之谦《演员》无损录音室完整原唱' },
       biliBacking: { bvid: 'BV1HmHtecExY', page: 1, label: '薛之谦《演员》KARAOKE KTV伴奏' },
       defaultPhraseIndex: 2,
       phrases: [
         makePhrase({
-          id: 'yy_01', part: '主歌 · 贴耳诉说', difficulty: '入门', cameraView: 'torso', tSec: 22, chord: [58, 62, 65],
+          id: 'yy_01', part: '主歌 · 贴耳诉说', difficulty: '入门', cameraView: 'torso', tSec: 21, biliDurSec: 9, chord: [58, 62, 65],
           chars: ['简', '单', '点', '说', '话', '的', '方', '式', '简', '单', '点'],
           midis: [58, 60, 62, 58, 60, 58, 55, 58, 58, 60, 62],
-          durs:  [0.44, 0.44, 0.68, 0.42, 0.44, 0.36, 0.46, 0.56, 0.44, 0.44, 0.88],
+          durs:  [0.48, 0.48, 0.82, 0.44, 0.48, 0.38, 0.48, 0.62, 0.48, 0.48, 0.96],
           marks: ['∨', '', '☁', '∨', '', '', '', '⚓', '∨', '', '~'],
           oneThing: {
             tag: '极低气量贴耳感', title: '用几乎接近悄悄话的轻音量起音，但每个字带清晰气泡焦点',
@@ -935,10 +935,10 @@
           targets: { closure: 0.54, ta: 0.66, ct: 0.28, ribExpansion: 0.64 }
         }),
         makePhrase({
-          id: 'yy_02', part: '预副歌 · 情绪堆叠', difficulty: '进阶', cameraView: 'tract', tSec: 46, chord: [55, 58, 62],
+          id: 'yy_02', part: '预副歌 · 情绪堆叠', difficulty: '进阶', cameraView: 'tract', tSec: 42, biliDurSec: 9, chord: [55, 58, 62],
           chars: ['没', '意', '见', '我', '只', '想', '看', '看', '你', '怎', '么', '圆'],
           midis: [62, 65, 67, 62, 60, 62, 65, 62, 60, 58, 60, 62],
-          durs:  [0.42, 0.44, 0.62, 0.38, 0.42, 0.44, 0.48, 0.42, 0.42, 0.42, 0.42, 0.88],
+          durs:  [0.46, 0.48, 0.72, 0.42, 0.46, 0.48, 0.52, 0.46, 0.46, 0.46, 0.46, 0.96],
           marks: ['∨', '', '⚓', '', '', '', '○', '', '', '', '', '⚓'],
           oneThing: {
             tag: '弱中带韧蓄力', title: '音量从 3 分推到 6 分，靠腰侧扩张而不是收紧喉咙',
@@ -948,10 +948,10 @@
           targets: { ribExpansion: 0.74, diaphragmHold: 0.76, softPalate: 0.74, ct: 0.48 }
         }),
         makePhrase({
-          id: 'yy_03', part: '副歌① · 建议先唱', difficulty: '高音重点', cameraView: 'larynx', tSec: 68, biliDurSec: 7, chord: [51, 55, 58, 63],
+          id: 'yy_03', part: '副歌① · 建议先唱', difficulty: '高音重点', cameraView: 'larynx', tSec: 62, biliDurSec: 6, chord: [51, 55, 58, 63],
           chars: ['该', '配', '合', '你', '演', '出', '的', '我', '演', '视', '而', '不', '见'],
           midis: [62, 65, 67, 65, 67, 70, 67, 65, 67, 70, 67, 65, 62],
-          durs:  [0.42, 0.44, 0.42, 0.40, 0.46, 0.56, 0.36, 0.40, 0.46, 0.62, 0.44, 0.46, 0.96],
+          durs:  [0.38, 0.40, 0.38, 0.36, 0.42, 0.50, 0.34, 0.36, 0.42, 0.56, 0.40, 0.42, 0.86],
           marks: ['∨', '', '↗', '', '', '○', '', '', '↗', '○', '', '⚓', '~'],
           oneThing: {
             tag: '重情绪轻喉咙', title: '「演出、视而不见」高点靠腹压与圆口型顶出爆发力，绝不挤破嗓',
@@ -962,10 +962,10 @@
           targets: { ct: 0.72, ta: 0.50, closure: 0.64, softPalate: 0.84, jawDrop: 0.70, lipRound: 0.60, ribExpansion: 0.82, diaphragmHold: 0.84 }
         }),
         makePhrase({
-          id: 'yy_03b', part: '副歌② · 即兴表演', difficulty: '高音重点', cameraView: 'larynx', tSec: 75, biliDurSec: 8, chord: [53, 57, 60, 65],
+          id: 'yy_03b', part: '副歌② · 即兴表演', difficulty: '高音重点', cameraView: 'larynx', tSec: 68, biliDurSec: 5, chord: [53, 57, 60, 65],
           chars: ['在', '逼', '一', '个', '最', '爱', '你', '的', '人', '即', '兴', '表', '演'],
           midis: [62, 65, 67, 65, 67, 70, 67, 65, 67, 70, 67, 65, 62],
-          durs:  [0.40, 0.44, 0.40, 0.38, 0.46, 0.54, 0.40, 0.36, 0.46, 0.48, 0.44, 0.46, 0.96],
+          durs:  [0.34, 0.38, 0.34, 0.34, 0.40, 0.48, 0.36, 0.32, 0.40, 0.42, 0.38, 0.40, 0.80],
           marks: ['∨', '', '↗', '', '', '○', '', '', '⚓', '↗', '○', '', '~'],
           oneThing: {
             tag: '连续高音腰腹接力', title: '「最爱你、即兴」两次上扬靠腰侧二次弹撑，绝不靠脖子硬扯',
@@ -975,10 +975,10 @@
           targets: { ct: 0.72, ta: 0.50, softPalate: 0.84, ribExpansion: 0.84, diaphragmHold: 0.84 }
         }),
         makePhrase({
-          id: 'yy_03c', part: '副歌③ · 痛心发问', difficulty: '进阶', cameraView: 'tract', tSec: 84, biliDurSec: 8, chord: [55, 58, 62, 67],
+          id: 'yy_03c', part: '副歌③ · 痛心发问', difficulty: '进阶', cameraView: 'tract', tSec: 73, biliDurSec: 5, chord: [55, 58, 62, 67],
           chars: ['什', '么', '时', '候', '我', '们', '开', '始', '收', '起', '了', '底', '线'],
           midis: [62, 65, 67, 67, 65, 62, 65, 67, 70, 67, 65, 62, 65],
-          durs:  [0.38, 0.38, 0.44, 0.46, 0.38, 0.38, 0.44, 0.46, 0.54, 0.44, 0.38, 0.46, 0.94],
+          durs:  [0.34, 0.34, 0.38, 0.40, 0.34, 0.34, 0.38, 0.40, 0.48, 0.38, 0.34, 0.40, 0.80],
           marks: ['∨', '', '○', '', '', '', '↗', '', '○', '', '', '⚓', '~'],
           oneThing: {
             tag: '克制推进蓄势', title: '「收起了底线」语气真挚带呼吸感，不要每句都用 100% 音量吼',
@@ -988,10 +988,10 @@
           targets: { ct: 0.68, ta: 0.50, softPalate: 0.82, ribExpansion: 0.80 }
         }),
         makePhrase({
-          id: 'yy_04', part: '副歌收尾 · 叹息留白', difficulty: '进阶', cameraView: 'torso', tSec: 94, biliDurSec: 8, chord: [53, 57, 60, 65],
+          id: 'yy_04', part: '副歌收尾 · 叹息留白', difficulty: '进阶', cameraView: 'torso', tSec: 83, biliDurSec: 6, chord: [53, 57, 60, 65],
           chars: ['可', '你', '曾', '经', '那', '么', '爱', '我', '干', '嘛', '演', '出', '细', '节'],
           midis: [65, 67, 70, 67, 65, 62, 65, 62, 60, 62, 65, 62, 60, 58],
-          durs:  [0.38, 0.38, 0.48, 0.42, 0.44, 0.38, 0.52, 0.44, 0.40, 0.42, 0.46, 0.44, 0.46, 1.02],
+          durs:  [0.34, 0.34, 0.44, 0.38, 0.40, 0.34, 0.46, 0.40, 0.36, 0.38, 0.42, 0.40, 0.42, 0.90],
           marks: ['∨', '', '○', '', '', '', '⚓', '', '☁', '', '', '', '', '~'],
           oneThing: {
             tag: '由强转弱叹息收', title: '前半句饱满、到「干嘛演出细节」瞬间卸力转柔，高级感拉满',
@@ -1014,12 +1014,12 @@
       bpm: 70,
       range: 'C3 – F4',
       difficulty: '入门',
-      biliVocal:   { bvid: 'BV1vz4y1275P', page: 1, label: '毛不易《消愁》完整原唱 MV' },
+      biliVocal:   { bvid: 'BV1c9yKYTEFx', page: 1, label: '毛不易《消愁》Hi-Res 录音室原唱 (04:21)' },
       biliBacking: { bvid: 'BV1kj411n73z', page: 1, label: '毛不易《消愁》立体声纯伴奏' },
       defaultPhraseIndex: 2,
       phrases: [
         makePhrase({
-          id: 'xc_01', part: '主歌 · 深夜独白', difficulty: '入门', cameraView: 'torso', tSec: 20, chord: [53, 57, 60],
+          id: 'xc_01', part: '主歌 · 深夜独白', difficulty: '入门', cameraView: 'torso', tSec: 32, biliDurSec: 8, chord: [53, 57, 60],
           chars: ['当', '你', '走', '进', '这', '欢', '乐', '场', '背', '上', '所', '有', '的', '梦', '与', '想'],
           midis: [53, 55, 57, 57, 55, 57, 60, 57, 53, 55, 57, 57, 55, 57, 55, 53],
           durs:  [0.42, 0.42, 0.46, 0.48, 0.38, 0.46, 0.54, 0.78, 0.42, 0.42, 0.44, 0.46, 0.36, 0.48, 0.44, 0.92],
@@ -1032,7 +1032,7 @@
           targets: { ta: 0.74, ct: 0.22, closure: 0.54, larynxHeight: -0.04, ribExpansion: 0.66 }
         }),
         makePhrase({
-          id: 'xc_02', part: '预副歌 · 举杯起势', difficulty: '入门', cameraView: 'torso', tSec: 44, chord: [50, 53, 57],
+          id: 'xc_02', part: '预副歌 · 举杯起势', difficulty: '入门', cameraView: 'torso', tSec: 40, biliDurSec: 9, chord: [50, 53, 57],
           chars: ['各', '色', '的', '脸', '上', '各', '色', '的', '妆', '没', '人', '记', '得', '你', '的', '模', '样'],
           midis: [57, 60, 57, 62, 60, 57, 60, 57, 62, 57, 60, 62, 60, 57, 55, 57, 55],
           durs:  [0.40, 0.40, 0.34, 0.48, 0.46, 0.40, 0.40, 0.34, 0.66, 0.40, 0.42, 0.44, 0.38, 0.40, 0.38, 0.46, 0.90],
@@ -1045,10 +1045,10 @@
           targets: { ribExpansion: 0.72, diaphragmHold: 0.74, ta: 0.64, ct: 0.34 }
         }),
         makePhrase({
-          id: 'xc_03', part: '副歌① · 建议先唱', difficulty: '入门', cameraView: 'full', tSec: 58, biliDurSec: 7, chord: [46, 53, 58, 62],
+          id: 'xc_03', part: '副歌① · 建议先唱', difficulty: '入门', cameraView: 'full', tSec: 68, biliDurSec: 5, chord: [46, 53, 58, 62],
           chars: ['一', '杯', '敬', '朝', '阳', '一', '杯', '敬', '月', '光'],
           midis: [60, 62, 65, 62, 60, 60, 62, 65, 62, 60],
-          durs:  [0.44, 0.46, 0.56, 0.50, 0.88, 0.44, 0.46, 0.56, 0.50, 0.96],
+          durs:  [0.40, 0.42, 0.50, 0.46, 0.72, 0.40, 0.42, 0.50, 0.46, 0.80],
           marks: ['∨', '', '○', '', '⚓', '∨', '', '○', '', '~'],
           oneThing: {
             tag: '醇厚中音共鸣', title: '「敬朝阳、敬月光」微圆口型 + 轻抬后口腔，中音立刻浑厚立体',
@@ -1059,10 +1059,10 @@
           targets: { ta: 0.66, ct: 0.42, closure: 0.60, softPalate: 0.78, lipRound: 0.56, ribExpansion: 0.76, diaphragmHold: 0.78 }
         }),
         makePhrase({
-          id: 'xc_03b', part: '副歌② · 故乡远方', difficulty: '入门', cameraView: 'torso', tSec: 65, biliDurSec: 7, chord: [50, 53, 57, 62],
+          id: 'xc_03b', part: '副歌② · 故乡远方', difficulty: '入门', cameraView: 'torso', tSec: 85, biliDurSec: 5, chord: [50, 53, 57, 62],
           chars: ['一', '杯', '敬', '故', '乡', '一', '杯', '敬', '远', '方'],
           midis: [60, 62, 65, 62, 60, 60, 62, 65, 62, 60],
-          durs:  [0.44, 0.46, 0.56, 0.50, 0.88, 0.44, 0.46, 0.56, 0.50, 0.96],
+          durs:  [0.40, 0.42, 0.50, 0.46, 0.72, 0.40, 0.42, 0.50, 0.46, 0.80],
           marks: ['∨', '', '○', '', '⚓', '∨', '', '○', '', '~'],
           oneThing: {
             tag: '两杯递进层次', title: '「故乡」温柔近距离、「远方」悄悄把后口腔撑宽更有辽阔感',
@@ -1072,10 +1072,10 @@
           targets: { ta: 0.66, ct: 0.42, softPalate: 0.80, ribExpansion: 0.76, diaphragmHold: 0.78 }
         }),
         makePhrase({
-          id: 'xc_03c', part: '副歌③ · 明天过往', difficulty: '入门', cameraView: 'full', tSec: 73, biliDurSec: 8, chord: [46, 53, 58, 62],
+          id: 'xc_03c', part: '副歌③ · 明天过往', difficulty: '入门', cameraView: 'full', tSec: 181, biliDurSec: 5, chord: [46, 53, 58, 62],
           chars: ['一', '杯', '敬', '明', '天', '一', '杯', '敬', '过', '往'],
           midis: [60, 62, 65, 62, 60, 60, 62, 65, 62, 60],
-          durs:  [0.44, 0.46, 0.56, 0.50, 0.88, 0.44, 0.46, 0.56, 0.50, 0.96],
+          durs:  [0.40, 0.42, 0.50, 0.46, 0.72, 0.40, 0.42, 0.50, 0.46, 0.80],
           marks: ['∨', '', '○', '', '⚓', '∨', '', '○', '', '~'],
           oneThing: {
             tag: '饱满抒情托起', title: '全曲情感最饱满的一段：腰腹稳托、下巴松垂，唱出沉稳共鸣',
@@ -1085,7 +1085,7 @@
           targets: { ta: 0.68, ct: 0.44, closure: 0.62, softPalate: 0.80, ribExpansion: 0.78, diaphragmHold: 0.80 }
         }),
         makePhrase({
-          id: 'xc_04', part: '副歌尾句 · 深情长音', difficulty: '入门', cameraView: 'torso', tSec: 84, biliDurSec: 7, chord: [53, 57, 60, 65],
+          id: 'xc_04', part: '副歌尾句 · 深情长音', difficulty: '入门', cameraView: 'torso', tSec: 211, biliDurSec: 6, chord: [53, 57, 60, 65],
           chars: ['清', '醒', '的', '人', '最', '荒', '唐'],
           midis: [62, 65, 62, 60, 57, 60, 53],
           durs:  [0.48, 0.54, 0.42, 0.54, 0.50, 0.58, 1.35],

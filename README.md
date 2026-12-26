@@ -1,34 +1,35 @@
-# 声境 · Vocalab Studio 5.0
+# 声境 · Vocalab Studio 6.0
 
-**让普通人边听真人热门歌曲原唱、边实时看 3D 发力动画、真正学会唱完整副歌** — **统一 3D + 真人原唱同屏主舞台** + **真·单句循环与实时同步（B站定时循环微调 + 手机录屏/MP3 0 延迟逐帧 3D 同步）** + **10 首热门华语金曲完整 6 段副歌** + **一键「一带一跟练」与自动停录干声对比** + 医学级全息 3D 发声解剖 + 体感顿悟引擎。
+**把医学级发声解剖的不同层次同屏静态铺开，让普通人边听录音室真人原唱、边一眼看清每个高音字的气息/喉部/声道/体态配合** — **4 层静态医学发力图谱同屏并排展示（零动画干扰、零 WebGL 卡顿、首屏体积缩减 7×）** + **10 首华语金曲录音室时间轴全面校准 + B站缓冲等待与一键「🎯 听到第1字点我对齐」** + **手机录屏/MP3 毫秒真同步与真升降调 ±6** + **体感顿悟引擎**。
 
-- **在线体验（免费公开 HTTPS，国内直连免梯子，手机/电脑直接开麦）**：https://lch8.github.io/vocalab-studio/
-- **完全自主可控**：零第三方平台锁定、零外部 CSS/JS CDN 依赖、100% 本地隐私计算（麦克风、网页标签页音频分析、手机录屏/MP3 抽音轨与实时升降调消音均在浏览器内本地运算，不上传服务器）。
+- **在线体验（免费公开 HTTPS，国内直连免梯子，手机/电脑秒开）**：https://lch8.github.io/vocalab-studio/
+- **完全自主可控**：零第三方平台锁定、零外部 CSS/JS CDN 依赖、零运行时 WebGL 负担、100% 本地隐私计算（麦克风、手机录屏/MP3 抽音轨与实时升降调消音均在浏览器内本地运算，不上传服务器）。
 
 ---
 
-## 5.0 核心重构亮点（从真实练歌视角逐项解决痛点）
+## 6.0 核心升级（直击「歌词没同步」与「静态多层铺开更高效」）
 
-1. **统一 3D + 真人原唱同屏主舞台（彻底消灭 Tab 1 / Tab 2 割裂）**
-   - **打开首页直接同屏练唱**：左侧上方实时运行 **医学级全息 3D 发声解剖**（`整体 / 呼吸 / 喉部 / 声道` + 5 处双行动作标注），左侧下方固定停靠 **真人原唱 / KTV 伴奏播放器**，右侧直接呈现 **6 段完整副歌导航条 + 音高阶梯歌词 + 一句话点拨 + 练前练后干声对比**，桌面端 `1360×900` 一屏零滚动直达。
-   - **切到「3D 自由精修」不断歌**：全站仅维护唯一一个 `#realVocalCard` 真人播放器与 `#threeStageMount` 3D 舞台，在 Tab 1 与 Tab 2 之间无缝迁移挂载，精修看 3D 曲线时依然可以随时听/循环真人原唱。
+1. **4 层静态医学发力图谱同屏铺开（告别分散注意力的 3D 动画，有效利用屏幕空间）**
+   - 由 CC BY 4.0 真实医学解剖工程（`BodyParts3D` + `HuBMAP` + `MakeHuman`）在 Blender 4.0 Cycles 离线分层渲染为 4 张高清全息 WebP 图谱（总计仅 **423 KB**，相比 Three.js + GLB 的 2.9 MB 减重 **7×**）：
+     - **① 气息底盘**（`web/assets/layer_breath.webp`）— 膈肌、下肋外扩与肺叶支撑
+     - **② 喉部声带**（`web/assets/layer_larynx.webp`）— 喉结位置与环甲肌拉长比例
+     - **③ 共鸣声道**（`web/assets/layer_tract.webp`）— 矢状切面软腭抬起、咽腔空间与口型通道
+     - **④ 肩颈体态**（`web/assets/layer_posture.webp`）— 下颌垂落、胸锁乳突肌与双肩下沉松弛度
+   - **桌面 4 列一屏零滚动（`1360×900` 实测总高 `854px`），手机紧凑 2×2 网格**：4 层同时平铺、绝不 60fps 乱晃抢眼；点歌词任意单字或拖动「全曲发力谱」时间轴即可静态切换该字的 4 层发力比例，点任意图层弹出 3 秒体表触感自检卡。
+   - **专项训练改为静态「❌ 常见错误 vs ✅ 正确反射」双图对照**：6 秒反差实验按阶段点亮红/绿对照卡片，一眼看清差异。
 
-2. **真·单句循环 + 3D/歌词同步 + 诚实升降调机制**
-   - **显性循环开关（`↻ 单句循环：开/关`）**：点击即刻切换状态并给出清晰 Toast 反馈。
-   - **B站真人原唱定时单句循环与实时微调**：点击 `▶ 播本句真人原唱` 或 `⏩ 定位循环`，自动按当前乐句 `起始秒数` 播放并同步驱动歌词高亮 + 3D 呼吸/喉位动画，到句尾自动回跳本句开头；底部提供 **`起始 -1s/+1s`** 与 **`循环时长 -1s/+1s`** 实时校准不同 MV 前奏偏差。
-   - **手机/电脑录屏（`.mp4/.mov/.webm`）与 MP3 一键解锁完全体**：没 MP3 也没关系，录屏 30 秒 QQ音乐/网易云/抖音直接拖入，浏览器本地自动抽音轨 + YIN 22fps 基频包络提取，立刻解锁 **0 延迟无缝单句循环**、**句首/句尾 `±0.5s` 精确微调**、**真升降调 `±6` 半音不变速**、**`0.75×` 慢放**、**伴奏消人声** 以及 **60fps 真声逐帧驱动 3D 解剖动画（`🟢 真歌音轨逐帧同步`）**。
-   - **诚实调性对齐**：在 B站外链视频模式下自动按原唱原调（`原调(B站)`）标音与打分，杜绝外链视频无法变调导致的降 2 半音评分错位；拖入本地录屏/MP3 后立即解除锁定，开启真升降调与慢放。
+2. **彻底修复「歌词和歌没同步」的三重根因**
+   - **① 全曲库换装 0:00 录音室对齐 Hi-Res B站原唱并重校全 60 句官方 LRC 时间轴**：替换掉带 48 秒剧情前奏的 MV 视频（如《晴天》由 `05:17` MV 替换为 `04:30` 录音室版 `BV1BZbSzZEGT`，`01:25` 精确落位「刮风这天我试过握着你手」，`01:30` 精确落位「但偏偏雨渐渐大到我看你不见」），10 首金曲共 60 句起止时间与歌词逐句核对。
+   - **② 消除 iframe 缓冲抢跑**：点击播放后自动等待 `#biliPlayerIframe` 完成 `load` 事件与设备网络缓冲时间（`⏳ 视频缓冲校准中…`）后再启动走字，彻底告别“视频还在加载、歌词已经跑完半句”。
+   - **③ 一键「🎯 听到第1字点我对齐」自动记忆延迟 + 「滚字：开/静」切换**：听到歌手唱出第 1 个字瞬间轻点一下（桌面与手机底部常驻栏均支持），歌词立即锁回第 1 字并自动测量记住你当前设备/网络的真实缓冲秒数，后续单句循环自动卡准；若你在 B站播放器内手动点播放，轻点对齐即可直接锁拍不重载视频！也可一键切到「滚字：静」安心听唱。
+   - **④ 本地手机录屏（`.mp4/.mov/.webm`）与 MP3 毫秒级真同步**：拖入手机录屏或 MP3 即可在浏览器本地自动抽音轨，解锁 **0 延迟无缝单句循环**、**句首/句尾 `±0.5s` 微调**、**真升降调 `±6` 半音不变速**、**`0.75×` 慢放** 与 **中置伴奏消人声**。
 
-3. **10 首华语金曲扩充至「完整 6 段副歌」+ 一键「一带一跟练」**
-   - 周杰伦《晴天》《稻香》、陈奕迅《十年》《孤勇者》、周深《大鱼》、邓紫棋《光年之外》、买辣椒也用券《起风了》、刘若英《后来》、薛之谦《演员》、毛不易《消愁》全部扩充为 **6 句连贯完整副歌结构**（主歌 → 预副歌 → 副歌①★ → 副歌② → 副歌③ → 副歌收尾/高潮）。
-   - **自动停录体检 & 一键 `🔄 一带一跟练`**：跟唱体检唱完当前乐句自动停止、立刻生成音准/喉位诊断并自动保存至「练前 / 练后干声对比」；点击 `🔄 一带一跟练` 自动执行「① 听 1 遍真人原唱 → ② 3 拍倒计时 → ③ 自动切伴奏开麦跟唱 1 遍自动停 → ④ 秒出体检与对比录音」。
+3. **体感顿悟引擎 & 一键「一带一跟练」**
+   - **三步偷渡过关**（`① 去字轻哼「呜」` → `② 纯母音保通道` → `③ 羽毛贴原词`）、**6 秒「先错后对」反差实验室** 与 **普通人 8 大常见发声误区图谱**，让零基础用户用体表反射真正摸到发力感。
+   - **自动停录体检 & 一键 `🔄 一带一跟练`**：跟唱完当前句自动停止并生成音准/喉位诊断，干声录音自动保存至「练前 / 练后对比」。
 
-4. **体感顿悟引擎 & 医学级全息 3D 人体模型（CC BY 4.0）**
-   - **三步偷渡过关**（`① 去字轻哼「呜」` → `② 纯母音保通道` → `③ 羽毛贴原词`）、**6 秒「先错后对」反差实验室** 与 **普通人 8 大常见发声误区图谱**，让零基础用户真正靠体表反射摸到正确发力。
-   - 基于真实开源医学数据集 `BodyParts3D` © DBCLS (CC BY 4.0)、`Human Reference Atlas 3D Reference Organs, HuBMAP` (CC BY 4.0) 与 `MakeHuman` (CC0)（经 `open-anatomy-3d` 整合及 Blender 4.0 裁切绑定 **19 组实时 Shape Keys**，共 35 网格 / 80,017 面），支持点击器官不打断练唱的「3 秒速查卡」。
-
-### 3D 解剖模型开源署名（Attribution）
-> Anatomy: BodyParts3D © The Database Center for Life Science (CC BY 4.0); Human Reference Atlas 3D Reference Organs, HuBMAP (CC BY 4.0); female body: MakeHuman (CC0). Modified by open-anatomy-3d (https://github.com/MervinR07/open-anatomy-3d), CC BY 4.0. Further cropped, decimated, and rigged with vocal Shape Keys in Blender 4.0 for Vocalab Studio 5.0. See `assets/ATTRIBUTION.md`.
+### 医学分层解剖图谱开源署名（Attribution）
+> Anatomy: BodyParts3D © The Database Center for Life Science (CC BY 4.0); Human Reference Atlas 3D Reference Organs, HuBMAP (CC BY 4.0); female body: MakeHuman (CC0). Modified by open-anatomy-3d (https://github.com/MervinR07/open-anatomy-3d), CC BY 4.0. Rendered offline into 4 layered static holographic plates in Blender 4.0 Cycles for Vocalab Studio 6.0. See `assets/ATTRIBUTION.md`.
 
 ---
 
@@ -37,26 +38,27 @@
 ```text
 vocalab-studio/
 ├── assets/
-│   ├── build_vocal_anatomy.py     # Blender 4.0 参数化 3D 人体模型生成脚本 (35 网格, 20 Shape Keys)
-│   ├── vocal_anatomy.blend        # 原生 Blender 工程文件
-│   └── vocal_anatomy.glb          # 导出的二进制 glTF 2.0 模型 (574 KB)
-├── src/
-│   └── vocal_three_engine.js      # Three.js WebGL 2.0 + Fresnel X-Ray 渲染引擎源码
-├── web/                           # GitHub Pages 静态发布根目录（零外部 CDN）
+│   ├── build_medical_vocal_anatomy.py # Blender 4.0 医学级人体解剖整合脚本
+│   ├── vocal_anatomy.blend            # 原生 Blender 工程文件
+│   └── ATTRIBUTION.md                 # CC BY 4.0 完整署名声明
+├── scripts/
+│   ├── render_anatomy_layers.py       # Blender 4.0 Cycles 离线分层静图渲染脚本
+│   └── verify_stack.sh                # 全栈端到端自动化验证脚本
+├── web/                               # GitHub Pages 静态发布根目录（零外部 CDN）
 │   ├── index.html
 │   ├── styles.css
-│   ├── songs_data.js
-│   ├── dsp_engine.js
-│   ├── app.js
+│   ├── songs_data.js                  # 10 首华语金曲录音室时间轴与发力配置
+│   ├── dsp_engine.js                  # 纯本地 Web Audio 音高/声学分析与变调引擎
+│   ├── app.js                         # 4 层静图联动与一键对拍同步控制器
 │   └── assets/
-│       ├── vocal_anatomy.glb
-│       └── vocal_three_bundle.min.js
+│       ├── layer_breath.webp          # ① 气息底盘层 (157 KB)
+│       ├── layer_larynx.webp          # ② 喉部声带层 (44 KB)
+│       ├── layer_tract.webp           # ③ 共鸣声道层 (119 KB)
+│       └── layer_posture.webp         # ④ 肩颈体态层 (103 KB)
 ├── server/
-│   ├── app.py                     # 零依赖 Python 全栈开发服务（静态托管 + /api/parse + /api/profile）
-│   └── audio_to_vocalscore.py     # Python FFT-YIN 音频自动拆解 VocalScore v1.0 流水线
-├── shared/songs/                  # Curated VocalScore v1.0 JSON 示范曲库
-├── scripts/verify_stack.sh        # 全栈端到端自动化验证脚本
-└── .github/workflows/pages.yml    # GitHub Pages 自动部署工作流
+│   ├── app.py                         # 零依赖 Python 本地开发服务
+│   └── audio_to_vocalscore.py         # Python FFT-YIN 音频自动拆解流水线
+└── .github/workflows/pages.yml        # GitHub Pages 自动部署工作流
 ```
 
 ---
@@ -64,15 +66,12 @@ vocalab-studio/
 ## 本地运行与二次开发
 
 ```bash
-# 启动本地全栈服务（支持 /api/parse 与 /api/profile）
+# 启动本地服务（支持 /api/parse 与 /api/profile）
 npm start
 
 # 运行全栈端到端自动化校验
 npm run verify
 
-# 修改 src/vocal_three_engine.js 后重新打包 Three.js 引擎
-npm run build:3d
-
-# 修改 assets/build_vocal_anatomy.py 后使用 Blender 4.0 重新编译 3D 模型
-npm run build:glb
+# 使用 Blender 4.0 重新离线渲染 4 张分层医学静图
+npm run build:layers
 ```
