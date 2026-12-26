@@ -447,6 +447,13 @@ body.mode-pro .pro-only-block {
   flex-wrap: wrap;
 }
 
+.local-audio-tools {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+
 .teach-grid {
   display: grid;
   grid-template-columns: minmax(344px, 404px) minmax(0, 1fr);
@@ -633,14 +640,23 @@ body.mode-pro .pro-only-block {
   margin: 0 0 4px;
 }
 
-.one-thing-metaphor {
-  font-size: 12.5px;
-  color: var(--muted);
-  margin: 0 0 6px;
+.one-thing-metaphor-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
   background: var(--bg-elev);
   border: 1px solid var(--border);
   border-radius: 9px;
-  padding: 5px 9px;
+  padding: 5px 8px 5px 10px;
+}
+
+.one-thing-metaphor {
+  font-size: 12.5px;
+  color: var(--muted);
+  margin: 0;
+  flex: 1;
+  min-width: 0;
 }
 
 .rescue-row {
@@ -2435,7 +2451,7 @@ body.mode-pro .pro-only-block {
   position: relative;
   width: 100%;
   aspect-ratio: 16 / 9;
-  max-height: 192px;
+  max-height: 214px;
   border-radius: 10px;
   overflow: hidden;
   background: #040811;
@@ -2456,9 +2472,24 @@ body.mode-pro .pro-only-block {
   align-items: center;
   justify-content: space-between;
   gap: 6px;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   font-size: 11.5px;
   color: var(--muted);
+}
+
+.bili-meta-link {
+  color: inherit;
+  text-decoration: none;
+  min-width: 0;
+  flex: 1;
+  overflow: hidden;
+  display: inline-flex;
+  align-items: center;
+}
+
+.bili-meta-link:hover .bili-meta-title {
+  color: var(--primary);
+  text-decoration: underline;
 }
 
 .bili-meta-title {
@@ -2681,13 +2712,22 @@ body.mode-pro .pro-only-block {
 @media (max-width: 720px) {
   .topbar-inner {
     flex-wrap: wrap;
-    padding: 8px 10px;
-    gap: 8px;
+    padding: 7px 10px;
+    gap: 6px;
   }
   .nav-tabs {
     order: 3;
     width: 100%;
-    justify-content: flex-start;
+    justify-content: space-between;
+    gap: 3px;
+    overflow-x: visible;
+  }
+  .nav-tab {
+    flex: 1 1 auto;
+    padding: 5px 6px;
+    font-size: 12px;
+    text-align: center;
+    justify-content: center;
   }
   .brand-sub {
     display: none;
@@ -2699,10 +2739,19 @@ body.mode-pro .pro-only-block {
     padding: 6px 9px;
     gap: 6px;
   }
-  #btnTabAudioCapture,
-  #btnJumpStudio,
-  #btnHeroQuickTab {
-    display: none !important;
+  .song-strip-left {
+    flex: 1 1 auto;
+    min-width: 0;
+    flex-wrap: nowrap;
+  }
+  .song-select {
+    flex: 1 1 auto;
+    min-width: 0;
+    max-width: 210px;
+    font-size: 13px;
+  }
+  #songMetaBadge {
+    display: none;
   }
   .layers-board {
     padding: 7px 8px 8px;

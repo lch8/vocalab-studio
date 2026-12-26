@@ -1,7 +1,7 @@
 {
   "name": "vocalab-studio",
-  "version": "6.0.0",
-  "description": "声境 · Vocalab Studio 6.0 — Simultaneous 4-Layer Static Medical Anatomy Atlas (Zero WebGL Animation) + Studio-Aligned 10 Mandarin Hit Songs with Buffer-Calibrated One-Tap Lyric Sync & Local MP3/Screen-Recording Millisecond Sync",
+  "version": "6.1.0",
+  "description": "声境 · Vocalab Studio 6.1 — Streamlined Zero-Clutter UI + Simultaneous 4-Layer Static Medical Anatomy Atlas + Studio-Aligned 10 Mandarin Hit Songs & Local MP3/Screen-Recording Millisecond Sync",
   "main": "index.js",
   "scripts": {
     "start": "/usr/bin/python3 server/app.py",
