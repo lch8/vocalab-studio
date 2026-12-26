@@ -120,7 +120,10 @@
         try { this.realTrackSource.disconnect(); } catch (_) {}
         this.realTrackSource = null;
       }
-      this.realTrackNodes.forEach(n => { try { n.disconnect(); } catch (_) {} });
+      this.realTrackNodes.forEach(n => {
+        try { if (typeof n.stop === 'function') n.stop(); } catch (_) {}
+        try { n.disconnect(); } catch (_) {}
+      });
       this.realTrackNodes = [];
     }
 
@@ -134,19 +137,97 @@
     }
 
     /**
-     * Plays a user-uploaded real song AudioBuffer from offsetSec with optional
-     * Karaoke mid-side vocal reduction (keeps bass punchy while ducking center vocal!)
+     * Dual-Delay Doppler Pitch Shifter (Jungle algorithm, 90ms vocal window + raised-sine crossfade).
+     * Shifts pitch by pitchRatio (0.55..1.85) in real time without changing tempo or clicking.
      */
-    startRealTrack(audioBuffer, offsetSec = 0, durationSec = null, playbackRate = 1.0, karaokeMode = false) {
+    _createJunglePitchShifter(ctx, pitchRatio) {
+      const ratio = clamp(pitchRatio, 0.55, 1.85);
+      const D = 0.090; // 90 ms smooth vocal grain window
+      const shiftUp = ratio > 1.0;
+      const modFreq = Math.max(0.05, Math.abs(ratio - 1.0) / D);
+      const N = 4096;
+
+      const makeModBuf = (phaseOffset) => {
+        const b = ctx.createBuffer(1, N, ctx.sampleRate);
+        const d = b.getChannelData(0);
+        for (let i = 0; i < N; i++) {
+          const u = ((i / N) + phaseOffset) % 1.0;
+          d[i] = shiftUp ? D * (1.0 - u) : D * u;
+        }
+        return b;
+      };
+      const makeFadeBuf = (phaseOffset) => {
+        const b = ctx.createBuffer(1, N, ctx.sampleRate);
+        const d = b.getChannelData(0);
+        for (let i = 0; i < N; i++) {
+          const u = ((i / N) + phaseOffset) % 1.0;
+          d[i] = Math.sin(Math.PI * u);
+        }
+        return b;
+      };
+
+      const input = ctx.createGain();
+      const output = ctx.createGain();
+      output.gain.value = 0.92;
+
+      const delayA = ctx.createDelay(0.25);
+      const delayB = ctx.createDelay(0.25);
+      delayA.delayTime.value = 0;
+      delayB.delayTime.value = 0;
+
+      const gainA = ctx.createGain();
+      const gainB = ctx.createGain();
+      gainA.gain.value = 0;
+      gainB.gain.value = 0;
+
+      const rate = (modFreq * N) / ctx.sampleRate;
+      const startLoop = (buf, param) => {
+        const s = ctx.createBufferSource();
+        s.buffer = buf;
+        s.loop = true;
+        s.playbackRate.value = rate;
+        s.connect(param);
+        s.start(ctx.currentTime);
+        return s;
+      };
+
+      const modA = startLoop(makeModBuf(0.0), delayA.delayTime);
+      const modB = startLoop(makeModBuf(0.5), delayB.delayTime);
+      const fadeA = startLoop(makeFadeBuf(0.0), gainA.gain);
+      const fadeB = startLoop(makeFadeBuf(0.5), gainB.gain);
+
+      input.connect(delayA);
+      delayA.connect(gainA);
+      gainA.connect(output);
+
+      input.connect(delayB);
+      delayB.connect(gainB);
+      gainB.connect(output);
+
+      return {
+        input,
+        output,
+        nodes: [input, output, delayA, delayB, gainA, gainB, modA, modB, fadeA, fadeB]
+      };
+    }
+
+    /**
+     * Plays a user-uploaded real song AudioBuffer from offsetSec with:
+     *  - Real-time Karaoke mid-side vocal reduction (keeps bass punchy while ducking center vocal)
+     *  - Real-time independent pitch shift (-6..+6 semitones) AND pitch-preserving 0.75x slowdown!
+     */
+    startRealTrack(audioBuffer, offsetSec = 0, durationSec = null, playbackRate = 1.0, karaokeMode = false, transposeShift = 0) {
       this.stopRealTrack();
       const ctx = this.ensureContext();
       if (!ctx || !audioBuffer) return;
 
+      const speed = clamp(playbackRate, 0.5, 1.5);
       const src = ctx.createBufferSource();
       src.buffer = audioBuffer;
-      src.playbackRate.value = clamp(playbackRate, 0.5, 1.5);
-      const outGain = ctx.createGain();
-      outGain.gain.value = 0.92;
+      src.playbackRate.value = speed;
+
+      const stageOut = ctx.createGain();
+      stageOut.gain.value = 0.92;
 
       if (karaokeMode && audioBuffer.numberOfChannels >= 2) {
         // Real-time stereo mid-side vocal canceller: keep mono sub-bass (<210Hz) + stereo side (L-R)
@@ -166,35 +247,46 @@
         bassLP.frequency.value = 210;
 
         src.connect(splitter);
-        // Side (L - R)
         splitter.connect(sideSum, 0);
         splitter.connect(invR, 1);
         invR.connect(sideSum);
         sideSum.connect(sideHP);
-        sideHP.connect(outGain);
-        // Punchy low bass (L + R lowpass)
+        sideHP.connect(stageOut);
+
         splitter.connect(bassSum, 0);
         splitter.connect(bassSum, 1);
         bassSum.connect(bassLP);
-        bassLP.connect(outGain);
+        bassLP.connect(stageOut);
 
-        this.realTrackNodes.push(splitter, invR, sideSum, sideHP, bassSum, bassLP, outGain);
+        this.realTrackNodes.push(splitter, invR, sideSum, sideHP, bassSum, bassLP, stageOut);
       } else if (karaokeMode) {
-        // Mono track gentle vocal presence dip
         const dip = ctx.createBiquadFilter();
         dip.type = 'peaking';
         dip.frequency.value = 1850;
         dip.Q.value = 0.9;
         dip.gain.value = -11;
         src.connect(dip);
-        dip.connect(outGain);
-        this.realTrackNodes.push(dip, outGain);
+        dip.connect(stageOut);
+        this.realTrackNodes.push(dip, stageOut);
       } else {
-        src.connect(outGain);
-        this.realTrackNodes.push(outGain);
+        src.connect(stageOut);
+        this.realTrackNodes.push(stageOut);
       }
 
-      outGain.connect(this.master);
+      // Compute independent pitch shift compensation:
+      // playbackRate already shifts pitch by `speed`, so shifter applies targetPitch / speed!
+      const targetPitch = Math.pow(2, clamp(transposeShift, -6, 6) / 12);
+      const shifterRatio = targetPitch / speed;
+
+      if (Math.abs(shifterRatio - 1.0) >= 0.006) {
+        const shifter = this._createJunglePitchShifter(ctx, shifterRatio);
+        stageOut.connect(shifter.input);
+        shifter.output.connect(this.master);
+        this.realTrackNodes.push(...shifter.nodes);
+      } else {
+        stageOut.connect(this.master);
+      }
+
       const safeOff = clamp(offsetSec, 0, Math.max(0, audioBuffer.duration - 0.05));
       if (durationSec && durationSec > 0.05) {
         src.start(ctx.currentTime, safeOff, Math.min(durationSec, audioBuffer.duration - safeOff));
@@ -999,7 +1091,7 @@
 
     return {
       songId: `real_${Date.now()}`,
-      audioBuffer: audioBuf, // Keep real decoded audio right in browser for instant playback + Karaoke reduction!
+      audioBuffer: audioBuf, // Keep real decoded audio right in browser for instant playback + Karaoke + Pitch Shift!
       waveformBins,
       songMeta: {
         title,
@@ -1016,10 +1108,172 @@
     };
   }
 
+  /* ------------------------------------------------------------------------
+     5. Live Browser Tab Audio Capture Engine (QQ音乐 / 网易云 / B站 真人原唱直连!)
+        Captures desktop browser tab audio via getDisplayMedia -> vocal bandpass
+        filter -> YIN live F0/MIDI + spectral brightness -> drives 3D hologram!
+     ------------------------------------------------------------------------ */
+  class TabAudioCaptureEngine {
+    constructor() {
+      this.active = false;
+      this.stream = null;
+      this.ctx = null;
+      this.analyser = null;
+      this.timeBuf = new Float32Array(2048);
+      this.freqBuf = new Float32Array(1024);
+      this.sampleRate = 48000;
+      this.smoothMidi = 64;
+      this.smoothAmp = 0;
+      this.onEnded = null;
+      this.latest = {
+        active: false, voiced: false, f0: 0, midi: 64, rms: 0, amp: 0,
+        ribExpansion: 0.45, diaphragmHold: 0.48, lowerAbs: 0.35,
+        ct: 0.38, ta: 0.52, closure: 0.52, softPalate: 0.62,
+        jawDrop: 0.42, lipRound: 0.32, larynxHeight: 0.02, twang: 0.45
+      };
+    }
+
+    async start(onEndedCallback = null) {
+      if (this.active) return true;
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getDisplayMedia) {
+        throw new Error('当前手机或浏览器暂不支持「网页标签页音频直连」；请直接使用上方的「B站真人原唱嵌入」或「本地 MP3 导入」！');
+      }
+
+      const stream = await navigator.mediaDevices.getDisplayMedia({
+        video: true,
+        audio: {
+          echoCancellation: false,
+          noiseSuppression: false,
+          autoGainControl: false
+        },
+        preferCurrentTab: false
+      });
+
+      const audioTracks = stream.getAudioTracks();
+      if (!audioTracks || !audioTracks.length) {
+        stream.getTracks().forEach(t => t.stop());
+        throw new Error('未检测到标签页音频！请在弹窗中选中 QQ音乐 / 网易云 / B站 标签页，并务必勾选左下角「同时分享标签页音频」。');
+      }
+
+      this.stream = stream;
+      this.onEnded = onEndedCallback;
+      const AC = global.AudioContext || global.webkitAudioContext;
+      this.ctx = new AC();
+      this.sampleRate = this.ctx.sampleRate;
+
+      const src = this.ctx.createMediaStreamSource(stream);
+      // Vocal presence bandpass (130 Hz – 3200 Hz) so kick drums & sub-bass don't confuse YIN!
+      const vocalHP = this.ctx.createBiquadFilter();
+      vocalHP.type = 'highpass';
+      vocalHP.frequency.value = 135;
+      const vocalLP = this.ctx.createBiquadFilter();
+      vocalLP.type = 'lowpass';
+      vocalLP.frequency.value = 3200;
+
+      this.analyser = this.ctx.createAnalyser();
+      this.analyser.fftSize = 2048;
+      this.analyser.smoothingTimeConstant = 0.32;
+
+      src.connect(vocalHP);
+      vocalHP.connect(vocalLP);
+      vocalLP.connect(this.analyser);
+      // Intentionally NOT connected to ctx.destination so there is zero double-audio echo!
+
+      audioTracks[0].onended = () => {
+        this.stop();
+        if (typeof this.onEnded === 'function') this.onEnded();
+      };
+
+      this.active = true;
+      this.latest.active = true;
+      return true;
+    }
+
+    sample() {
+      if (!this.active || !this.analyser) return this.latest;
+      this.analyser.getFloatTimeDomainData(this.timeBuf);
+      this.analyser.getFloatFrequencyData(this.freqBuf);
+
+      let sq = 0;
+      for (let i = 0; i < this.timeBuf.length; i++) sq += this.timeBuf[i] * this.timeBuf[i];
+      const rms = Math.sqrt(sq / this.timeBuf.length);
+      const amp = clamp(rms * 5.2, 0, 1);
+      this.smoothAmp = this.smoothAmp * 0.65 + amp * 0.35;
+
+      let f0 = 0;
+      let voiced = false;
+      if (rms > 0.012) {
+        const res = detectPitchYIN(this.timeBuf, this.sampleRate);
+        if (res.hz >= 95 && res.hz <= 1050 && res.clarity >= 0.38) {
+          f0 = res.hz;
+          voiced = true;
+          const m = hzToMidi(f0);
+          this.smoothMidi = this.smoothMidi * 0.55 + m * 0.45;
+        }
+      }
+
+      // Spectral vocal presence brightness (2.2k - 3.6kHz) for twang & palate lift estimation
+      const binHz = this.sampleRate / this.analyser.fftSize;
+      const bLo = Math.max(1, Math.floor(2000 / binHz));
+      const bHi = Math.min(this.freqBuf.length - 1, Math.floor(3600 / binHz));
+      let hiSum = 0;
+      for (let i = bLo; i <= bHi; i++) hiSum += this.freqBuf[i];
+      const hiAvg = hiSum / Math.max(1, bHi - bLo + 1);
+      const twang = clamp((hiAvg + 82) / 42, 0.15, 0.92);
+
+      const midi = this.smoothMidi;
+      const highFrac = clamp((midi - 55) / 18, 0, 1);
+      const activeAmp = voiced ? Math.max(0.32, this.smoothAmp) : this.smoothAmp * 0.4;
+
+      this.latest = {
+        active: true,
+        voiced,
+        inhaling: !voiced && this.smoothAmp < 0.08,
+        f0,
+        midi,
+        rms,
+        amp: activeAmp,
+        ribExpansion: clamp(0.46 + activeAmp * 0.34 + highFrac * 0.14, 0.36, 0.96),
+        diaphragmHold: clamp(0.48 + activeAmp * 0.36 + highFrac * 0.12, 0.38, 0.96),
+        lowerAbs: clamp(0.36 + activeAmp * 0.40 + highFrac * 0.12, 0.28, 0.94),
+        ct: clamp(0.24 + highFrac * 0.68, 0.18, 0.95),
+        ta: clamp(0.74 - highFrac * 0.44, 0.24, 0.86),
+        closure: clamp(0.42 + activeAmp * 0.28, 0.32, 0.78),
+        softPalate: clamp(0.56 + highFrac * 0.34, 0.46, 0.95),
+        jawDrop: clamp(0.34 + activeAmp * 0.32 + highFrac * 0.24, 0.28, 0.90),
+        lipRound: clamp(0.28 + highFrac * 0.46, 0.22, 0.86),
+        lipSpread: 0.04,
+        tongueRetraction: 0.05,
+        larynxHeight: clamp(highFrac * 0.08, -0.04, 0.14),
+        neckTension: 0.03,
+        shoulderLift: 0.02,
+        chinLift: 0.02,
+        twang
+      };
+      return this.latest;
+    }
+
+    stop() {
+      this.active = false;
+      this.latest.active = false;
+      this.latest.voiced = false;
+      if (this.stream) {
+        try { this.stream.getTracks().forEach(t => t.stop()); } catch (_) {}
+        this.stream = null;
+      }
+      if (this.ctx) {
+        try { this.ctx.close(); } catch (_) {}
+        this.ctx = null;
+      }
+      this.analyser = null;
+    }
+  }
+
   global.VocalabDSP = {
     GuideAudioEngine,
     MicDspRecorder,
     LocalPostureTracker,
+    TabAudioCaptureEngine,
     parseAudioFileInBrowser
   };
 })(window);

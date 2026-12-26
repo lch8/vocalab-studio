@@ -2012,6 +2012,160 @@ body.mode-pro .pro-only-block {
 }
 .atlas-block.prop strong { color: var(--primary); }
 
+/* ==========================================================================
+   Vocalab 4.0 Real-Human Vocal Engine:
+   Docked Bilibili Real-Singer/Backing Player, Custom BV Switcher, Tab-Audio Live Sync
+   ========================================================================== */
+.teach-sidebar {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+
+.teach-sidebar .map-card {
+  max-height: 420px;
+}
+
+.teach-sidebar .map-list {
+  max-height: 320px;
+  gap: 4px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-strong) transparent;
+}
+
+.teach-sidebar .map-list::-webkit-scrollbar {
+  width: 5px;
+}
+
+.teach-sidebar .map-list::-webkit-scrollbar-thumb {
+  background: var(--border-strong);
+  border-radius: 999px;
+}
+
+.teach-sidebar .map-list::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.teach-sidebar .map-item {
+  padding: 6px 9px;
+}
+
+.real-vocal-card {
+  border-color: var(--border-strong);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--card) 92%, var(--green) 8%) 0%, var(--card) 100%);
+}
+
+.bili-player-wrap {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  max-height: 196px;
+  border-radius: 10px;
+  overflow: hidden;
+  background: #040811;
+  border: 1px solid var(--border);
+  margin: 6px 0;
+}
+
+.bili-player-wrap iframe {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+
+.bili-meta-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  flex-wrap: wrap;
+  font-size: 11.5px;
+  color: var(--muted);
+}
+
+.bili-meta-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 100%;
+  color: var(--fg);
+  font-weight: 600;
+}
+
+.bili-custom-row {
+  display: none;
+  gap: 6px;
+  margin-top: 7px;
+  padding-top: 7px;
+  border-top: 1px dashed var(--border);
+}
+
+.bili-custom-row.show {
+  display: flex;
+}
+
+.bili-input {
+  flex: 1;
+  min-width: 0;
+  background: var(--bg-elev);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 5px 9px;
+  font-size: 12px;
+  outline: none;
+}
+
+.bili-input:focus {
+  border-color: var(--primary);
+}
+
+.tab-audio-banner {
+  display: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 8px 12px;
+  margin-bottom: 10px;
+  border-radius: 11px;
+  background: color-mix(in srgb, var(--green-soft) 72%, var(--card) 28%);
+  border: 1px solid rgba(16, 185, 129, 0.5);
+  font-size: 12.5px;
+}
+
+.tab-audio-banner.show {
+  display: flex;
+}
+
+.live-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 999px;
+  background: var(--green);
+  display: inline-block;
+  box-shadow: 0 0 10px var(--green);
+  animation: pulseRec 1.4s infinite;
+}
+
+.local-track-box {
+  display: none;
+  flex-direction: column;
+  gap: 7px;
+  padding: 10px;
+  border-radius: 10px;
+  background: var(--bg-elev);
+  border: 1px solid rgba(16, 185, 129, 0.36);
+  margin: 6px 0;
+  font-size: 12px;
+}
+
+.local-track-box.show {
+  display: flex;
+}
+
 /* Mobile Sticky Transport */
 .mobile-transport {
   display: none;
@@ -2038,7 +2192,10 @@ body.mode-pro .pro-only-block {
     max-height: none;
   }
   .map-list {
-    max-height: 300px;
+    max-height: 260px;
+  }
+  .bili-player-wrap {
+    max-height: 240px;
   }
 }
 

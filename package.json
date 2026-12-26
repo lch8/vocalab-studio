@@ -1,7 +1,7 @@
 {
   "name": "vocalab-studio",
-  "version": "3.5.0",
-  "description": "声境 · Vocalab Studio 3.5 — Medical-Grade Holographic 3D Vocal Anatomy (CC BY 4.0) + Kinesthetic Awakening Engine (3-Step Bridge, 6s Contrast Lab, 8-Problem Atlas) + Real-Song Karaoke Studio",
+  "version": "4.0.0",
+  "description": "声境 · Vocalab Studio 4.0 — Real-Human Mandarin Hit-Song Engine (10 Bilibili Vocal+KTV Hits, Live Tab-Audio -> 3D Sync, Local MP3 Real-Time Pitch Shift ±6st & Karaoke) + Medical-Grade Holographic 3D Vocal Anatomy (CC BY 4.0)",
   "main": "index.js",
   "scripts": {
     "start": "/usr/bin/python3 server/app.py",

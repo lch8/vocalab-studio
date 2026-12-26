@@ -3,9 +3,9 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>声境 · Vocalab Studio 3.5 — 医学级 3D 发声指导与体感顿悟练唱室</title>
+  <title>声境 · Vocalab Studio 4.0 — 真人热门歌曲 + 医学级 3D 发声指导</title>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%2322d3ee'/%3E%3Cstop offset='1' stop-color='%2310b981'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='url(%23g)'/%3E%3Ctext x='32' y='44' font-size='34' font-weight='800' text-anchor='middle' fill='%2304131c' font-family='sans-serif'%3E%E5%A3%B0%3C/text%3E%3C/svg%3E" />
-  <meta name="description" content="医学级全息 3D 发声解剖 + 三步偷渡过关 + 6 秒错对反差实验室 + 8 大常见误区自检图谱 + 真歌伴奏拆解，让普通人真正摸到正确发力并轻松学会热门歌曲。" />
+  <meta name="description" content="内置 10 首热门华语金曲（B站真人原唱/KTV纯伴奏双源直连）+ 网页音乐直连实时驱动 3D 全息解剖 + 本地 MP3 真升降调与伴奏消音 + 体感顿悟训练，让普通人轻松学会唱喜欢的热门歌曲。" />
   <link rel="stylesheet" href="./styles.css" />
 </head>
 <body>
@@ -18,7 +18,7 @@
         <div class="brand-mark" aria-hidden="true">声</div>
         <div class="brand-text">
           <span class="brand-title">声境 · Vocalab</span>
-          <span class="brand-sub">医学级 3D + 体感顿悟 · 3.5</span>
+          <span class="brand-sub">医学级 3D + 真人热门曲库 · 4.0</span>
         </div>
       </div>
 
@@ -26,7 +26,7 @@
         <button class="nav-tab active" data-tab="teach" role="tab" aria-selected="true">歌曲教学</button>
         <button class="nav-tab" data-tab="studio" role="tab" aria-selected="false">3D 自由精修</button>
         <button class="nav-tab" data-tab="drills" role="tab" aria-selected="false">专项训练</button>
-        <button class="nav-tab" data-tab="library" role="tab" aria-selected="false">热门歌曲 &amp; 真歌导入</button>
+        <button class="nav-tab" data-tab="library" role="tab" aria-selected="false">真人热门曲库</button>
         <button class="nav-tab" data-tab="history" role="tab" aria-selected="false">练习记录</button>
       </nav>
 
@@ -45,27 +45,37 @@
 
   <main class="app-shell">
     <!-- ==================================================================
-         TAB 1: 歌曲教学 (Zero-Scroll Desktop Hero + Live Pitch Ribbon + 3-Beat Start)
+         TAB 1: 歌曲教学 (Zero-Scroll Desktop Hero + Docked Real-Human B站 Player)
          ================================================================== -->
     <section id="tab-teach" class="tab-panel active" aria-label="歌曲教学">
-      <!-- Slim Song, Guide Voice & Key Strip -->
+      <!-- Live Tab-Audio Sync Banner (shown when capturing QQ音乐/网易云/B站 tab audio) -->
+      <div id="tabAudioBanner" class="tab-audio-banner" role="status" aria-live="polite">
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+          <span class="live-dot"></span>
+          <strong id="tabAudioReadout">正在直连采集网页真人原唱…</strong>
+          <span style="font-size:12px;color:var(--muted);">已开启人声带通提取，实时同步 3D 解剖发力</span>
+        </div>
+        <div style="display:flex;align-items:center;gap:6px;">
+          <button id="btnTabBannerTo3D" class="btn-xs btn-green">切到 3D 看实时同步 →</button>
+          <button id="btnStopTabAudioBanner" class="btn-xs btn-ghost">⏹ 停止采集</button>
+        </div>
+      </div>
+
+      <!-- Slim Real-Song Strip -->
       <div class="song-strip">
         <div class="song-strip-left">
           <select id="songSelect" class="song-select" aria-label="选择当前练唱歌曲"></select>
-          <span id="songMetaBadge" class="badge badge-cyan">C 大调 · G3–G4</span>
-          <span id="songTemplateBadge" class="badge badge-amber" style="display:none;">教学导音版（不含原唱）</span>
-          <button id="btnKaraokeMode" class="btn-xs btn-active" style="display:none;" title="对上传的原曲音频启用实时人声减弱伴奏模式">🎵 伴奏模式：关（原音）</button>
+          <span id="songMetaBadge" class="badge badge-cyan">G 大调 · D3–G4</span>
+          <span id="songSourceBadge" class="badge badge-green">🎬 B站真人原唱</span>
+          <button id="btnKaraokeMode" class="btn-xs btn-active" style="display:none;" title="对上传的本地真歌启用实时中置人声消音">🎵 伴奏模式：关（原音）</button>
         </div>
         <div class="song-strip-controls">
-          <div class="mode-switch" id="guideTrackSwitch" role="group" aria-label="导唱声音模式">
-            <button class="active" data-guide="vocal" title="温暖共振峰合成人声哼唱，最容易模仿咬字与共鸣">人声哼唱</button>
-            <button data-guide="piano" title="清晰钢琴旋律导音">钢琴</button>
-            <button data-guide="backing" title="只放和弦伴奏，自己独立清唱">纯伴奏</button>
-          </div>
-          <span class="badge" id="keyShiftReadout">降 2 半音</span>
-          <button id="btnKeyDown" class="btn-xs" title="降 1 个半音，唱起来更轻松">-</button>
-          <button id="btnKeyUp" class="btn-xs" title="升 1 个半音">+</button>
-          <button id="btnSpeedToggle" class="btn-xs" title="切换慢速 0.75x 或原速 1.0x">1.0×</button>
+          <button id="btnTabAudioCapture" class="btn-xs btn-green" title="一键采集 QQ音乐 / 网易云 / B站 网页标签页里的真人歌声，实时驱动 3D 发声动画">🎧 网页直连原唱</button>
+          <button id="btnQuickImportMp3" class="btn-xs" title="导入本地 MP3/M4A/WAV 真歌，支持实时独立升降调 ±6 半音与人声消音">📂 本地真歌</button>
+          <span class="badge" id="keyShiftReadout" title="本地 MP3 实时独立升降调不改速度；同时同步参考音高">降 2 半音</span>
+          <button id="btnKeyDown" class="btn-xs" title="降 1 个半音（本地真歌实时独立降调不变慢）">-</button>
+          <button id="btnKeyUp" class="btn-xs" title="升 1 个半音（本地真歌实时独立升调不变快）">+</button>
+          <button id="btnSpeedToggle" class="btn-xs" title="切换 0.75× 不变调慢速精练或 1.0× 原速">1.0×</button>
           <button id="btnJumpStudio" class="btn-xs btn-active">3D 透视精修 →</button>
         </div>
       </div>
@@ -77,9 +87,9 @@
           <div class="card card-compact phrase-hero">
             <div class="phrase-meta-row">
               <div style="display:flex;align-items:center;gap:7px;flex-wrap:wrap;">
-                <span id="teachPhraseBadge" class="badge badge-cyan">第 05 句 · 副歌 · 建议先唱</span>
+                <span id="teachPhraseBadge" class="badge badge-cyan">第 03 句 · 副歌 · 建议先唱</span>
                 <span id="teachDiffBadge" class="badge badge-amber">高音重点</span>
-                <span class="badge" id="teachWordTip">点任意一个字可试听单音与发力要点</span>
+                <span class="badge" id="teachWordTip">点任意一个字可试听单音参考音高与发力要点</span>
               </div>
               <button id="btnToggleMastered" class="btn-xs btn-ghost">○ 标记这句已学会</button>
             </div>
@@ -114,7 +124,8 @@
 
             <div class="phrase-actions">
               <div class="phrase-actions-left">
-                <button id="btnTeachPlay" class="btn-primary">▶ 先听这一句</button>
+                <button id="btnPlayRealSinger" class="btn-primary">▶ 播放真人原唱</button>
+                <button id="btnTeachPlay" class="btn-sm" title="用参考音高慢速听旋律起伏，或配合 3 步偷渡法练习">🎹 听参考音高</button>
                 <button id="btnTeachMic" class="btn-danger">🎙 3拍倒计时跟唱</button>
                 <button id="btnTeachLoop" class="btn-sm btn-active">↻ 循环</button>
               </div>
@@ -140,10 +151,10 @@
             <div class="one-thing-head">
               <div style="display:flex;align-items:center;gap:7px;flex-wrap:wrap;">
                 <span class="badge badge-green">这一句只练一件事</span>
-                <span id="oneThingTag" class="badge">副歌核心 · 松喉挂高音</span>
+                <span id="oneThingTag" class="badge">副歌高音不挤喉</span>
               </div>
               <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
-                <button id="btnHearTwoWords" class="btn-xs btn-active" title="只慢速精听这句最关键的高音两字">🔊 听两字「那束」</button>
+                <button id="btnHearTwoWords" class="btn-xs btn-active" title="只慢速精听这句最关键的高音两字参考音高">🔊 听两字「过握」</button>
                 <button id="btnStartBridge" class="btn-xs btn-primary" title="屏蔽朗读反射：去字轻哼→纯母音→羽毛贴词三步无痛唱上高音">🪄 3步偷渡</button>
                 <button id="btnSwapMetaphor" class="btn-xs">换个说法 (1/3)</button>
                 <button id="btnOpenFocusedDrill" class="btn-xs btn-green">练这一项 · 15秒 →</button>
@@ -180,16 +191,60 @@
           </div>
         </div>
 
-        <!-- Right Sidebar: 16-Phrase Guided Song Map -->
-        <aside class="card card-compact map-card" aria-label="歌曲地图">
-          <div class="card-title-row">
-            <div class="card-title">🗺️ 歌曲地图</div>
-            <span id="mapProgressBadge" class="badge badge-green">已掌握 0 / 16 句</span>
+        <!-- Right Sidebar: Docked Bilibili Real-Human Singer Player + Song Map -->
+        <aside class="teach-sidebar" aria-label="真人原唱播放器与歌曲分段地图">
+          <div id="realVocalCard" class="card card-compact real-vocal-card">
+            <div class="card-title-row" style="margin-bottom:4px;">
+              <div class="card-title">🎬 真人原唱 &amp; 纯伴奏</div>
+              <div class="mode-switch" id="biliTrackSwitch" role="group" aria-label="切换真人原唱或纯伴奏">
+                <button class="active" data-bili-mode="vocal">🎤 原唱</button>
+                <button data-bili-mode="backing">🎹 伴奏</button>
+              </div>
+            </div>
+
+            <div id="biliPlayerWrap" class="bili-player-wrap">
+              <iframe id="biliPlayerIframe" allowfullscreen="true" allow="autoplay; fullscreen" scrolling="no" frameborder="0" referrerpolicy="no-referrer" title="B站真人原唱与纯伴奏播放器"></iframe>
+            </div>
+
+            <div id="localTrackBox" class="local-track-box">
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;">
+                <strong id="localTrackTitle">🎵 本地真歌已载入</strong>
+                <span class="badge badge-green">真升降调 ±6</span>
+              </div>
+              <div id="localTrackMeta" style="color:var(--muted);">支持实时独立升降调不改速度 + 0.75× 不变调慢放 + 一键人声消音</div>
+              <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                <button id="btnLocalPlayQuick" class="btn-xs btn-primary">▶ 播放本句真歌</button>
+                <button id="btnLocalKaraokeQuick" class="btn-xs">🎵 切换伴奏消人声</button>
+              </div>
+            </div>
+
+            <div class="bili-meta-row">
+              <span id="biliTrackLabel" class="bili-meta-title">周杰伦《晴天》4K无损原唱 MV</span>
+              <div style="display:flex;align-items:center;gap:4px;flex-shrink:0;">
+                <button id="btnBiliJumpPhrase" class="btn-xs btn-active" title="跳转到当前教学乐句在原唱视频里的时间点">⏩ 跳本句 01:18</button>
+                <button id="btnToggleBiliCustom" class="btn-xs btn-ghost" title="更换当前歌曲的 B站原唱或伴奏链接">🔗 换BV</button>
+                <a id="linkBiliOpen" href="https://www.bilibili.com/video/BV1w3411H7Fr" target="_blank" rel="noopener" style="text-decoration:none;">
+                  <button type="button" class="btn-xs btn-ghost" title="在 B站新页面打开高清原视频">↗ B站</button>
+                </a>
+              </div>
+            </div>
+
+            <div id="biliCustomRow" class="bili-custom-row">
+              <input id="biliQuickInput" class="bili-input" type="text" placeholder="粘贴任意 B站视频链接或 BV号…" aria-label="更换 B站链接或 BV号" />
+              <button id="btnBiliQuickApply" class="btn-xs btn-primary">载入</button>
+            </div>
           </div>
-          <div id="songMapList" class="map-list"></div>
-          <div style="margin-top:9px;padding-top:8px;border-top:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;gap:6px;">
-            <span style="font-size:12px;color:var(--muted);">建议先拿下副歌 05–08 句</span>
-            <button id="btnGotoLibrary" class="btn-xs btn-ghost">导入真歌 / 换歌</button>
+
+          <div class="card card-compact map-card" aria-label="歌曲分段地图">
+            <div class="card-title-row">
+              <div class="card-title">🗺️ 歌曲分段地图</div>
+              <span id="mapProgressBadge" class="badge badge-green">已掌握 0 / 4 句</span>
+            </div>
+            <div id="songMapList" class="map-list"></div>
+            <div style="margin-top:8px;padding-top:7px;border-top:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;gap:6px;">
+              <span id="mapHintText" style="font-size:11.5px;color:var(--muted);">建议先拿下副歌核心句</span>
+              <button id="btnGotoLibrary" class="btn-xs btn-ghost">更多热歌 / 真歌导入</button>
+            </div>
           </div>
         </aside>
       </div>
@@ -210,6 +265,7 @@
               <button class="btn-xs view-btn" data-view="tract">声道</button>
             </div>
             <div class="stage-toolbar-group">
+              <span id="studioTabAudioBadge" class="badge badge-green" style="display:none;">🎧 原唱直连中</span>
               <button id="btnAutoCam" class="btn-xs btn-active" title="播放乐句时自动平滑切换重点部位视角">自动跟拍：开</button>
               <button id="btnToggleLabels" class="btn-xs btn-active">标注</button>
               <button id="btnToggleShell" class="btn-xs btn-active">全息壳</button>
@@ -367,6 +423,7 @@
           <div class="ut-group">
             <span style="font-size:12px;color:var(--muted);">🔊</span>
             <input id="volSlider" class="vol-slider" type="range" min="0" max="100" value="76" aria-label="音量调节" />
+            <button id="btnStudioTabAudio" class="btn-xs btn-green" title="采集 QQ音乐 / 网易云 / B站 网页标签页真人歌声，实时驱动 3D 模型发力动画">🎧 网页原唱驱动3D</button>
             <button id="btnPostureCam" class="btn-xs btn-ghost" title="可选：仅在本地浏览器检测耸肩与仰头">📷 姿态</button>
             <button id="btnStudioMic" class="btn-danger btn-sm">🎙 开始跟唱体检</button>
           </div>
@@ -538,23 +595,23 @@
     </section>
 
     <!-- ==================================================================
-         TAB 4: 热门歌曲 & 真歌导入 (Real Audio + Karaoke + LRC Sync + 8 Templates)
+         TAB 4: 真人热门曲库 (10 Real Mandarin Hits + B站 Custom BV + Tab Audio + Local MP3 Pitch-Shift)
          ================================================================== -->
-    <section id="tab-library" class="tab-panel" aria-label="热门歌曲与真歌导入">
-      <!-- Real-Song Upload + Accompaniment Teleprompter FIRST for maximum efficiency! -->
+    <section id="tab-library" class="tab-panel" aria-label="真人热门曲库与真歌导入">
+      <!-- Real-Song Upload + Bilibili Custom BV / Tab-Audio Live Capture FIRST! -->
       <div class="import-split" style="margin-bottom:14px;">
-        <!-- Real Song Upload -> Playable Original Audio + Karaoke Vocal Reduction + LRC Sync -->
+        <!-- Local MP3/M4A True Pitch-Shift + Karaoke + LRC Sync -->
         <div class="card" style="border-color:var(--border-strong);">
           <div class="card-title-row">
-            <div class="card-title">🔥 真歌学习引擎：导入你喜欢的原曲音频</div>
-            <span id="parserEngineBadge" class="badge badge-green">原音 + 伴奏模式 + LRC</span>
+            <div class="card-title">🔥 本地真歌引擎（MP3/M4A/WAV）</div>
+            <span id="parserEngineBadge" class="badge badge-green">真升降调 ±6 + 消人声 + LRC</span>
           </div>
           <label class="dropzone" for="audioFileInput" style="display:block;">
-            <div style="font-weight:700;margin-bottom:3px;">拖入或选择手机/电脑里的 .mp3 / .m4a / .wav 歌曲</div>
-            <div style="font-size:12px;color:var(--muted);">保留原曲直接播（支持一键「伴奏模式/人声减弱」+ 0.75× 变速 + 实时画你的音准轨迹），全程纯本地隐私计算</div>
+            <div style="font-weight:700;margin-bottom:3px;">拖入或选择你喜欢的 .mp3 / .m4a / .wav 真人原曲</div>
+            <div style="font-size:12px;color:var(--muted);">支持独立升降调（±6 半音不变速）+ 0.75× 不变调慢放 + 一键伴奏消人声 + 实时音准轨迹，纯本地隐私运算</div>
             <input id="audioFileInput" type="file" accept="audio/*" style="display:none;" />
           </label>
-          <textarea id="importLyricsInput" class="textarea-box" placeholder="强烈推荐：粘贴带时间轴的 LRC 歌词（例如 [00:15.20]故事的小黄花），或直接粘贴纯文本歌词，系统会自动按时间精确切句并标出高音难字！"></textarea>
+          <textarea id="importLyricsInput" class="textarea-box" placeholder="强烈推荐：粘贴带时间轴的 LRC 歌词（例如 [00:15.20]故事的小黄花），或直接粘贴纯文本歌词，系统会自动按时间切句并标出高音难字！"></textarea>
           <div style="margin-top:8px;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
             <span id="importStatusText" style="font-size:12px;color:var(--muted);">支持任何你喜欢的流行歌音频文件</span>
             <div style="display:flex;gap:6px;flex-wrap:wrap;">
@@ -567,46 +624,72 @@
           </div>
         </div>
 
-        <!-- Accompaniment External Speaker Synced Teleprompter -->
-        <div class="card">
-          <div class="card-title-row">
-            <div class="card-title">🎤 伴奏外放 · 同步发力提词器</div>
-            <span class="badge badge-cyan">配 QQ音乐/网易云/Apple Music 外放</span>
-          </div>
-          <div style="font-size:12.5px;color:var(--muted);margin-bottom:8px;">
-            手头没有 MP3 文件时，直接用音乐 App 外放原版伴奏，开启下方节拍提词器同步提醒换气、腰侧支撑与高音圆口型！
-          </div>
-          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-            <label style="font-size:12.5px;">速度 BPM：
-              <input id="prompterBpm" type="number" min="50" max="150" value="76" style="width:62px;background:var(--bg-elev);border:1px solid var(--border);border-radius:7px;padding:4px 6px;" />
-            </label>
-            <button id="btnPrompterToggle" class="btn-primary btn-sm">▶ 启动提词器</button>
-            <button id="btnPrompterClick" class="btn-xs btn-active">节拍音：开</button>
-          </div>
-          <div class="prompter-stage">
-            <div class="beat-dots" id="beatDots">
-              <span class="beat-dot"></span>
-              <span class="beat-dot"></span>
-              <span class="beat-dot"></span>
-              <span class="beat-dot"></span>
+        <!-- Custom Bilibili Real-Song Loader + Live Tab-Audio Sync + Collapsible Teleprompter -->
+        <div class="card" style="display:flex;flex-direction:column;justify-content:space-between;gap:10px;">
+          <div>
+            <div class="card-title-row">
+              <div class="card-title">📺 任意 B站真人热歌 · 粘贴即练</div>
+              <span class="badge badge-green">国内直连免梯子</span>
             </div>
-            <div id="prompterCueText" class="prompter-cue">准备就绪 · 点击启动跟着呼吸</div>
-            <div id="prompterSubText" style="font-size:12.5px;color:var(--muted);">每 4 拍自动提示「吸气→稳气→松喉→尾音收腹」</div>
+            <div style="font-size:12px;color:var(--muted);margin-bottom:8px;">
+              想练下面 10 首以外的任何热门歌曲？去 B站搜「歌名 原唱/纯伴奏」，把视频链接或 BV号 贴到这里立刻生成练唱页：
+            </div>
+            <div style="display:flex;flex-direction:column;gap:7px;">
+              <input id="libBiliUrlInput" class="bili-input" type="text" placeholder="粘贴 B站链接或 BV号（例如 https://www.bilibili.com/video/BV1...）" aria-label="粘贴B站视频链接或BV号" />
+              <div style="display:flex;gap:7px;flex-wrap:wrap;">
+                <input id="libBiliTitleInput" class="bili-input" type="text" placeholder="可选：输入歌名（如：七里香 · 周杰伦）" aria-label="自定义歌名" />
+                <button id="btnLibLoadBili" class="btn-primary btn-sm">▶ 载入这首 B站真人歌</button>
+              </div>
+            </div>
           </div>
+
+          <div style="padding-top:9px;border-top:1px dashed var(--border);">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:5px;">
+              <strong style="font-size:13px;">🎧 网页音乐直连（QQ音乐 / 网易云 / B站实时驱动 3D）</strong>
+              <button id="btnLibTabAudio" class="btn-xs btn-green">🎧 一键直连网页原唱</button>
+            </div>
+            <div style="font-size:12px;color:var(--muted);">
+              在电脑浏览器另一个标签页播放 QQ音乐 / 网易云网页版原唱，点击直连并勾选「同时分享标签页音频」，真人歌声将实时驱动 3D 呼吸与声带解剖！
+            </div>
+          </div>
+
+          <details style="padding-top:7px;border-top:1px solid var(--border);">
+            <summary style="cursor:pointer;font-size:12.5px;font-weight:700;color:var(--primary);">🎤 伴奏外放 · 同步发力节拍提词器（手机/音箱外放适用）</summary>
+            <div style="margin-top:8px;">
+              <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                <label style="font-size:12.5px;">速度 BPM：
+                  <input id="prompterBpm" type="number" min="50" max="150" value="76" style="width:62px;background:var(--bg-elev);border:1px solid var(--border);border-radius:7px;padding:4px 6px;" />
+                </label>
+                <button id="btnPrompterToggle" class="btn-primary btn-xs">▶ 启动提词器</button>
+                <button id="btnPrompterClick" class="btn-xs btn-active">节拍音：开</button>
+              </div>
+              <div class="prompter-stage" style="padding:10px;margin-top:7px;">
+                <div class="beat-dots" id="beatDots">
+                  <span class="beat-dot"></span>
+                  <span class="beat-dot"></span>
+                  <span class="beat-dot"></span>
+                  <span class="beat-dot"></span>
+                </div>
+                <div id="prompterCueText" class="prompter-cue" style="font-size:16px;">准备就绪 · 点击启动跟着呼吸</div>
+                <div id="prompterSubText" style="font-size:12px;color:var(--muted);">每 4 拍自动提示「吸气→稳气→松喉→尾音收腹」</div>
+              </div>
+            </div>
+          </details>
         </div>
       </div>
 
       <div class="library-top">
         <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-          <input id="libSearch" class="search-input" type="search" placeholder="搜索曲风、歌名、高音或调性…" aria-label="搜索歌曲模板" />
+          <input id="libSearch" class="search-input" type="search" placeholder="搜索歌名、歌手、风格或调性（如 晴天 / 周杰伦 / 大鱼）…" aria-label="搜索真人热门歌曲" />
           <div id="libCategoryPills" style="display:flex;gap:5px;flex-wrap:wrap;">
             <button class="btn-xs btn-active lib-cat" data-cat="全部">全部</button>
             <button class="btn-xs lib-cat" data-cat="入门必唱">入门必唱</button>
+            <button class="btn-xs lib-cat" data-cat="经典情歌">经典情歌</button>
             <button class="btn-xs lib-cat" data-cat="高音混声">高音混声</button>
             <button class="btn-xs lib-cat" data-cat="气声叙事">气声叙事</button>
           </div>
         </div>
-        <span class="badge badge-amber">内置 8 首热门曲风「人声哼唱 + 钢琴和弦」教学模板（不含原唱）</span>
+        <span class="badge badge-green">内置 10 首热门华语金曲（B站真人原唱 + KTV纯伴奏双源直连）</span>
       </div>
 
       <div id="hotSongsGrid" class="hot-grid"></div>
@@ -619,7 +702,7 @@
       <div class="stats-grid">
         <div class="stat-card">
           <div class="stat-k">当前歌曲掌握度</div>
-          <div id="statMastered" class="stat-v">0 / 16 句</div>
+          <div id="statMastered" class="stat-v">0 / 4 句</div>
         </div>
         <div class="stat-card">
           <div class="stat-k">累计练习与体检</div>
@@ -651,7 +734,7 @@
 
   <!-- Mobile Sticky Transport -->
   <div class="mobile-transport" aria-label="移动端快捷控制栏">
-    <button id="btnMobPlay" class="btn-primary btn-sm" style="flex:1;">▶ 听示范</button>
+    <button id="btnMobPlay" class="btn-primary btn-sm" style="flex:1;">▶ 真人原唱</button>
     <button id="btnMobMic" class="btn-danger btn-sm" style="flex:1;">🎙 跟唱体检</button>
     <button id="btnMob3D" class="btn-sm">3D 视图</button>
   </div>
