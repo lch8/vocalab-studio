@@ -56,11 +56,14 @@
     countdownActive: false,
     countdownTimer: null,
 
+    // 3-Step Lyric Transfer Bridge (0=off, 1=呜 hum, 2=pure vowel, 3=feather lyrics)
+    bridgeStep: 0,
+
     // Live Pitch Ribbon trail for current singing take
     pitchTrail: [],             // [{ xFrac, midi, status: 'good'|'warn'|'strain' }]
 
     // Mic & Before/After WAV blobs
-    micMode: null,              // null | 'check' | 'before' | 'after' | 'calib' | 'drill'
+    micMode: null,              // null | 'check' | 'before' | 'after' | 'calib' | 'drill' | 'contrast'
     beforeBlob: null,
     afterBlob: null,
     lastDiagnosis: null,
@@ -68,7 +71,9 @@
     // In-place 3D organ quick card
     activeOrganId: null,
 
-    // Drill state
+    // Drill & 8-Problem Atlas state
+    drillSubView: 'drills',     // 'drills' | 'atlas'
+    atlasSelectedId: (Data.MISCONCEPTIONS_8 && Data.MISCONCEPTIONS_8[0]) ? Data.MISCONCEPTIONS_8[0].id : 'm1_throat',
     drillId: Data.DRILLS[0].id,
     drillReturnContext: null,
     drillSlow: false,
@@ -78,6 +83,20 @@
     drillRemaining: Data.DRILLS[0].durationSec,
     drillStepIdx: 0,
     drillInterval: null,
+    drillChecks: {},            // { [drillId]: [bool, bool, bool] }
+
+    // 6s Wrong-vs-Right Contrast Lab state
+    contrast: {
+      running: false,
+      mode: 'demo',             // 'demo' | 'mic'
+      phase: 'idle',            // 'idle' | 'wrong' | 'rest' | 'right' | 'done'
+      elapsed: 0,
+      wrongFrames: [],
+      rightFrames: [],
+      result: null,
+      startedAudioWrong: false,
+      startedAudioRight: false
+    },
 
     // Teleprompter state
     prompterRunning: false,
@@ -134,6 +153,7 @@
       if (saved.experienceMode === 'pro' || saved.experienceMode === 'beginner') state.experienceMode = saved.experienceMode;
       if (saved.guideTrack) state.guideTrack = saved.guideTrack;
       if (saved.mastered && typeof saved.mastered === 'object') state.mastered = saved.mastered;
+      if (saved.drillChecks && typeof saved.drillChecks === 'object') state.drillChecks = saved.drillChecks;
       if (Array.isArray(saved.history)) state.history = saved.history.slice(0, 60);
       if (typeof saved.drillsDone === 'number') state.drillsDone = saved.drillsDone;
     } catch (_) {}
@@ -148,6 +168,7 @@
         experienceMode: state.experienceMode,
         guideTrack: state.guideTrack,
         mastered: state.mastered,
+        drillChecks: state.drillChecks,
         history: state.history.slice(0, 60),
         drillsDone: state.drillsDone
       }));
@@ -263,7 +284,7 @@
     if (!studio3D) return;
     if (state.lightboxOpen) {
       studio3D.attachTo($('lightbox3DHost'));
-    } else if (state.activeTab === 'drills') {
+    } else if (state.activeTab === 'drills' && state.drillSubView === 'drills') {
       studio3D.attachTo($('drill3DHost'));
       studio3D.setView(getDrill().cameraView, true);
     } else if (state.activeTab === 'studio') {
@@ -322,9 +343,12 @@
   }
 
   /* ------------------------------------------------------------------------
-     Tab Switching
+     Tab Switching & Drill/Atlas Subview Switching
      ------------------------------------------------------------------------ */
   function switchTab(tabId) {
+    if (state.activeTab === 'drills' && tabId !== 'drills') {
+      stopContrastLab(false);
+    }
     state.activeTab = tabId;
     hideOrganPopover();
     document.querySelectorAll('.nav-tab').forEach(btn => {
@@ -344,7 +368,47 @@
     }
     if (tabId === 'history') renderHistoryTab();
     if (tabId === 'library') renderLibraryGrid();
-    if (tabId === 'drills') renderDrillView();
+    if (tabId === 'drills') {
+      syncDrillSubViewUI();
+      if (state.drillSubView === 'atlas') renderAtlasView();
+      else renderDrillView();
+    }
+  }
+
+  function syncDrillSubViewUI() {
+    const isAtlas = state.drillSubView === 'atlas';
+    $('btnSubDrills').classList.toggle('active', !isAtlas);
+    $('btnSubAtlas').classList.toggle('active', isAtlas);
+    $('drillsSubView').style.display = isAtlas ? 'none' : 'block';
+    $('atlasSubView').style.display = isAtlas ? 'block' : 'none';
+  }
+
+  function setDrillSubView(subView) {
+    if (subView !== 'drills') {
+      stopDrillTimer();
+      stopContrastLab(false);
+    }
+    state.drillSubView = subView === 'atlas' ? 'atlas' : 'drills';
+    syncDrillSubViewUI();
+    if (state.drillSubView === 'atlas') {
+      renderAtlasView();
+    } else {
+      renderDrillView();
+      requestAnimationFrame(() => attach3DToActiveHost());
+    }
+  }
+
+  function openAtlasView(misconceptionId = null, recordReturn = true) {
+    if (recordReturn && state.activeTab !== 'drills') {
+      state.drillReturnContext = { tab: state.activeTab, songId: state.songId, phraseIdx: state.phraseIdx };
+    }
+    stopPlayback();
+    if (misconceptionId && Data.MISCONCEPTIONS_8.some(m => m.id === misconceptionId)) {
+      state.atlasSelectedId = misconceptionId;
+    }
+    state.drillSubView = 'atlas';
+    switchTab('drills');
+    showToast('已打开 8 大常见发声误区自检图谱 — 点选你的卡点看日常反射破解法');
   }
 
   function jumpToDrill(drillId, recordReturn = true) {
@@ -353,12 +417,93 @@
     }
     stopPlayback();
     stopDrillTimer();
+    stopContrastLab(true);
     const exists = Data.DRILLS.some(d => d.id === drillId);
     state.drillId = exists ? drillId : Data.DRILLS[0].id;
     state.drillRemaining = getDrill().durationSec * state.drillRounds;
     state.drillStepIdx = 0;
+    state.drillSubView = 'drills';
     switchTab('drills');
     showToast(`已打开专项训练：${getDrill().pill}`);
+  }
+
+  /* ------------------------------------------------------------------------
+     3-Step Lyric Transfer Bridge (去字轻哼「呜」→ 纯母音 → 羽毛贴原词)
+     ------------------------------------------------------------------------ */
+  const BRIDGE_TIPS = {
+    1: '第 1 步（屏蔽朗读反射）：把汉字先藏起来！全程只用委屈轻哼「呜」（或吹唇颤音）跟着高低音滑唱一遍，先锁住零紧绷喉咙通道。',
+    2: '第 2 步（保通道换母音）：保持喉咙通道一毫米不变，把每个字换成圆润纯母音（呜 / 哦 / 啊 / 衣），立刻听出立体共鸣！',
+    3: '第 3 步（羽毛贴词实战）：恢复汉字原词！舌尖与嘴唇像羽毛一样轻碰字头（占 10%），把 90% 留给下方标出的顺滑母音，立刻录对比！'
+  };
+
+  function syncBridgeUI() {
+    const step = state.bridgeStep;
+    const bar = $('bridgeBar');
+    if (!bar) return;
+    bar.classList.toggle('show', step > 0);
+
+    const startBtn = $('btnStartBridge');
+    if (startBtn) {
+      startBtn.textContent = step > 0 ? `🪄 偷渡中 (${step}/3)` : '🪄 3步偷渡';
+      startBtn.classList.toggle('btn-green', step > 0);
+      startBtn.classList.toggle('btn-primary', step === 0);
+    }
+
+    document.querySelectorAll('.bridge-step-pill').forEach(btn => {
+      const s = Number(btn.dataset.bridgeStep);
+      btn.classList.toggle('active', s === step);
+      btn.classList.toggle('passed', step > 0 && s < step);
+    });
+
+    if (step > 0) {
+      $('bridgeTip').textContent = BRIDGE_TIPS[step] || '';
+      const nextBtn = $('btnBridgeNext');
+      const recBtn = $('btnBridgeRecAfter');
+      if (step === 1) {
+        nextBtn.textContent = '下一步：换纯母音 →';
+        recBtn.style.display = 'none';
+      } else if (step === 2) {
+        nextBtn.textContent = '下一步：羽毛贴原词 →';
+        recBtn.style.display = 'none';
+      } else {
+        nextBtn.textContent = '🎉 过关！标为已掌握';
+        recBtn.style.display = 'inline-flex';
+      }
+    }
+  }
+
+  function setBridgeStep(step) {
+    const clamped = Math.max(0, Math.min(3, Number(step) || 0));
+    state.bridgeStep = clamped;
+    syncBridgeUI();
+    renderTeachPhrase();
+    if (clamped === 1) showToast('三步偷渡 ①：已屏蔽汉字，先用「呜」轻松滑唱一遍！', 2800);
+    else if (clamped === 2) showToast('三步偷渡 ②：保持通道不变，换成顺滑纯母音「哦/啊/呜」！', 2800);
+    else if (clamped === 3) showToast('三步偷渡 ③：恢复原词，字头轻碰、90% 留给圆润母音！', 2800);
+  }
+
+  function advanceBridgeStep() {
+    if (state.bridgeStep < 3) {
+      setBridgeStep(state.bridgeStep + 1);
+    } else {
+      const song = getSong(), p = getPhrase(), key = `${song.id}:${p.id}`;
+      state.mastered[key] = true;
+      state.bridgeStep = 0;
+      savePersisted();
+      syncBridgeUI();
+      renderTeachPhrase();
+      renderSongMap();
+      updateStats();
+      addHistory({
+        type: '三步偷渡过关',
+        songId: song.id,
+        songTitle: song.title,
+        phraseIdx: state.phraseIdx,
+        phraseTitle: p.title,
+        note: `完成「去字呜 → 纯母音 → 羽毛贴词」并拿下第 ${String(p.index).padStart(2, '0')} 句`
+      });
+      showToast(`🎉 恭喜通过三步偷渡！第 ${String(p.index).padStart(2, '0')} 句已标为已掌握！`, 3000);
+    }
   }
 
   /* ------------------------------------------------------------------------
@@ -383,12 +528,14 @@
     const song = getSong();
     state.phraseIdx = phraseIdxOverride !== null ? phraseIdxOverride : (song.defaultPhraseIndex || 0);
     state.metaphorIdx = 0;
+    state.bridgeStep = 0;
     state.playLocalTime = 0;
     state.abStart = null;
     state.abEnd = null;
     state.pitchTrail = [];
     state.beforeBlob = null;
     state.afterBlob = null;
+    syncBridgeUI();
     updateCompareUI();
     updateABLoopUI();
     renderSongSelect();
@@ -442,7 +589,17 @@
     $('teachPhraseBadge').textContent = `第 ${numStr} 句 · ${p.part}`;
     $('teachDiffBadge').textContent = p.difficulty;
     $('teachDiffBadge').className = `badge ${p.difficulty === '高音重点' ? 'badge-amber' : 'badge-green'}`;
-    $('teachWordTip').textContent = '点任意一个字可试听单音与发力要点';
+    syncBridgeUI();
+
+    if (state.bridgeStep === 1) {
+      $('teachWordTip').textContent = '三步偷渡 ①：全程轻哼「呜」，彻底屏蔽说话紧张感';
+    } else if (state.bridgeStep === 2) {
+      $('teachWordTip').textContent = '三步偷渡 ②：已自动换为顺滑纯母音，保持喉腔圆润';
+    } else if (state.bridgeStep === 3) {
+      $('teachWordTip').textContent = '三步偷渡 ③：字头轻碰、90% 留给下方绿色母音形状';
+    } else {
+      $('teachWordTip').textContent = '点任意一个字可试听单音与发力要点';
+    }
 
     const mKey = `${song.id}:${p.id}`;
     const isMastered = !!state.mastered[mKey];
@@ -450,7 +607,7 @@
     mBtn.textContent = isMastered ? '✓ 已掌握这句' : '○ 标记这句已学会';
     mBtn.className = isMastered ? 'btn-xs btn-green' : 'btn-xs btn-ghost';
 
-    // Pitch Contour Words
+    // Pitch Contour Words (aware of 3-Step Lyric Transfer Bridge!)
     const container = $('contourWords');
     container.innerHTML = '';
     const midis = p.words.map(w => w.midi + state.transposeShift);
@@ -463,26 +620,39 @@
       const adjMidi = w.midi + state.transposeShift;
       const pct = ((adjMidi - minM) / span) * 28;
       const isHigh = adjMidi >= passMidi;
+      const pureVowel = Data.getStepVowel(w.ch, w.mark);
+      const displayChar = state.bridgeStep === 1 ? '呜' : (state.bridgeStep === 2 ? pureVowel : w.ch);
+      const charCls = (state.bridgeStep === 1 || state.bridgeStep === 2) ? 'c-char bridge-vowel' : 'c-char';
+      const vowelHint = state.bridgeStep === 3 ? `<div class="c-vowel-hint">${pureVowel}</div>` : '';
+
       const cell = document.createElement('div');
       cell.className = `c-word${isHigh ? ' is-high' : ''}`;
       cell.dataset.idx = String(i);
+      cell.title = state.bridgeStep > 0 ? `原词「${w.ch}」→ 锚定母音「${pureVowel}」 (${Data.midiToName(adjMidi)})` : `${w.ch} · ${Data.midiToName(adjMidi)}`;
       const markCls = w.mark === '∨' ? 'mark-breath' : (w.mark === '○' || w.mark === '↗' ? 'mark-warn' : '');
       cell.innerHTML = `
         <div class="c-pitch-bar-wrap">
           <div class="c-mark ${markCls}" style="margin-bottom:${pct.toFixed(1)}px;">${w.mark || ''}</div>
           <div class="c-pill" style="margin-bottom:${Math.max(0, pct * 0.12).toFixed(1)}px;"></div>
         </div>
-        <div class="c-char">${w.ch}</div>
+        <div class="${charCls}">${displayChar}</div>
+        ${vowelHint}
         <div class="c-note">${Data.midiToName(adjMidi)}</div>
       `;
       cell.addEventListener('click', () => {
-        const mode = state.guideTrack === 'backing' ? 'vocal' : state.guideTrack;
-        audioEngine.playGuideNote(mode, adjMidi, Math.max(0.46, w.dur), 0.45, w.mark, w.ch);
+        const mode = (state.bridgeStep === 1 || state.bridgeStep === 2 || state.guideTrack === 'backing') ? 'vocal' : state.guideTrack;
+        const synthCh = state.bridgeStep === 1 ? '呜' : (state.bridgeStep === 2 ? pureVowel : w.ch);
+        const synthMark = state.bridgeStep === 1 ? '○' : w.mark;
+        audioEngine.playGuideNote(mode, adjMidi, Math.max(0.46, w.dur), 0.45, synthMark, synthCh);
         state.playLocalTime = w.start + 0.05;
         highlightWordIndex(i);
-        const meaning = w.mark && Data.MARK_MEANINGS[w.mark]
-          ? `「${w.ch}」${Data.midiToName(adjMidi)} · 符号 ${w.mark}：${Data.MARK_MEANINGS[w.mark]}`
-          : `「${w.ch}」音高 ${Data.midiToName(adjMidi)}${isHigh ? '（高音区：腰侧撑稳、微圆口型）' : '（中音区：放松说话感）'}`;
+        const meaning = state.bridgeStep === 1
+          ? `步骤①「呜」(${Data.midiToName(adjMidi)})：先屏蔽「${w.ch}」的咬字，用圆润轻哼过音高`
+          : state.bridgeStep === 2
+            ? `步骤② 纯母音「${pureVowel}」(${Data.midiToName(adjMidi)})：对应原词「${w.ch}」，保持后口腔空间`
+            : (w.mark && Data.MARK_MEANINGS[w.mark]
+              ? `「${w.ch}」${Data.midiToName(adjMidi)} · 符号 ${w.mark}：${Data.MARK_MEANINGS[w.mark]}`
+              : `「${w.ch}」音高 ${Data.midiToName(adjMidi)}${isHigh ? '（高音区：腰侧撑稳、微圆口型）' : '（中音区：放松说话感）'}`);
         $('teachWordTip').textContent = meaning;
       });
       container.appendChild(cell);
@@ -694,16 +864,20 @@
     const w1 = p.words[idx];
     const w2 = p.words[idx + 1];
     if (!w1) return;
-    const mode = state.guideTrack === 'backing' ? 'vocal' : state.guideTrack;
+    const mode = (state.bridgeStep === 1 || state.bridgeStep === 2 || state.guideTrack === 'backing') ? 'vocal' : state.guideTrack;
+    const ch1 = state.bridgeStep === 1 ? '呜' : (state.bridgeStep === 2 ? Data.getStepVowel(w1.ch, w1.mark) : w1.ch);
+    const ch2 = w2 ? (state.bridgeStep === 1 ? '呜' : (state.bridgeStep === 2 ? Data.getStepVowel(w2.ch, w2.mark) : w2.ch)) : '';
+    const mk1 = state.bridgeStep === 1 ? '○' : w1.mark;
+    const mk2 = w2 ? (state.bridgeStep === 1 ? '○' : w2.mark) : '';
     highlightWordIndex(idx);
-    audioEngine.playGuideNote(mode, w1.midi + state.transposeShift, Math.max(0.55, w1.dur * 1.15), 0.48, w1.mark, w1.ch);
+    audioEngine.playGuideNote(mode, w1.midi + state.transposeShift, Math.max(0.55, w1.dur * 1.15), 0.48, mk1, ch1);
     if (w2) {
       setTimeout(() => {
         highlightWordIndex(idx + 1);
-        audioEngine.playGuideNote(mode, w2.midi + state.transposeShift, Math.max(0.62, w2.dur * 1.18), 0.48, w2.mark, w2.ch);
+        audioEngine.playGuideNote(mode, w2.midi + state.transposeShift, Math.max(0.62, w2.dur * 1.18), 0.48, mk2, ch2);
       }, Math.round(Math.max(0.50, w1.dur * 1.1) * 1000));
     }
-    showToast(`慢速精听难点两字「${w1.ch}${w2 ? w2.ch : ''}」— 注意圆口型轻挂上去`);
+    showToast(`慢速精听难点两字「${ch1}${ch2}」— 注意圆口型轻挂上去`);
   }
 
   function updateABLoopUI() {
@@ -777,7 +951,10 @@
     state.pitchTrail = [];
     drawPitchRibbon();
     const p = getPhrase();
-    const firstChar = p.words[0] ? p.words[0].ch : '第一字';
+    const firstWord = p.words[0];
+    const firstChar = !firstWord ? '第一字'
+      : (state.bridgeStep === 1 ? '呜'
+        : (state.bridgeStep === 2 ? Data.getStepVowel(firstWord.ch, firstWord.mark) : firstWord.ch));
     let count = 3;
     state.countdownActive = true;
     $('countdownOverlay').classList.add('show');
@@ -1157,7 +1334,7 @@
      TAB 3: Drill Interactive Sound Rollercoaster Track + Countdown
      ------------------------------------------------------------------------ */
   function drawDrillRollercoaster(live, nowSec) {
-    if (state.activeTab !== 'drills') return;
+    if (state.activeTab !== 'drills' || state.drillSubView !== 'drills') return;
     const canvas = $('drillRollerCanvas');
     if (!canvas) return;
     const rect = canvas.getBoundingClientRect();
@@ -1227,6 +1404,311 @@
     }
   }
 
+  /* ------------------------------------------------------------------------
+     6s Wrong-vs-Right Contrast Lab Controller
+     ------------------------------------------------------------------------ */
+  function syncContrastUI() {
+    const drill = getDrill();
+    const c = state.contrast;
+    const info = drill.contrast;
+    if (!info) return;
+
+    $('contrastWrongText').textContent = info.wrongCue;
+    $('contrastRightText').textContent = info.rightCue;
+
+    const pct = Math.max(0, Math.min(100, (c.elapsed / 5.0) * 100));
+    $('contrastProgressFill').style.width = `${c.phase === 'done' ? 100 : pct.toFixed(1)}%`;
+
+    $('contrastWrongBox').classList.toggle('active-phase', c.running && c.phase === 'wrong');
+    $('contrastRightBox').classList.toggle('active-phase', c.running && c.phase === 'right');
+
+    const badge = $('contrastPhaseBadge');
+    if (c.running && c.phase === 'wrong') {
+      badge.textContent = `🔴 故意做错中 · ${c.elapsed.toFixed(1)}s / 5.0s`;
+      badge.className = 'badge badge-red';
+    } else if (c.running && c.phase === 'rest') {
+      badge.textContent = `⏸ 停 1 秒松肩呼气 · ${c.elapsed.toFixed(1)}s / 5.0s`;
+      badge.className = 'badge badge-amber';
+    } else if (c.running && c.phase === 'right') {
+      badge.textContent = `🟢 反射做对中 · ${c.elapsed.toFixed(1)}s / 5.0s`;
+      badge.className = 'badge badge-green';
+    } else if (c.phase === 'done' && c.result) {
+      badge.textContent = c.result.isMic ? '✓ 实测反差完成' : '✓ 3D 错对演示完成';
+      badge.className = 'badge badge-green';
+    } else {
+      badge.textContent = '待体验 · 0.0s / 5.0s';
+      badge.className = 'badge badge-cyan';
+    }
+
+    const demoBtn = $('btnContrastDemo');
+    const micBtn = $('btnContrastMic');
+    demoBtn.textContent = (c.running && c.mode === 'demo') ? '⏹ 停止演示' : '🔊 演示 3D 错对反差 (6秒)';
+    micBtn.textContent = (c.running && c.mode === 'mic') ? '⏹ 停止实测' : '🎙 开麦实测 6 秒反差';
+    micBtn.classList.toggle('active-rec', c.running && c.mode === 'mic');
+
+    const resBox = $('contrastResultBox');
+    if (c.phase === 'done' && c.result) {
+      const r = c.result;
+      resBox.classList.add('show');
+      $('cbarWrongStrain').style.width = `${r.wrongStrain}%`;
+      $('cbarWrongStrainVal').textContent = `${r.wrongStrain}%`;
+      $('cbarRightStrain').style.width = `${r.rightStrain}%`;
+      $('cbarRightStrainVal').textContent = `${r.rightStrain}%`;
+      $('cbarWrongStab').style.width = `${r.wrongStab}%`;
+      $('cbarWrongStabVal').textContent = `${r.wrongStab}%`;
+      $('cbarRightStab').style.width = `${r.rightStab}%`;
+      $('cbarRightStabVal').textContent = `${r.rightStab}%`;
+      $('contrastTakeaway').textContent = `💡 顿悟总结：${info.takeaway}`;
+    } else {
+      resBox.classList.remove('show');
+    }
+  }
+
+  function stopContrastLab(clearResult = true) {
+    const c = state.contrast;
+    if (c.running) {
+      c.running = false;
+      audioEngine.stopAll();
+      if (state.micMode === 'contrast') {
+        micEngine.stopAndExportWav();
+        state.micMode = null;
+        updateMicButtons();
+      }
+    }
+    if (clearResult) {
+      c.phase = 'idle';
+      c.elapsed = 0;
+      c.result = null;
+    } else if (c.phase !== 'done') {
+      c.phase = 'idle';
+      c.elapsed = 0;
+    }
+    c.wrongFrames = [];
+    c.rightFrames = [];
+    c.startedAudioWrong = false;
+    c.startedAudioRight = false;
+    syncContrastUI();
+  }
+
+  async function startContrastLab(mode = 'demo') {
+    const c = state.contrast;
+    if (c.running && c.mode === mode) {
+      stopContrastLab(true);
+      showToast('已停止错对反差实验');
+      return;
+    }
+    stopPlayback();
+    stopDrillTimer();
+    stopContrastLab(true);
+
+    if (mode === 'mic') {
+      try {
+        await micEngine.start();
+        state.micMode = 'contrast';
+        updateMicButtons();
+      } catch (_) {
+        showToast('未能开启麦克风，已为你切换为「3D + 声音错对演示」模式！', 3200);
+        mode = 'demo';
+      }
+    }
+
+    c.running = true;
+    c.mode = mode;
+    c.phase = 'wrong';
+    c.elapsed = 0;
+    c.wrongFrames = [];
+    c.rightFrames = [];
+    c.result = null;
+    c.startedAudioWrong = false;
+    c.startedAudioRight = false;
+    syncContrastUI();
+
+    showToast(mode === 'mic'
+      ? '开始！前 2 秒先按红色框故意做错 → 停 1 秒松肩 → 后 2 秒按绿色框反射做对！'
+      : '请看左侧 3D 全息模型：先变红紧绷 2 秒 → 停 1 秒松肩 → 变绿松弛 2 秒！', 3800);
+  }
+
+  function finishContrastLab() {
+    const c = state.contrast;
+    const drill = getDrill();
+    const wp = (drill.contrast && drill.contrast.wrongPose) || {};
+    const rp = drill.pose || {};
+    const wasMic = c.mode === 'mic';
+
+    c.running = false;
+    audioEngine.stopAll();
+    if (state.micMode === 'contrast') {
+      micEngine.stopAndExportWav();
+      state.micMode = null;
+      updateMicButtons();
+    }
+
+    let wrongStrain = Math.round(Math.max(wp.neckTension || 0, wp.larynxHeight || 0, wp.shoulderLift || 0, 0.78) * 100);
+    let rightStrain = Math.round(Math.max(rp.neckTension || 0.04, rp.shoulderLift || 0.04, 0.14) * 100);
+    let wrongStab = Math.round(Math.min(0.45, Math.max(0.24, (wp.diaphragmHold || 0.30))) * 100);
+    let rightStab = Math.round(Math.min(0.94, Math.max(0.84, (rp.diaphragmHold || 0.86))) * 100);
+    let usedRealMic = false;
+
+    if (wasMic && c.wrongFrames.length >= 2 && c.rightFrames.length >= 2) {
+      usedRealMic = true;
+      const avg = (arr, fn) => arr.reduce((a, x) => a + fn(x), 0) / arr.length;
+      const wStr = avg(c.wrongFrames, f => Math.min(1, Math.max(0, (f.larynxHeight || 0) * 0.7 + (f.neckTension || 0) * 0.5 + Math.max(0, (f.closure || 0.5) - 0.55) * 0.8)));
+      const rStr = avg(c.rightFrames, f => Math.min(1, Math.max(0, (f.larynxHeight || 0) * 0.7 + (f.neckTension || 0) * 0.5 + Math.max(0, (f.closure || 0.5) - 0.55) * 0.8)));
+      const wSt = avg(c.wrongFrames, f => Math.min(1, Math.max(0.18, (f.diaphragmHold || 0.45) * 0.65 + Math.min(1, (f.cpp || 8) / 20) * 0.35)));
+      const rSt = avg(c.rightFrames, f => Math.min(1, Math.max(0.25, (f.diaphragmHold || 0.72) * 0.65 + Math.min(1, (f.cpp || 12) / 20) * 0.35)));
+      wrongStrain = Math.max(22, Math.min(96, Math.round(wStr * 100)));
+      rightStrain = Math.max(10, Math.min(92, Math.round(rStr * 100)));
+      wrongStab = Math.max(18, Math.min(92, Math.round(wSt * 100)));
+      rightStab = Math.max(24, Math.min(96, Math.round(rSt * 100)));
+    }
+
+    c.phase = 'done';
+    c.elapsed = 5.0;
+    c.result = { wrongStrain, rightStrain, wrongStab, rightStab, isMic: usedRealMic };
+    syncContrastUI();
+
+    addHistory({
+      type: '6秒错对实验',
+      songId: state.songId,
+      songTitle: getSong().title,
+      phraseIdx: state.phraseIdx,
+      phraseTitle: drill.pill,
+      note: `${usedRealMic ? '开麦实测' : '3D 演示'}反差完成：紧绷度 ${wrongStrain}% → ${rightStrain}%`
+    });
+    showToast(`✓ 反差完成！记住刚才绿色的松弛体感，勾选左侧自检并回原句验证！`, 3400);
+  }
+
+  function stepContrastLab(dt, live) {
+    const c = state.contrast;
+    if (!c.running) return;
+    c.elapsed += dt;
+    if (c.elapsed < 2.0) {
+      c.phase = 'wrong';
+      if (c.mode === 'demo' && !c.startedAudioWrong) {
+        c.startedAudioWrong = true;
+        audioEngine.playDemoCompare('before', false);
+      }
+      if (c.mode === 'mic' && live && live.voiced) c.wrongFrames.push({ ...live });
+    } else if (c.elapsed < 3.0) {
+      if (c.phase !== 'rest') {
+        c.phase = 'rest';
+        audioEngine.stopAll();
+        audioEngine.playClick(false);
+      }
+    } else if (c.elapsed < 5.0) {
+      c.phase = 'right';
+      if (c.mode === 'demo' && !c.startedAudioRight) {
+        c.startedAudioRight = true;
+        audioEngine.playDemoCompare('after', state.reverbOn);
+      }
+      if (c.mode === 'mic' && live && live.voiced) c.rightFrames.push({ ...live });
+    } else {
+      finishContrastLab();
+      return;
+    }
+    syncContrastUI();
+  }
+
+  /* ------------------------------------------------------------------------
+     8 Everyday Vocal Misconceptions Interactive Diagnostic Atlas Renderer
+     ------------------------------------------------------------------------ */
+  function renderAtlasView() {
+    const items = Data.MISCONCEPTIONS_8 || [];
+    const listEl = $('atlasList');
+    const detailEl = $('atlasDetail');
+    if (!listEl || !detailEl || !items.length) return;
+
+    const active = items.find(m => m.id === state.atlasSelectedId) || items[0];
+    state.atlasSelectedId = active.id;
+
+    listEl.innerHTML = '';
+    items.forEach(m => {
+      const btn = document.createElement('button');
+      btn.className = `atlas-item${m.id === active.id ? ' active' : ''}`;
+      btn.setAttribute('role', 'option');
+      btn.setAttribute('aria-selected', m.id === active.id ? 'true' : 'false');
+      btn.innerHTML = `
+        <span class="atlas-num">${m.num}</span>
+        <span class="atlas-item-body">
+          <span class="badge ${m.id === active.id ? 'badge-cyan' : ''}" style="align-self:flex-start;">${m.tag}</span>
+          <span class="atlas-item-title">${m.title}</span>
+        </span>
+      `;
+      btn.addEventListener('click', () => {
+        state.atlasSelectedId = m.id;
+        renderAtlasView();
+        if (window.innerWidth <= 1080) {
+          detailEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+      });
+      listEl.appendChild(btn);
+    });
+
+    detailEl.innerHTML = `
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+        <span class="badge badge-cyan">误区 ${active.num} · ${active.tag}</span>
+        <span class="badge badge-amber">${active.commonTrap}</span>
+      </div>
+      <h2 style="margin:0;font-size:18px;line-height:1.35;">${active.title}</h2>
+
+      <div class="atlas-block trap">
+        <strong>❌ 为什么听了常见建议还是不会？</strong>
+        ${active.whyFail}
+      </div>
+
+      <div class="atlas-block reflex">
+        <strong>⚡ 10 秒日常反射唤醒（无需听懂肌肉词，身体自动做对）</strong>
+        ${active.reflexCue}
+      </div>
+
+      <div class="atlas-block prop">
+        <strong>✋ 0 成本物理自检法（不用猜，手摸/眼睛看/道具验证）</strong>
+        ${active.physicalProp}
+      </div>
+
+      <div class="contrast-cols" style="margin-bottom:0;">
+        <div class="contrast-box wrong">
+          <strong>🔴 故意做错的感觉</strong>
+          ${active.wrongAction}
+        </div>
+        <div class="contrast-box right">
+          <strong>🟢 反射做对的感觉</strong>
+          ${active.rightAction}
+        </div>
+      </div>
+
+      <div class="atlas-block">
+        <strong>🎵 怎么带回热门歌曲里唱出来？</strong>
+        ${active.transferTip}
+      </div>
+
+      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding-top:4px;">
+        <button id="btnAtlasHearDemo" class="btn-sm">🔊 听错对声音对比</button>
+        <button id="btnAtlasToContrast" class="btn-sm btn-primary">⚡ 去测 6 秒错对实验 →</button>
+        <button id="btnAtlasToBridge" class="btn-sm btn-green">🪄 回当前句启动 3 步偷渡法 →</button>
+      </div>
+    `;
+
+    $('btnAtlasHearDemo').addEventListener('click', () => {
+      audioEngine.stopAll();
+      showToast('先听 🔴 紧绷错误发声 → 2.6 秒后播 🟢 松弛立体共鸣！', 4600);
+      audioEngine.playDemoCompare('before', false);
+      setTimeout(() => audioEngine.playDemoCompare('after', state.reverbOn), 2600);
+    });
+
+    $('btnAtlasToContrast').addEventListener('click', () => {
+      jumpToDrill(active.drillId, false);
+      const card = $('contrastLabCard');
+      if (card) card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      showToast(`已定位到「${getDrill().pill}」，点击「演示 3D 错对反差」或「开麦实测」体验！`, 3400);
+    });
+
+    $('btnAtlasToBridge').addEventListener('click', () => {
+      switchTab('teach');
+      setBridgeStep(1);
+    });
+  }
+
   function renderDrillView() {
     const drill = getDrill();
     const pillWrap = $('drillPills');
@@ -1237,6 +1719,7 @@
       btn.textContent = d.pill;
       btn.addEventListener('click', () => {
         stopDrillTimer();
+        stopContrastLab(true);
         state.drillId = d.id;
         state.drillRemaining = d.durationSec * state.drillRounds;
         state.drillStepIdx = 0;
@@ -1260,6 +1743,42 @@
     $('drillTactileText').textContent = drill.tactileCue;
     $('drillSymptomBadge').textContent = `针对：${drill.symptom}`;
     $('drillTitle').textContent = drill.title;
+
+    // Physical Self-Checks (3 clickable tactile confirmation checkboxes)
+    const checks = drill.selfChecks || [];
+    if (!Array.isArray(state.drillChecks[drill.id]) || state.drillChecks[drill.id].length !== checks.length) {
+      state.drillChecks[drill.id] = checks.map(() => false);
+    }
+    const checkArr = state.drillChecks[drill.id];
+    const doneCount = checkArr.filter(Boolean).length;
+    const badgeEl = $('drillCheckBadge');
+    if (doneCount === checks.length && checks.length > 0) {
+      badgeEl.textContent = '✓ 身体已锁定正确体感';
+      badgeEl.className = 'badge badge-green';
+    } else {
+      badgeEl.textContent = `${doneCount} / ${checks.length} 已确认`;
+      badgeEl.className = 'badge';
+    }
+    const checksWrap = $('drillSelfChecks');
+    checksWrap.innerHTML = '';
+    checks.forEach((label, idx) => {
+      const item = document.createElement('button');
+      const isOn = !!checkArr[idx];
+      item.className = `selfcheck-item${isOn ? ' checked' : ''}`;
+      item.innerHTML = `<span class="selfcheck-box">${isOn ? '✓' : ''}</span><span>${label}</span>`;
+      item.addEventListener('click', () => {
+        checkArr[idx] = !checkArr[idx];
+        savePersisted();
+        renderDrillView();
+        if (checkArr.every(Boolean)) {
+          showToast('✓ 太棒了！3 项体表物理自检全部锁定，快回歌曲里用 3 步偷渡法验证！', 3200);
+        }
+      });
+      checksWrap.appendChild(item);
+    });
+
+    // 6s Contrast Lab text & state sync
+    syncContrastUI();
 
     const stepsEl = $('drillSteps');
     stepsEl.innerHTML = '';
@@ -1298,6 +1817,7 @@
   function toggleDrillTimer() {
     const drill = getDrill();
     if (state.drillRunning) { stopDrillTimer(); renderDrillView(); return; }
+    stopContrastLab(false);
     const totalGoal = drill.durationSec * state.drillRounds;
     if (state.drillRemaining <= 0) state.drillRemaining = totalGoal;
     state.drillRunning = true;
@@ -1325,6 +1845,7 @@
 
   function returnFromDrill() {
     stopDrillTimer();
+    stopContrastLab(false);
     const ctx = state.drillReturnContext;
     if (ctx) {
       state.songId = ctx.songId;
@@ -1656,7 +2177,13 @@
           const w = p.words[activeIdx];
           // Play synth vocal/piano guide only when NOT playing an uploaded real track!
           if (!song.hasRealAudio) {
-            audioEngine.playGuideNote(state.guideTrack, w.midi + state.transposeShift, Math.max(0.32, w.dur / state.speed), 0.42, w.mark, w.ch);
+            if (state.bridgeStep === 1) {
+              audioEngine.playGuideNote('vocal', w.midi + state.transposeShift, Math.max(0.34, w.dur / state.speed), 0.44, '○', '呜');
+            } else if (state.bridgeStep === 2) {
+              audioEngine.playGuideNote('vocal', w.midi + state.transposeShift, Math.max(0.34, w.dur / state.speed), 0.44, w.mark, Data.getStepVowel(w.ch, w.mark));
+            } else {
+              audioEngine.playGuideNote(state.guideTrack, w.midi + state.transposeShift, Math.max(0.32, w.dur / state.speed), 0.42, w.mark, w.ch);
+            }
           }
           highlightWordIndex(activeIdx);
         }
@@ -1670,6 +2197,11 @@
       const live = micEngine.active ? micEngine.sample(posture) : micEngine.latest;
       if (state.micMode === 'calib' && live.voiced) {
         $('calibLiveReadout').textContent = `实时检测音高：${Data.midiToName(live.midi)}（${live.f0.toFixed(0)} Hz）`;
+      }
+
+      // Advance 6s Wrong-vs-Right Contrast Lab if active
+      if (state.contrast.running) {
+        stepContrastLab(dt, live);
       }
 
       // Record live pitch ribbon point while singing!
@@ -1688,16 +2220,45 @@
 
       // Compute 3D biomechanical state + live singing phase badge
       let anatomyState;
-      if (state.activeTab === 'drills' && !state.lightboxOpen) {
+      if (state.activeTab === 'drills' && state.drillSubView === 'drills' && !state.lightboxOpen) {
         const d = getDrill();
         const wave = 0.5 + 0.5 * Math.sin(nowSec * (state.drillSlow ? 1.4 : 2.4));
-        anatomyState = {
-          ...Data.sampleAnatomyState(p, 0, state.transposeShift, null),
-          ...d.pose,
-          ribExpansion: Math.min(1, (d.pose.ribExpansion || 0.7) * (0.86 + 0.14 * wave)),
-          diaphragmHold: Math.min(1, (d.pose.diaphragmHold || 0.7) * (0.88 + 0.12 * wave)),
-          ct: Math.min(1, (d.pose.ct || 0.5) * (0.85 + 0.15 * wave))
-        };
+        const baseState = Data.sampleAnatomyState(p, 0, state.transposeShift, null);
+        if (state.contrast.running && state.contrast.phase === 'wrong' && d.contrast && d.contrast.wrongPose) {
+          const wp = d.contrast.wrongPose;
+          anatomyState = {
+            ...baseState,
+            ...wp,
+            neckTension: Math.min(1, (wp.neckTension || 0.72) * (0.90 + 0.10 * wave)),
+            larynxHeight: Math.min(1, (wp.larynxHeight || 0.75) * (0.92 + 0.08 * wave)),
+            shoulderLift: Math.min(1, (wp.shoulderLift || 0.65) * (0.90 + 0.10 * wave))
+          };
+          if (studio3D) studio3D.setSpotlightFocus({ green: [], red: ['larynx', 'neck_shoulders'] });
+        } else if (state.contrast.running && state.contrast.phase === 'rest') {
+          anatomyState = {
+            ...baseState,
+            voiced: false,
+            inhaling: true,
+            amp: 0,
+            neckTension: 0.02,
+            shoulderLift: 0.02,
+            chinLift: 0.01,
+            larynxHeight: 0.0
+          };
+          if (studio3D) studio3D.setSpotlightFocus(null);
+        } else {
+          anatomyState = {
+            ...baseState,
+            ...d.pose,
+            ribExpansion: Math.min(1, (d.pose.ribExpansion || 0.7) * (0.86 + 0.14 * wave)),
+            diaphragmHold: Math.min(1, (d.pose.diaphragmHold || 0.7) * (0.88 + 0.12 * wave)),
+            ct: Math.min(1, (d.pose.ct || 0.5) * (0.85 + 0.15 * wave))
+          };
+          if (studio3D) {
+            const focusOrgan = d.id === 'diaphragm' ? 'ribs' : d.id;
+            studio3D.setSpotlightFocus({ green: [focusOrgan], red: [] });
+          }
+        }
       } else {
         anatomyState = Data.sampleAnatomyState(p, state.playLocalTime, state.transposeShift, micEngine.active ? live : null);
       }
@@ -1708,7 +2269,8 @@
         $('coachPhaseBadge').textContent = phaseStr;
       }
 
-      if (studio3D && (state.lightboxOpen || state.activeTab === 'studio' || state.activeTab === 'drills')) {
+      const shouldRender3D = state.lightboxOpen || state.activeTab === 'studio' || (state.activeTab === 'drills' && state.drillSubView === 'drills');
+      if (studio3D && shouldRender3D) {
         studio3D.render(anatomyState, dt, nowSec, getThemeObj());
       }
 
@@ -1771,10 +2333,18 @@
     $('btnJumpStudio').addEventListener('click', () => switchTab('studio'));
     $('btnGotoLibrary').addEventListener('click', () => switchTab('library'));
 
-    // Tab 1 controls
+    // Tab 1 controls + 3-Step Bridge + Atlas shortcut
     $('btnTeachPlay').addEventListener('click', togglePlayback);
     $('btnTeachMic').addEventListener('click', startMicCheckWithCountdown);
     $('btnHearTwoWords').addEventListener('click', playHardestTwoWords);
+    $('btnStartBridge').addEventListener('click', () => setBridgeStep(state.bridgeStep > 0 ? 0 : 1));
+    document.querySelectorAll('.bridge-step-pill').forEach(btn => {
+      btn.addEventListener('click', () => setBridgeStep(Number(btn.dataset.bridgeStep)));
+    });
+    $('btnBridgeNext').addEventListener('click', advanceBridgeStep);
+    $('btnBridgeRecAfter').addEventListener('click', () => toggleMicSession('after'));
+    $('btnBridgeExit').addEventListener('click', () => { setBridgeStep(0); showToast('已退出三步偷渡，恢复原词显示'); });
+    $('btnOpenAtlasFromTeach').addEventListener('click', () => openAtlasView(null, true));
 
     const toggleLoop = () => {
       state.loopPhrase = !state.loopPhrase;
@@ -1893,7 +2463,13 @@
     window.addEventListener('pointermove', (e) => { if (draggingTl) scrubTimelineFromPointer(e.clientX); });
     window.addEventListener('pointerup', () => { draggingTl = false; });
 
-    // Tab 3 Drills
+    // Tab 3 Drills, 6s Contrast Lab & 8-Problem Atlas
+    $('btnSubDrills').addEventListener('click', () => setDrillSubView('drills'));
+    $('btnSubAtlas').addEventListener('click', () => setDrillSubView('atlas'));
+    $('btnAtlasBackDrills').addEventListener('click', () => setDrillSubView('drills'));
+    $('btnContrastDemo').addEventListener('click', () => startContrastLab('demo'));
+    $('btnContrastMic').addEventListener('click', () => startContrastLab('mic'));
+
     $('btnDrillStart').addEventListener('click', toggleDrillTimer);
     $('btnDrillAudioCue').addEventListener('click', () => audioEngine.playDrillCue(getDrill().audioPattern, state.drillSlow));
     $('btnDrillSlow').addEventListener('click', () => { state.drillSlow = !state.drillSlow; renderDrillView(); });
@@ -1979,7 +2555,9 @@
     updateGuideTrackUI();
     renderSongSelect();
     renderAllSongViews();
+    syncDrillSubViewUI();
     renderDrillView();
+    renderAtlasView();
     renderLibraryGrid();
     renderHistoryTab();
     updateCompareUI();

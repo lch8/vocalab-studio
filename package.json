@@ -1,7 +1,7 @@
 {
   "name": "vocalab-studio",
-  "version": "3.0.0",
-  "description": "声境 · Vocalab Studio 3.0 — Medical-Grade Holographic 3D Vocal Anatomy (CC BY 4.0) + Formant Vocal Guide + Live Pitch Ribbon + Real-Song Karaoke Studio",
+  "version": "3.5.0",
+  "description": "声境 · Vocalab Studio 3.5 — Medical-Grade Holographic 3D Vocal Anatomy (CC BY 4.0) + Kinesthetic Awakening Engine (3-Step Bridge, 6s Contrast Lab, 8-Problem Atlas) + Real-Song Karaoke Studio",
   "main": "index.js",
   "scripts": {
     "start": "/usr/bin/python3 server/app.py",

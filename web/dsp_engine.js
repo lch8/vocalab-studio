@@ -22,9 +22,9 @@
   function guessVowelFromChar(ch, mark) {
     if (mark === '○') return 'o';
     if (!ch) return 'a';
-    if ('呜五无雾路书珠突如'.includes(ch)) return 'u';
-    if ('一你里起底迷泥气微飞'.includes(ch)) return 'i';
-    if ('风梦空东勇涌动光浪长海抱'.includes(ch)) return 'o';
+    if ('呜五无雾路书珠突如都'.includes(ch)) return 'u';
+    if ('衣一你里起底迷泥气微飞'.includes(ch)) return 'i';
+    if ('哦风梦空东勇涌动光浪长海抱'.includes(ch)) return 'o';
     if ('夜街切越月雪灭结'.includes(ch)) return 'e';
     return 'a';
   }

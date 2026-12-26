@@ -764,6 +764,17 @@
       cameraView: 'torso',
       audioPattern: 'hiss',
       tactileCue: '双手虎口卡在最下方两根肋骨外侧（腰两侧），发「嘶——」时手掌要感觉到肋骨被微微向外顶着，不要立刻塌回去。',
+      contrast: {
+        wrongCue: '耸肩抬胸吸一大口气，开口瞬间猛吐出去（3 秒就瘪气）',
+        rightCue: '只吸 7 分满到腰两侧（轻咳定位），牙齿轻合匀速发「嘶——」延迟腰侧塌回',
+        takeaway: '原来「稳气」不是死憋肚子，而是让腰两侧像慢放气的轮胎一样拖住！',
+        wrongPose: { ribExpansion: 0.24, diaphragmHold: 0.20, shoulderLift: 0.78, neckTension: 0.56, larynxHeight: 0.42, closure: 0.30, voiced: true, amp: 0.45 }
+      },
+      selfChecks: [
+        '✋ 双手卡最下方两根肋骨：轻咳两声找到了手掌被往外顶的点',
+        '📄 嘴前 10cm 想象放一张纸：吐气像细线匀速吹斜 45° 不乱抖',
+        '🧘 吸气全程双肩没有往上抬起'
+      ],
       steps: [
         { num: '01', name: '放好手', desc: '双手轻扶腰两侧最下方的肋骨' },
         { num: '02', name: '无声深吸', desc: '像闻花香一样吸气 2 秒，肩不动、腰鼓起' },
@@ -783,6 +794,17 @@
       cameraView: 'larynx',
       audioPattern: 'yawn',
       tactileCue: '食指非常轻地贴在喉结上方（绝不要按压），吸气模仿「悄悄憋住一个哈欠」，感受喉结自然往下微沉 1 厘米，发「呜—哦」时保持它不往上蹿。',
+      contrast: {
+        wrongCue: '故意仰头看天花板、咧大嘴喊一声「哎——」（立刻感到脖子发硬、喉结猛顶下巴）',
+        rightCue: '立刻平视微收下巴、假装悄悄忍住哈欠轻叹「呜——」（喉咙后壁瞬间变凉变空）',
+        takeaway: '记住刚刚那 2 秒的凉爽空感！高音绝不是靠喉结往上顶出来的。',
+        wrongPose: { ribExpansion: 0.40, diaphragmHold: 0.32, larynxHeight: 0.85, neckTension: 0.82, chinLift: 0.72, tongueRetraction: 0.68, closure: 0.86, softPalate: 0.30, voiced: true, amp: 0.82 }
+      },
+      selfChecks: [
+        '✋ 食指极轻贴喉结：发「呜—哦」时喉结没有猛冲向天花板',
+        '❄️ 闭嘴悄悄憋哈欠时，能明确摸到/感到喉咙后壁凉凉变宽',
+        '↔️ 边发声边极慢左右微摇头，脖子全程松软不卡壳'
+      ],
       steps: [
         { num: '01', name: '轻触喉位', desc: '食指轻贴喉前，记住平时位置' },
         { num: '02', name: '悄悄哈欠', desc: '闭嘴微吸气，体会喉咙后壁变凉变宽' },
@@ -797,34 +819,56 @@
       id: 'ct_ta',
       pill: '🚀 唱高音',
       symptom: '高音上不去 / 怕破音断层',
-      title: '15 秒「唇颤音打嘟」轻盈挂高音',
+      title: '15 秒「委屈轻哼 + 唇颤音」轻盈挂高音',
       durationSec: 15,
       cameraView: 'larynx',
       audioPattern: 'siren',
-      tactileCue: '两根手指轻轻托住嘴角两侧脸颊，让嘴唇像小马喷鼻一样「噗噜噜噜」颤动，跟着导音从低到高再滑回，就像坐过山车一样不换挡。',
+      tactileCue: '模仿小奶狗委屈轻哼「呜～？」从低滑到高，或两指轻托嘴角吹「噗噜噜」唇颤（有吸管也可插半杯水吹均匀泡泡滑音），高音零破音！',
+      contrast: {
+        wrongCue: '大音量平着嘴硬喊高音（像撞到一堵墙，声带直接发僵或破音）',
+        rightCue: '音量收轻一半，模仿委屈轻哼「呜～？」或吹唇颤音丝滑爬上去（顺滑过坎）',
+        takeaway: '高音是「音量先轻一格 + 唇微圆滑上去」挂住的，绝不是大嗓门撞上去的！',
+        wrongPose: { ribExpansion: 0.45, diaphragmHold: 0.35, ta: 0.88, ct: 0.25, closure: 0.88, larynxHeight: 0.80, neckTension: 0.78, lipSpread: 0.80, voiced: true, amp: 0.90 }
+      },
+      selfChecks: [
+        '🐶 试着委屈轻哼「呜～？」滑到高音：一次都没破音',
+        '🥤 嘴唇微嘟圆（或含吸管吹水泡），气流全程连贯没突然断掉',
+        '📉 确认自己把高音音量先放轻了一格，反而轻松唱上去了'
+      ],
       steps: [
         { num: '01', name: '轻托脸颊', desc: '两指轻扶嘴角外侧，嘴唇彻底放松' },
-        { num: '02', name: '先吹气泡', desc: '先不出声吹出平稳「噗噜噜」唇颤' },
-        { num: '03', name: '加声上滑', desc: '带出轻柔声音顺着导音滑到高音点' },
-        { num: '04', name: '高点不挤', desc: '如果高处颤动断了，说明气不够或嘴唇太紧' },
-        { num: '05', name: '趁热唱词', desc: '立刻用刚才同样的轻松感唱副歌高音字' }
+        { num: '02', name: '委屈起滑', desc: '用小奶狗委屈轻哼「呜～？」或唇颤滑音' },
+        { num: '03', name: '丝滑登顶', desc: '跟着过山车轨道顺滑上到高音点再回落' },
+        { num: '04', name: '高点不挤', desc: '如果高处颤动断了，说明气不够或音量太猛' },
+        { num: '05', name: '三步贴词', desc: '立刻回歌曲用「3步偷渡过关」把歌词贴上去' }
       ],
-      science: '原理：唇颤音属于半封闭声道训练（SOVT），在声门上方产生良性回压，大幅降低声带起振阈值（PTP），让环甲肌（CT）顺利前倾拉伸声带完成平滑换声。',
+      science: '原理：唇颤音/吸管吹水/轻哼呜属于半封闭声道训练（SOVT），声门上方良性回压大幅降低起振阈值（PTP），让环甲肌（CT）顺利前倾拉伸声带完成无断层换声。',
       pose: { ribExpansion: 0.80, diaphragmHold: 0.82, ta: 0.36, ct: 0.84, closure: 0.54, larynxHeight: 0.02, softPalate: 0.82, jawDrop: 0.44, lipRound: 0.78, twang: 0.62, neckTension: 0.03, voiced: true, amp: 0.75 }
     },
     {
       id: 'soft_palate',
       pill: '🔔 打开共鸣',
       symptom: '声音发扁发闷 / 像含在嘴里',
-      title: '20 秒「闻花香 + 轻哼」面罩共鸣',
+      title: '20 秒「闻烤红薯/花香 + 轻哼」面罩共鸣',
       durationSec: 20,
       cameraView: 'tract',
       audioPattern: 'hum',
-      tactileCue: '两指轻轻搭在鼻梁两侧与颧骨上，闭唇微笑发出「嗯——妈——」，寻找鼻翼与上唇微微发麻的酥痒震动感，这就是立体共鸣点！',
+      tactileCue: '闭嘴想象刚闻到烤红薯/桂花香深吸一口停住（口腔后顶自动抬起），两指轻搭鼻翼两侧发「嗯——妈——」，摸到鼻翼和上唇微微酥麻震动就找对了！',
+      contrast: {
+        wrongCue: '嘴角横向咧开、口腔塌着唱「哎——」（声音扁白像大白嗓喊麦）',
+        rightCue: '像闻花香一样挑起口腔后顶、微露上牙笑肌竖圆唱「嗯——哦——」（瞬间变立体通透）',
+        takeaway: '摸到鼻梁两侧微微酥麻震动，就说明声音「挂进立体共鸣腔」了！',
+        wrongPose: { ribExpansion: 0.52, diaphragmHold: 0.48, softPalate: 0.16, jawDrop: 0.24, lipSpread: 0.84, tongueRetraction: 0.62, twang: 0.18, voiced: true, amp: 0.68 }
+      },
+      selfChecks: [
+        '🌸 闭嘴假装闻到超香的食物停住 1 秒：感到上颚后部悄悄撑高了',
+        '✋ 指腹轻搭鼻翼两侧哼「嗯——」：摸到了清晰微微发麻的震动',
+        '⭕ 张嘴转「哦/妈」时保持竖圆口型，没有横向咧嘴'
+      ],
       steps: [
         { num: '01', name: '轻触面罩', desc: '指腹轻搭鼻梁两侧苹果肌位置' },
-        { num: '02', name: '微笑闻香', desc: '像闻到花香一样微微挑起口腔后顶' },
-        { num: '03', name: '轻哼聚点', desc: '嘴唇轻合发出「嗯——」，找前额鼻梁微麻' },
+        { num: '02', name: '闻香抬顶', desc: '像闻到花香一样微微挑起口腔后顶并停住' },
+        { num: '03', name: '轻哼聚点', desc: '嘴唇轻合发出「嗯——」，摸到鼻翼微麻' },
         { num: '04', name: '打开转妈', desc: '保持酥麻位置不变，顺势张嘴转出「妈——」' },
         { num: '05', name: '带入歌词', desc: '把这种明亮又立体的共鸣带进副歌长音' }
       ],
@@ -839,7 +883,18 @@
       durationSec: 18,
       cameraView: 'larynx',
       audioPattern: 'bubble',
-      tactileCue: '完全放松像早上刚醒懒洋洋地发出「啊——（颗粒感咕噜声）」，再轻轻过渡到干净清晰的小声「啊——」，感受声音一下变集中且毫不费力。',
+      tactileCue: '完全放松像早上刚醒懒洋洋地发出颗粒感「哒哒哒」气泡音，不加任何力气自然过渡到清晰小声「啊——」，感受漏风声瞬间消失、声音变集中！',
+      contrast: {
+        wrongCue: '像对着冷玻璃哈热气一样唱「哈啊——」（全是沙沙漏风声，两秒就没气）',
+        rightCue: '先 1 秒懒洋洋气泡音「哒哒」再不加力滑入清晰「啊——」（省气又聚光）',
+        takeaway: '声带聚拢根本不用使劲夹嗓子，极小气流就能发出干净清亮的声音！',
+        wrongPose: { ribExpansion: 0.42, diaphragmHold: 0.30, closure: 0.18, ta: 0.24, ct: 0.35, softPalate: 0.45, voiced: true, amp: 0.36 }
+      },
+      selfChecks: [
+        '🫧 用极小气流顺利发出了像开水轻冒的颗粒气泡声',
+        '🎯 滑进清晰「啊——」时沙沙的漏风杂音明显变少',
+        '🪶 全程喉咙和脖子完全没有使劲硬夹的感觉'
+      ],
       steps: [
         { num: '01', name: '彻底放松', desc: '耸肩再猛地放下，下巴松弛微张' },
         { num: '02', name: '找气泡感', desc: '用极小气流发出像开水轻冒的「哒哒」声' },
@@ -854,11 +909,22 @@
       id: 'neck_shoulders',
       pill: '🧘 肩颈解绑',
       symptom: '一唱高音就耸肩、仰头、青筋暴起',
-      title: '20 秒「点头摇头」肩颈代偿解除',
+      title: '20 秒「慢摇头轻哼」肩颈代偿解除',
       durationSec: 20,
       cameraView: 'full',
       audioPattern: 'relax',
       tactileCue: '边轻声哼唱高音，边非常缓慢地左右微微摇头（像温柔说「没有没有」），只要你能轻松转头，就证明脖子外侧肌肉没有在偷偷帮倒忙！',
+      contrast: {
+        wrongCue: '双肩耸起、下巴往前上方伸直喊高音（立刻感到脖子两侧硬邦邦、转不动头）',
+        rightCue: '双肩像铅块落下、平视前方边极慢左右摇头边轻哼「呜——」（脖子彻底解绑）',
+        takeaway: '以后只要唱高音觉得吃力，立刻试着轻轻转一下头——转不动就抓到现行了！',
+        wrongPose: { ribExpansion: 0.42, diaphragmHold: 0.36, shoulderLift: 0.88, neckTension: 0.90, chinLift: 0.82, larynxHeight: 0.72, voiced: true, amp: 0.76 }
+      },
+      selfChecks: [
+        '⬇️ 吸气耸肩 1 秒后猛然彻底放落，记住双肩垂沉的感觉',
+        '↔️ 唱高音瞬间左右微转头 15°，脖子没有任何僵硬拉扯感',
+        '👀 全程目光平视前方，下巴没有偷偷往上抬'
+      ],
       steps: [
         { num: '01', name: '沉肩拉长', desc: '吸气耸肩 1 秒，呼气让双肩像铅块落下' },
         { num: '02', name: '微收下巴', desc: '后脑勺轻向上拔高，视线平视前方' },
@@ -870,6 +936,133 @@
       pose: { ribExpansion: 0.74, diaphragmHold: 0.76, neckTension: 0.02, shoulderLift: 0.01, chinLift: 0.0, larynxHeight: -0.04, ct: 0.62, ta: 0.44, closure: 0.56, softPalate: 0.76, voiced: true, amp: 0.66 }
     }
   ];
+
+  /* ------------------------------------------------------------------------
+     8 EVERYDAY VOCAL MISCONCEPTIONS INTERACTIVE ATLAS ("为什么听了建议还是不会？")
+     ------------------------------------------------------------------------ */
+  const MISCONCEPTIONS_8 = [
+    {
+      id: 'm1_throat',
+      num: '01',
+      tag: '最常见 · 高音痛点',
+      title: '高音卡嗓子、脖子酸紧、唱两句就累',
+      commonTrap: '常见建议：「打开喉咙！把喉结往下压！」',
+      whyFail: '普通人一听「压喉结」，就会用舌根往后硬按（像憋着吞口水），反而把咽喉通道堵死、声音更挤更闷。',
+      reflexCue: '假装开会困极了「悄悄闭嘴忍住一个哈欠」——那一秒喉结自动自然下沉、喉咙后壁变凉变宽，完全不需要主动去压！',
+      physicalProp: '✋ 食指极轻贴喉结 + 边唱边极慢左右摇头（能轻松转头 = 脖子没代偿）。',
+      wrongAction: '仰头看天花板、咧嘴喊「哎——」→ 喉结猛冲上去、脖子发硬。',
+      rightAction: '平视微收下巴、悄悄哈欠轻叹「呜——」→ 喉咙立刻空出一半。',
+      transferTip: '进歌曲高音句先启动「3步偷渡过关」：先用「呜」滑一遍锁定凉爽通道，再贴歌词。',
+      drillId: 'larynx'
+    },
+    {
+      id: 'm2_breath',
+      num: '02',
+      tag: '气息核心',
+      title: '唱长句气不够、后半句发抖或音高掉下来',
+      commonTrap: '常见建议：「用丹田发力！腹式呼吸把肚子鼓起来！」',
+      whyFail: '新手听到「用力」就会把肚子憋成铁板或猛吸一大口撑爆胸口，开口第一秒气全喷光，越憋越没气。',
+      reflexCue: '双手虎口卡在最下方两根肋骨外侧，轻咳两声「咳、咳」——手掌瞬间被往外顶开的那圈肌肉，才是真正的稳气支点！',
+      physicalProp: '📄 嘴前 10cm 拿一张纸巾发「嘶——」，让纸片稳稳斜 45° 不乱抖、同时腰两侧延迟回缩。',
+      wrongAction: '耸肩抬胸吸爆气，开口像泄气气球瞬间喷光。',
+      rightAction: '只吸 7 分满到腰侧，像慢放气轮胎一样把气匀到最后一个字。',
+      transferTip: '把歌里每个 `∨` 标成无声小吸气，最后 2 个字用小腹微微向里收稳托住。',
+      drillId: 'diaphragm'
+    },
+    {
+      id: 'm3_crack',
+      num: '03',
+      tag: '换声破音',
+      title: '一到副歌高音就破音、卡壳或突然断成假声',
+      commonTrap: '常见建议：「用混声！让环甲肌拉长声带！」',
+      whyFail: '大脑根本没有「环甲肌」的位置感；硬推厚重胸声冲到换声点就会直接撞墙破音。',
+      reflexCue: '模仿小奶狗委屈轻哼「呜～？」从低滑到高——委屈反射天然关闭挤压喉肌，几乎 100% 的普通人一次就能无破音滑上高音！',
+      physicalProp: '🥤 拿一根普通吸管插进半杯水里吹均匀连续泡泡并滑唱旋律，水的回压在物理上自动帮你无断层换挡！',
+      wrongAction: '大嗓门平嘴猛撞高音 → 撞墙破音或嗓子瞬间锁死。',
+      rightAction: '先把音量降一格、嘴唇微嘟圆轻滑上去 → 丝滑过坎毫无压力。',
+      transferTip: '先点「听两字」精听最难的 2 个高音字，再用「3步偷渡过关」从「呜」偷渡到原词。',
+      drillId: 'ct_ta'
+    },
+    {
+      id: 'm4_breathy',
+      num: '04',
+      tag: '质感单薄',
+      title: '声音发虚、漏气、像白开水没有抓耳质感',
+      commonTrap: '常见建议：「加强声带闭合！唱实一点！」',
+      whyFail: '普通人以为「闭合」就是猛夹嗓子大声喊，结果一改就变成卡喉咙、嗓子疼。',
+      reflexCue: '像刚起床懒洋洋叹气那样发出极轻的颗粒「哒哒哒」气泡音，不加任何力气顺势滑出清亮小声「啊——」。',
+      physicalProp: '🪞 手机录 3 秒干声对比：沙沙的漏风杂音消失了，声音省力却像聚光灯一样集中。',
+      wrongAction: '对着玻璃哈热气式唱「哈啊——」→ 全漏风、两秒没气。',
+      rightAction: '1 秒气泡音轻搭桥再滑出「啊——」→ 声带轻巧贴合、清亮不费力。',
+      transferTip: '主歌轻声段找「近距离对朋友清晰说话」的轻焦点，不靠大喊也能很有质感。',
+      drillId: 'closure'
+    },
+    {
+      id: 'm5_flat',
+      num: '05',
+      tag: '大白嗓克星',
+      title: '声音发扁、发白、闷在嘴里像喊麦不好听',
+      commonTrap: '常见建议：「抬起软腭！把声音送到眉心面罩里！」',
+      whyFail: '声音又不是气球，普通人不知道怎么「送」；硬往鼻子里挤反而唱出浓重鼻音。',
+      reflexCue: '闭嘴假装刚推开门闻到超香的烤红薯/桂花香深闻一下停住——软腭后顶已经完美撑起！',
+      physicalProp: '✋ 两指轻搭鼻翼两侧苹果肌哼「嗯——妈——」，指尖摸到明显酥麻震动就找对了立体共鸣点！',
+      wrongAction: '横向咧大嘴唱「哎——」→ 音色又扁又白又刺耳。',
+      rightAction: '微露上牙笑肌、竖圆口型发「嗯—哦—」→ 音色瞬间立体有磁感。',
+      transferTip: '唱「大、爱、海、光」等开口大高音时，悄悄带三分「哦」的竖圆口型。',
+      drillId: 'soft_palate'
+    },
+    {
+      id: 'm6_jaw',
+      num: '06',
+      tag: '咬字僵硬',
+      title: '咬字僵硬、像含着东西吞音、下巴跟着每个字乱敲',
+      commonTrap: '常见建议：「放松下巴和舌头！」',
+      whyFail: '越被提醒「放松」，注意力越死盯下巴，反而越僵硬；说话习惯让声母咬得太死太久。',
+      reflexCue: '上下后槽牙之间始终悄悄留出一根小指宽的空隙，下巴像挂坠自然垂着，只靠舌尖和嘴唇像羽毛一样轻碰字头。',
+      physicalProp: '✋ 两指轻扶耳垂前方的下颌关节，唱「啊—哦—啊」检查下巴是否顺滑垂落、不往前伸。',
+      wrongAction: '咬紧牙关、每个字用力嚼动下巴且舌根往后缩 → 声音闷在嗓子眼。',
+      rightAction: '10% 轻声母一碰就过 + 90% 留给顺滑长元音 → 咬字清晰又松弛。',
+      transferTip: '用「3步偷渡过关」的第 2 步纯母音先唱通顺，第 3 步把字头轻轻贴上去。',
+      drillId: 'larynx'
+    },
+    {
+      id: 'm7_pitch',
+      num: '07',
+      tag: '音准与调性',
+      title: '总觉得自己跑调、录下来比伴奏偏低或发飘',
+      commonTrap: '常见建议：「多听伴奏跟着唱准！」',
+      whyFail: '颅骨传导会欺骗自己的耳朵；而且 80% 所谓「跑调」其实是**硬唱了超出自己音域的歌手原调**，高音够不到被迫唱低！',
+      reflexCue: '先点击右上角「音域校准」找到自己的舒适区并一键降 2–4 个半音，再听「人声哼唱」单音找到声音融为一体的感觉。',
+      physicalProp: '📈 打开「3拍倒计时跟唱」，直接盯着歌词上的**实时音准光带**（绿=准、黄=偏高/偏低），肉眼校准最直观！',
+      wrongAction: '死磕歌手原调，高音硬够不到自动唱平/偏低，误以为自己五音不全。',
+      rightAction: '降到舒适调性 + 看着实时音高光轨微调 → 一遍就能唱准 80% 以上。',
+      transferTip: '永远先降调到舒服区间、开「0.75×」慢速唱准，再逐步调回原速。',
+      drillId: 'ct_ta'
+    },
+    {
+      id: 'm8_rhythm',
+      num: '08',
+      tag: '节奏与气口',
+      title: '一开口就抢拍或慢半拍、一紧张就彻底忘了换气',
+      commonTrap: '常见建议：「跟着节拍稳住、别紧张！」',
+      whyFail: '普通人只把「唱歌词」算进节奏，忘了把「吸气」提前放进拍子里——唱完才慌张大喘气，下一句必然慢半拍！',
+      reflexCue: '把吸气当成音乐里的「隐形第 4 拍后半拍」：提前半拍像看到惊喜一样无声小吸气，双脚微宽站稳、膝盖别锁死。',
+      physicalProp: '🥁 开启「3拍倒计时跟唱」或「伴奏外放同步提词器」，看着 4 个节拍光点把吸气踩进节奏里！',
+      wrongAction: '等下一句歌词亮了才慌张大口吸气 → 必抢拍或拖拍、肩颈紧绷。',
+      rightAction: '听完「3·2·1」第 3 拍轻轻腰侧吸气，准时松弛吐出第一字。',
+      transferTip: '新学一首热门歌，先用 `0.75×` 慢速 + `A-B` 单句循环踩稳气口，再连成整段。',
+      drillId: 'diaphragm'
+    }
+  ];
+
+  function getStepVowel(ch, mark) {
+    if (mark === '○') return '哦';
+    if (!ch) return '哦';
+    if ('呜五无雾路书珠突如都'.includes(ch)) return '呜';
+    if ('一你里起底迷泥气微飞'.includes(ch)) return '衣';
+    if ('大爱海来开白在再改'.includes(ch)) return '啊';
+    return '哦';
+  }
 
   /* ------------------------------------------------------------------------
      VocalScore v1.0 Adapter (Converts server /api/songs or parsed JSON -> Studio Song)
@@ -1145,11 +1338,13 @@
     VOICE_PRESETS,
     MARK_MEANINGS,
     DRILLS,
+    MISCONCEPTIONS_8,
     ORGAN_CARDS,
     CURATED_SONGS: [SONG_SHANHAI],
     HOT_TEMPLATES,
     midiToName,
     midiToHz,
+    getStepVowel,
     adaptVocalScoreJson,
     getHardestTwoWordIndex,
     sampleAnatomyState

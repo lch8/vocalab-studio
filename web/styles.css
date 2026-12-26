@@ -1594,6 +1594,424 @@ body.mode-pro .pro-only-block {
   display: block;
 }
 
+/* ==========================================================================
+   Vocalab 3.5 Kinesthetic Awakening Engine:
+   1) 3-Step Lyric Transfer Bridge  2) 6s Wrong-vs-Right Contrast Lab & Self-Checks
+   3) 8 Everyday Vocal Misconceptions Interactive Atlas
+   ========================================================================== */
+.bridge-bar {
+  display: none;
+  flex-direction: column;
+  gap: 7px;
+  padding: 9px 11px;
+  margin-bottom: 9px;
+  border-radius: 11px;
+  background: color-mix(in srgb, var(--primary-soft) 68%, var(--bg-elev) 32%);
+  border: 1px solid var(--border-strong);
+}
+
+.bridge-bar.show {
+  display: flex;
+}
+
+.bridge-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.bridge-steps {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+
+.bridge-step-pill {
+  padding: 4px 9px;
+  font-size: 12px;
+  border-radius: 999px;
+  background: var(--bg-elev);
+  color: var(--muted);
+  border: 1px solid var(--border);
+}
+
+.bridge-step-pill.active {
+  background: var(--primary);
+  color: var(--primary-fg);
+  border-color: transparent;
+  font-weight: 700;
+}
+
+.bridge-step-pill.passed {
+  background: var(--green-soft);
+  color: var(--green);
+  border-color: rgba(16, 185, 129, 0.36);
+}
+
+.bridge-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.bridge-tip {
+  font-size: 12.5px;
+  color: var(--fg);
+  line-height: 1.45;
+}
+
+.c-char.bridge-vowel {
+  color: var(--primary);
+  text-shadow: 0 0 12px rgba(34, 211, 238, 0.32);
+}
+
+.c-vowel-hint {
+  font-size: 10px;
+  line-height: 1.1;
+  padding: 1px 5px;
+  border-radius: 999px;
+  background: var(--green-soft);
+  color: var(--green);
+  font-weight: 700;
+  margin-top: 1px;
+}
+
+/* Tab 3 Top Switch + 6s Contrast Lab + Tactile Self-Checks */
+.drills-header-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+}
+
+.selfcheck-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px dashed rgba(16, 185, 129, 0.28);
+  font-size: 12px;
+}
+
+.selfcheck-list {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  margin-top: 6px;
+}
+
+.selfcheck-item {
+  width: 100%;
+  justify-content: flex-start;
+  text-align: left;
+  white-space: normal;
+  padding: 6px 9px;
+  font-size: 12px;
+  line-height: 1.4;
+  background: var(--bg-elev);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  color: var(--fg);
+}
+
+.selfcheck-item.checked {
+  background: color-mix(in srgb, var(--green-soft) 72%, var(--bg-elev) 28%);
+  border-color: rgba(16, 185, 129, 0.55);
+  color: var(--fg);
+}
+
+.selfcheck-box {
+  width: 16px;
+  height: 16px;
+  border-radius: 4px;
+  border: 1.5px solid var(--muted);
+  display: inline-grid;
+  place-items: center;
+  font-size: 11px;
+  font-weight: 800;
+  flex-shrink: 0;
+}
+
+.selfcheck-item.checked .selfcheck-box {
+  background: var(--green);
+  border-color: var(--green);
+  color: #031912;
+}
+
+.contrast-card {
+  padding: 10px 12px;
+  border-radius: 11px;
+  background: var(--bg-elev);
+  border: 1px solid var(--border-strong);
+  margin-bottom: 10px;
+}
+
+.contrast-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 7px;
+}
+
+.contrast-cols {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.contrast-box {
+  padding: 8px 10px;
+  border-radius: 9px;
+  font-size: 12px;
+  line-height: 1.45;
+  border: 1px solid var(--border);
+  background: var(--card);
+  transition: border-color 0.16s ease, box-shadow 0.16s ease, transform 0.16s ease;
+}
+
+.contrast-box.wrong {
+  border-color: rgba(239, 68, 68, 0.28);
+  background: color-mix(in srgb, var(--red-soft) 45%, var(--card) 55%);
+}
+
+.contrast-box.right {
+  border-color: rgba(16, 185, 129, 0.28);
+  background: color-mix(in srgb, var(--green-soft) 45%, var(--card) 55%);
+}
+
+.contrast-box.wrong.active-phase {
+  border-color: var(--red);
+  box-shadow: 0 0 0 2px rgba(239, 68, 68, 0.28);
+  transform: translateY(-1px);
+}
+
+.contrast-box.right.active-phase {
+  border-color: var(--green);
+  box-shadow: 0 0 0 2px rgba(16, 185, 129, 0.30);
+  transform: translateY(-1px);
+}
+
+.contrast-box strong {
+  display: block;
+  margin-bottom: 2px;
+  font-size: 12px;
+}
+
+.contrast-box.wrong strong { color: var(--red); }
+.contrast-box.right strong { color: var(--green); }
+
+.contrast-progress-track {
+  height: 5px;
+  border-radius: 999px;
+  background: var(--card-2);
+  overflow: hidden;
+  margin-bottom: 8px;
+}
+
+.contrast-progress-fill {
+  height: 100%;
+  width: 0%;
+  background: linear-gradient(90deg, var(--red) 0%, var(--amber) 45%, var(--green) 100%);
+  transition: width 0.08s linear;
+}
+
+.contrast-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.contrast-result {
+  display: none;
+  margin-top: 9px;
+  padding-top: 9px;
+  border-top: 1px solid var(--border);
+}
+
+.contrast-result.show {
+  display: block;
+}
+
+.contrast-bars {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-bottom: 7px;
+}
+
+.cbar-card {
+  padding: 7px 9px;
+  border-radius: 8px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  font-size: 11.5px;
+}
+
+.cbar-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 4px;
+}
+
+.cbar-track {
+  flex: 1;
+  height: 7px;
+  border-radius: 999px;
+  background: var(--card-2);
+  overflow: hidden;
+}
+
+.cbar-fill-red {
+  height: 100%;
+  background: var(--red);
+  border-radius: 999px;
+}
+
+.cbar-fill-green {
+  height: 100%;
+  background: var(--green);
+  border-radius: 999px;
+}
+
+.contrast-takeaway {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--green);
+  background: var(--green-soft);
+  border: 1px solid rgba(16, 185, 129, 0.34);
+  border-radius: 8px;
+  padding: 6px 9px;
+}
+
+/* 8 Everyday Vocal Misconceptions Interactive Atlas */
+.atlas-banner {
+  padding: 11px 14px;
+  margin-bottom: 12px;
+  border-radius: var(--radius);
+  background: linear-gradient(90deg, color-mix(in srgb, var(--primary-soft) 72%, var(--card) 28%), var(--card));
+  border: 1px solid var(--border-strong);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.atlas-grid {
+  display: grid;
+  grid-template-columns: minmax(270px, 0.94fr) minmax(0, 1.38fr);
+  gap: 12px;
+  align-items: start;
+}
+
+.atlas-list {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.atlas-item {
+  width: 100%;
+  text-align: left;
+  justify-content: flex-start;
+  align-items: flex-start;
+  white-space: normal;
+  padding: 10px 12px;
+  border-radius: 11px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  gap: 10px;
+}
+
+.atlas-item:hover {
+  border-color: var(--border-strong);
+}
+
+.atlas-item.active {
+  background: var(--primary-soft);
+  border-color: var(--primary);
+}
+
+.atlas-num {
+  font-family: var(--mono);
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--primary);
+  background: var(--bg-elev);
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  padding: 2px 6px;
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.atlas-item-body {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.atlas-item-title {
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--fg);
+  line-height: 1.35;
+}
+
+.atlas-detail-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.atlas-block {
+  padding: 10px 12px;
+  border-radius: 10px;
+  font-size: 13px;
+  line-height: 1.55;
+  border: 1px solid var(--border);
+  background: var(--bg-elev);
+}
+
+.atlas-block strong {
+  display: block;
+  margin-bottom: 3px;
+  font-size: 12.5px;
+}
+
+.atlas-block.trap {
+  border-color: rgba(239, 68, 68, 0.34);
+  background: color-mix(in srgb, var(--red-soft) 50%, var(--bg-elev) 50%);
+}
+.atlas-block.trap strong { color: var(--red); }
+
+.atlas-block.reflex {
+  border-color: rgba(16, 185, 129, 0.36);
+  background: color-mix(in srgb, var(--green-soft) 55%, var(--bg-elev) 45%);
+}
+.atlas-block.reflex strong { color: var(--green); }
+
+.atlas-block.prop {
+  border-color: var(--border-strong);
+  background: color-mix(in srgb, var(--primary-soft) 50%, var(--bg-elev) 50%);
+}
+.atlas-block.prop strong { color: var(--primary); }
+
 /* Mobile Sticky Transport */
 .mobile-transport {
   display: none;
@@ -1606,7 +2024,8 @@ body.mode-pro .pro-only-block {
   .teach-grid,
   .studio-grid,
   .drill-grid,
-  .import-split {
+  .import-split,
+  .atlas-grid {
     grid-template-columns: 1fr;
   }
   .hot-grid {
@@ -1640,7 +2059,9 @@ body.mode-pro .pro-only-block {
   .app-shell {
     padding: 10px 10px 76px;
   }
-  .hot-grid {
+  .hot-grid,
+  .contrast-cols,
+  .contrast-bars {
     grid-template-columns: 1fr;
   }
   .dsp-grid {
@@ -1665,6 +2086,14 @@ body.mode-pro .pro-only-block {
   }
   .voice-preset-grid {
     grid-template-columns: 1fr;
+  }
+  .toast {
+    bottom: 68px;
+    max-width: calc(100vw - 24px);
+    white-space: normal;
+    text-align: center;
+    border-radius: 14px;
+    padding: 8px 14px;
   }
   .mobile-transport {
     display: flex;
