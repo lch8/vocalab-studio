@@ -3,10 +3,10 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>声境 · Vocalab Studio 8.0 — 极简五关练唱 + 动态发力示意</title>
+  <title>声境 · Vocalab Studio 9.0 — 五关实时体感小游戏 + 照镜子练唱</title>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%2322d3ee'/%3E%3Cstop offset='1' stop-color='%2310b981'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='url(%23g)'/%3E%3Ctext x='32' y='44' font-size='34' font-weight='800' text-anchor='middle' fill='%2304131c' font-family='sans-serif'%3E%E5%A3%B0%3C/text%3E%3C/svg%3E" />
-  <meta name="description" content="按 5 关难度拆解流行歌唱法：每关聚焦大尺寸歌词主舞台、针对性技巧与动态医学发力示意图，折叠冗余控件保持界面极致清爽。" />
-  <link rel="stylesheet" href="./styles.css?v=8.0" />
+  <meta name="description" content="按 5 关难度拆解流行歌唱法：实时声学物理反馈小游戏（吹不灭的蜡烛、喉部防挤红绿灯、音准光球轨道、眉心聚光环）+ 纯本地照镜子防仰头耸肩。" />
+  <link rel="stylesheet" href="./styles.css?v=9.0" />
 </head>
 <body>
   <!-- ====================================================================
@@ -18,7 +18,7 @@
         <div class="brand-mark" aria-hidden="true">声</div>
         <div class="brand-text">
           <span class="brand-title">声境 · Vocalab</span>
-          <span class="brand-sub">五关极简练唱 · 8.0</span>
+          <span class="brand-sub">五关体感练唱 · 9.0</span>
         </div>
       </div>
 
@@ -129,118 +129,41 @@
 
       <!-- ================================================================
            MAIN 3-HERO ZEN WORKSPACE (~88% of Viewport!)
-           Left: 1 Big Animated Stage Diagram + Slim Collapsible Video Dock
+           Left: Real-Time Physics Feedback Mini-Game + Local Mirror Coach + Slim Video Dock
            Right: Large Hero Lyric Contour + Dedicated Stage Technique Card
            ================================================================ -->
       <div class="zen-hero-grid">
-        <!-- LEFT HERO: ONE LARGE ANIMATED ANATOMY SCHEMATIC + COMPACT COLLAPSIBLE REAL VOCAL -->
-        <aside class="zen-left" aria-label="本关动态发力示意图与原唱">
-          <div id="heroAnimCard" class="card hero-anim-card">
+        <!-- LEFT HERO: REAL-TIME ACOUSTIC PHYSICS MINI-GAME + OPTIONAL LOCAL MIRROR -->
+        <aside class="zen-left" aria-label="本关实时体感反馈小游戏与本地照镜子">
+          <div id="heroCoachCard" class="card hero-coach-card">
             <div class="hero-anim-head">
               <div class="hero-anim-title-wrap">
-                <strong id="heroAnimTitle" class="hero-anim-title">🎯 肩颈松垂 · 中音稳准示意</strong>
-                <span id="heroAnimPct" class="badge badge-cyan">松弛 94%</span>
+                <strong id="heroGameTitle" class="hero-anim-title">🎯 音准光球轨道</strong>
+                <span id="heroGameBadge" class="badge badge-cyan">贴绿线稳滑</span>
                 <span id="teach3DSyncBadge" class="badge badge-green">就绪</span>
               </div>
-              <div style="display:flex;align-items:center;gap:4px;">
-                <button id="btnHeroResetPhrase" class="btn-xs btn-ghost" style="display:none;" title="恢复查看本关整句发力示意">↩ 整句</button>
-                <button id="btnAnimPause" class="btn-xs btn-ghost" title="暂停或恢复示意图动画">⏸</button>
-                <button id="btnModelInfo" class="btn-xs btn-ghost" aria-label="医学模型来源与声学依据" title="查看医学图谱来源 (CC BY 4.0) 与声学说明">ⓘ</button>
+              <div class="coach-head-actions">
+                <button id="btnGameDemo" class="btn-xs btn-ghost" title="6秒看懂：先演做错什么样，再演做对什么样">▶ 演一遍</button>
+                <button id="btnHeroMirror" class="btn-xs" title="打开纯本地前置摄像头照镜子（叠加下巴线与双肩线，不上传画面）">🪞 照镜子</button>
               </div>
             </div>
 
-            <!-- BIG LIVING BIOMECHANICAL ANIMATION STAGE -->
-            <div id="heroAnimStage" class="hero-anim-stage" role="button" tabindex="0" aria-label="点击查看当前发力部位 3 秒手感自检">
-              <img id="heroAnimImg" class="hero-anim-img" src="./assets/layer_posture.webp" alt="当前关卡发力医学透视示意图" loading="eager" />
+            <!-- 60FPS REAL-TIME PHYSICS MINI-GAME + OPTIONAL MIRROR OVERLAY STAGE -->
+            <div id="heroCoachStage" class="hero-coach-stage" aria-label="本关实时声学反馈小游戏画布">
+              <video id="heroMirrorVideo" class="hero-mirror-video" autoplay muted playsinline></video>
+              <canvas id="coachGameCanvas" class="coach-game-canvas"></canvas>
 
-              <svg id="heroAnimSvg" class="hero-anim-svg" viewBox="0 0 360 250" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
-                <!-- STAGE 1: Posture & Neck Relaxation Animated Overlay -->
-                <g id="animGroupPosture" class="anim-group show">
-                  <line id="heroChinLine" x1="106" y1="64" x2="254" y2="64" stroke="#22d3ee" stroke-width="2.4" stroke-dasharray="6 4" class="anim-calm-pulse" />
-                  <circle cx="106" cy="64" r="3.5" fill="#22d3ee" />
-                  <circle cx="254" cy="64" r="3.5" fill="#22d3ee" />
-                  <circle id="heroNeckAuraL" cx="148" cy="126" r="18" fill="rgba(16,185,129,0.16)" stroke="#10b981" stroke-width="1.8" class="anim-aura-breathe" />
-                  <circle id="heroNeckAuraR" cx="212" cy="126" r="18" fill="rgba(16,185,129,0.16)" stroke="#10b981" stroke-width="1.8" class="anim-aura-breathe" />
-                  <g class="anim-shoulder-drop">
-                    <line x1="76" y1="130" x2="76" y2="184" stroke="#38bdf8" stroke-width="3.6" stroke-linecap="round" />
-                    <polyline points="66,172 76,186 86,172" fill="none" stroke="#38bdf8" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" />
-                    <line x1="284" y1="130" x2="284" y2="184" stroke="#38bdf8" stroke-width="3.6" stroke-linecap="round" />
-                    <polyline points="274,172 284,186 294,172" fill="none" stroke="#38bdf8" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" />
-                  </g>
-                </g>
-
-                <!-- STAGE 2: Diaphragm & 360 Lower-Rib Breath Support Animated Overlay -->
-                <g id="animGroupBreath" class="anim-group">
-                  <path id="heroAirStream" d="M 180 176 L 180 46" fill="none" stroke="#67e8f9" stroke-width="3" stroke-dasharray="7 7" stroke-linecap="round" class="anim-flow-up" />
-                  <polyline points="172,56 180,44 188,56" fill="none" stroke="#67e8f9" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" />
-                  <path id="heroDiaphArc" d="M 96 184 Q 180 144 264 184" fill="none" stroke="#10b981" stroke-width="4" stroke-dasharray="7 4" stroke-linecap="round" class="anim-diaph-flex" />
-                  <g class="anim-rib-left">
-                    <line x1="122" y1="154" x2="54" y2="154" stroke="#22d3ee" stroke-width="3.6" stroke-linecap="round" />
-                    <polyline points="66,144 52,154 66,164" fill="none" stroke="#22d3ee" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" />
-                  </g>
-                  <g class="anim-rib-right">
-                    <line x1="238" y1="154" x2="306" y2="154" stroke="#22d3ee" stroke-width="3.6" stroke-linecap="round" />
-                    <polyline points="294,144 308,154 294,164" fill="none" stroke="#22d3ee" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" />
-                  </g>
-                </g>
-
-                <!-- STAGE 3: Neutral-Low Larynx & CT High-Note Stretch Animated Overlay -->
-                <g id="animGroupLarynx" class="anim-group">
-                  <line id="heroLarynxRef" x1="56" y1="142" x2="304" y2="142" stroke="#10b981" stroke-width="2.4" stroke-dasharray="6 5" />
-                  <circle cx="56" cy="142" r="4" fill="#10b981" />
-                  <circle cx="304" cy="142" r="4" fill="#10b981" />
-                  <circle cx="180" cy="112" r="18" fill="none" stroke="#f59e0b" stroke-width="2" class="anim-wave-ring" />
-                  <circle cx="180" cy="112" r="30" fill="none" stroke="#22d3ee" stroke-width="1.5" class="anim-wave-ring-delay" />
-                  <g class="anim-ct-left">
-                    <line x1="142" y1="112" x2="86" y2="112" stroke="#f59e0b" stroke-width="3.6" stroke-linecap="round" />
-                    <polyline points="98,103 84,112 98,121" fill="none" stroke="#f59e0b" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" />
-                  </g>
-                  <g class="anim-ct-right">
-                    <line x1="218" y1="112" x2="274" y2="112" stroke="#f59e0b" stroke-width="3.6" stroke-linecap="round" />
-                    <polyline points="262,103 276,112 262,121" fill="none" stroke="#f59e0b" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" />
-                  </g>
-                </g>
-
-                <!-- STAGE 4: Lifting Soft Palate & Forehead Mask Resonance Animated Overlay -->
-                <g id="animGroupTract" class="anim-group">
-                  <g class="anim-palate-lift">
-                    <path id="heroPalateArc" d="M 136 116 Q 186 74 238 96" fill="none" stroke="#c084fc" stroke-width="4" stroke-linecap="round" />
-                    <polyline points="176,74 186,62 196,74" fill="none" stroke="#c084fc" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" />
-                  </g>
-                  <path d="M 156 206 Q 162 142 224 88 L 284 68" fill="none" stroke="#22d3ee" stroke-width="3.2" stroke-dasharray="7 6" stroke-linecap="round" class="anim-flow-up" />
-                  <circle cx="288" cy="66" r="14" fill="rgba(34,211,238,0.22)" stroke="#22d3ee" stroke-width="2" class="anim-wave-ring" />
-                  <circle cx="288" cy="66" r="5.5" fill="#22d3ee" />
-                  <ellipse cx="268" cy="144" rx="11" ry="17" fill="rgba(192,132,252,0.12)" stroke="#c084fc" stroke-width="2" stroke-dasharray="4 3" class="anim-calm-pulse" />
-                </g>
-              </svg>
-
-              <!-- Stage 5 Live 4-Layer Coordination Strip (Only shown on Stage 5!) -->
-              <div id="heroStage5Bars" class="hero-stage5-bars" style="display:none;">
-                <span id="s5Breath">气息 81%</span>
-                <span id="s5Larynx">声带 74%</span>
-                <span id="s5Tract">共鸣 78%</span>
-                <span id="s5Posture">肩颈 94%</span>
-              </div>
-
-              <!-- Calm Bottom Action Caption -->
-              <div class="hero-anim-caption-bar">
-                <span id="heroAnimCaption" class="hero-anim-caption">双肩自然下沉、视线平视，颈侧柔软零紧绷</span>
-                <span class="hero-anim-tap-hint">点击看自检</span>
+              <!-- Floating Mirror Calibration Strip (Shown only when Mirror is ON) -->
+              <div id="heroMirrorHud" class="hero-mirror-hud" style="display:none;">
+                <span id="heroMirrorAlert" class="badge badge-green">🪞 姿势平稳 · 本地处理不上传</span>
+                <button id="btnHeroMirrorRecalib" class="btn-xs btn-ghost" title="以当前放松坐姿重设下巴与双肩基准线">🎯 重定基线</button>
               </div>
             </div>
 
-            <!-- In-Place 3-Second Touch Self-Check Popover -->
-            <div id="organPopover" class="organ-popover" role="dialog" aria-label="部位发力速查">
-              <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:5px;">
-                <strong id="opTitle" style="font-size:13.5px;"></strong>
-                <button id="btnCloseOrganPop" class="btn-xs btn-ghost" style="padding:2px 7px;">✕</button>
-              </div>
-              <span id="opBadge" class="badge badge-cyan" style="margin-bottom:6px;"></span>
-              <div id="opFeel" style="font-size:12.5px;color:var(--fg);margin-bottom:5px;"></div>
-              <div id="opMistake" style="font-size:12px;color:var(--amber);margin-bottom:8px;"></div>
-              <div style="display:flex;gap:6px;justify-content:flex-end;">
-                <button id="btnOpGoDrill" class="btn-xs btn-green">去练专项 →</button>
-              </div>
+            <!-- Slim Live Action Bar -->
+            <div class="coach-bottom-bar">
+              <span id="heroGameStatus" class="coach-status-text">点「🎙 开麦试玩」或右侧「跟唱体检」：把光球稳在绿色目标音高带内</span>
+              <button id="btnHeroLiveMic" class="btn-xs btn-primary" title="立即开启麦克风实时玩本关反馈小游戏">🎙 开麦试玩</button>
             </div>
           </div>
 
@@ -330,7 +253,7 @@
             <div class="phrase-meta-row">
               <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;min-width:0;">
                 <span id="teachPhraseBadge" class="badge badge-cyan">第 01 句 · 主歌</span>
-                <span class="badge" id="teachWordTip">点任意字听音高并看左侧动态示意</span>
+                <span class="badge" id="teachWordTip">点任意字听音高 · 开麦看左侧实时反馈</span>
               </div>
               <button id="btnToggleMastered" class="btn-xs btn-ghost">○ 已学会</button>
             </div>
@@ -444,10 +367,11 @@
         <div id="anatomyLayersBoard" class="card layers-board" aria-label="四层发力解剖图谱同步展示">
           <div class="layers-board-head">
             <div class="layers-board-title-group">
-              <strong style="font-size:13px;">🧬 4 层发力全景图谱</strong>
+              <strong style="font-size:13px;">🧬 4 层发力全景图谱（可选原理参考）</strong>
               <span id="layersFocusBadge" class="badge badge-cyan">第 1 关 · 顺耳起步</span>
               <button id="btnLayersResetPhrase" class="btn-xs btn-ghost" style="display:none;">↩ 整句</button>
             </div>
+            <button id="btnModelInfo" class="btn-xs btn-ghost" aria-label="医学模型来源与声学依据" title="查看医学图谱来源 (CC BY 4.0) 与声学说明">ⓘ 医学依据</button>
           </div>
 
           <div class="layers-grid">
@@ -537,6 +461,20 @@
                 <div id="layerCuePosture" class="layer-cue">高音下巴微收，脖子两侧柔软不发硬</div>
               </div>
             </button>
+          </div>
+
+          <!-- In-Place 3-Second Touch Self-Check Popover (Tab 2 Anatomy Reference) -->
+          <div id="organPopover" class="organ-popover" role="dialog" aria-label="部位发力速查">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:5px;">
+              <strong id="opTitle" style="font-size:13.5px;"></strong>
+              <button id="btnCloseOrganPop" class="btn-xs btn-ghost" style="padding:2px 7px;">✕</button>
+            </div>
+            <span id="opBadge" class="badge badge-cyan" style="margin-bottom:6px;"></span>
+            <div id="opFeel" style="font-size:12.5px;color:var(--fg);margin-bottom:5px;"></div>
+            <div id="opMistake" style="font-size:12px;color:var(--amber);margin-bottom:8px;"></div>
+            <div style="display:flex;gap:6px;justify-content:flex-end;">
+              <button id="btnOpGoDrill" class="btn-xs btn-green">去练专项 →</button>
+            </div>
           </div>
         </div>
       </div>
@@ -995,8 +933,8 @@
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
   <!-- Zero External CDN Dependencies · Zero Runtime WebGL Overhead -->
-  <script src="./songs_data.js?v=8.0"></script>
-  <script src="./dsp_engine.js?v=8.0"></script>
-  <script src="./app.js?v=8.0"></script>
+  <script src="./songs_data.js?v=9.0"></script>
+  <script src="./dsp_engine.js?v=9.0"></script>
+  <script src="./app.js?v=9.0"></script>
 </body>
 </html>

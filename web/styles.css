@@ -3533,3 +3533,179 @@ body.mode-pro .pro-only-block {
   }
 }
 
+/* ============================================================================
+   Vocalab 9.0: Real-Time Acoustic Physics Mini-Game + Local Mirror Coach Stage
+   ============================================================================ */
+.hero-coach-card {
+  position: relative;
+  padding: 12px 13px 11px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.coach-head-actions {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-shrink: 0;
+}
+
+.hero-coach-stage {
+  position: relative;
+  width: 100%;
+  height: 404px;
+  border-radius: 13px;
+  overflow: hidden;
+  background: radial-gradient(circle at 50% 42%, #112744 0%, #071324 68%, #040a14 100%);
+  border: 1px solid var(--border);
+  transition: height 0.22s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+[data-theme="light"] .hero-coach-stage {
+  background: radial-gradient(circle at 50% 42%, #132c4c 0%, #0b192d 72%, #060f1d 100%);
+}
+
+.zen-left.video-open .hero-coach-stage {
+  height: 222px;
+}
+
+.hero-coach-stage.alert-stage {
+  border-color: rgba(239, 68, 68, 0.85);
+  box-shadow: 0 0 0 2px rgba(239, 68, 68, 0.28);
+}
+
+.hero-coach-stage.ok-stage {
+  border-color: rgba(16, 185, 129, 0.72);
+  box-shadow: 0 0 0 2px rgba(16, 185, 129, 0.18);
+}
+
+.hero-mirror-video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transform: scaleX(-1);
+  display: none;
+  background: #040a14;
+}
+
+.hero-coach-stage.mirror-on .hero-mirror-video {
+  display: block;
+}
+
+.coach-game-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  pointer-events: none;
+}
+
+.hero-mirror-hud {
+  position: absolute;
+  top: 9px;
+  left: 9px;
+  right: 9px;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.hero-mirror-hud .badge {
+  backdrop-filter: blur(8px);
+  background: rgba(6, 16, 30, 0.78);
+}
+
+.hero-mirror-hud button {
+  backdrop-filter: blur(8px);
+  background: rgba(6, 16, 30, 0.72);
+  color: #e6f2ff;
+  border-color: rgba(148, 163, 184, 0.35);
+}
+
+.coach-bottom-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 28px;
+}
+
+.coach-status-text {
+  font-size: 12px;
+  color: var(--muted);
+  line-height: 1.35;
+  flex: 1;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.coach-status-text.status-ok {
+  color: var(--green);
+  font-weight: 600;
+}
+
+.coach-status-text.status-warn {
+  color: var(--amber);
+  font-weight: 600;
+}
+
+.coach-status-text.status-danger {
+  color: var(--red);
+  font-weight: 700;
+}
+
+#btnHeroLiveMic {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+#btnHeroLiveMic.active-rec {
+  background: linear-gradient(135deg, #ef4444, #dc2626);
+  border-color: #f87171;
+  color: #fff;
+}
+
+#btnHeroMirror.btn-active,
+#btnGameDemo.btn-active {
+  background: var(--primary-soft);
+  border-color: var(--primary);
+  color: var(--primary);
+}
+
+@media (max-width: 1040px) {
+  .hero-coach-stage,
+  .zen-left.video-open .hero-coach-stage {
+    height: 268px;
+  }
+}
+
+@media (max-width: 720px) {
+  .hero-coach-card {
+    padding: 9px 10px 10px;
+    gap: 6px;
+  }
+  #heroGameBadge {
+    display: none;
+  }
+  .coach-head-actions button {
+    padding: 3px 7px;
+    font-size: 11px;
+  }
+  .hero-coach-stage,
+  .zen-left.video-open .hero-coach-stage {
+    height: 244px;
+  }
+  .coach-status-text {
+    font-size: 11.5px;
+  }
+}
+
+

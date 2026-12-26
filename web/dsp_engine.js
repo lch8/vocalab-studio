@@ -1008,19 +1008,53 @@
       this.canvas.width = 64;
       this.canvas.height = 48;
       this.ctx = this.canvas.getContext('2d', { willReadFrequently: true });
-      this.baseY = null;
-      this.state = { shoulderLift: 0.04, chinLift: 0.03 };
+      this.baseHeadY = null;
+      this.baseShoulderY = null;
+      this.calibFrames = 0;
+      this.state = { shoulderLift: 0.04, chinLift: 0.03, headNormY: 0.36, shoulderNormY: 0.76, calibrated: false };
     }
 
-    async start() {
-      if (this.active) return true;
+    attachVideo(videoEl) {
+      if (this.videoEl && this.videoEl !== videoEl) {
+        try { this.videoEl.srcObject = null; } catch (_) {}
+      }
+      this.videoEl = videoEl;
+      if (this.active && this.stream && this.videoEl) {
+        this.videoEl.srcObject = this.stream;
+        this.videoEl.play().catch(() => {});
+      }
+    }
+
+    recalibrate() {
+      this.baseHeadY = null;
+      this.baseShoulderY = null;
+      this.calibFrames = 0;
+      this.state.shoulderLift = 0.03;
+      this.state.chinLift = 0.03;
+      this.state.calibrated = false;
+    }
+
+    async start(videoEl) {
+      if (videoEl) this.videoEl = videoEl;
+      if (this.active) {
+        if (this.videoEl && this.stream && this.videoEl.srcObject !== this.stream) {
+          this.videoEl.srcObject = this.stream;
+          await this.videoEl.play().catch(() => {});
+        }
+        return true;
+      }
       if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
         throw new Error('当前浏览器不支持摄像头检测。');
       }
-      this.stream = await navigator.mediaDevices.getUserMedia({ video: { width: 320, height: 240, facingMode: 'user' } });
-      this.videoEl.srcObject = this.stream;
-      await this.videoEl.play();
-      this.baseY = null;
+      this.stream = await navigator.mediaDevices.getUserMedia({
+        video: { width: { ideal: 640 }, height: { ideal: 480 }, facingMode: 'user' },
+        audio: false
+      });
+      if (this.videoEl) {
+        this.videoEl.srcObject = this.stream;
+        await this.videoEl.play();
+      }
+      this.recalibrate();
       this.active = true;
       return true;
     }
@@ -1029,21 +1063,48 @@
       if (!this.active || !this.videoEl || this.videoEl.readyState < 2) return this.state;
       this.ctx.drawImage(this.videoEl, 0, 0, 64, 48);
       const img = this.ctx.getImageData(0, 0, 64, 48).data;
-      let wSum = 0, ySum = 0;
-      for (let y = 6; y < 44; y++) {
-        for (let x = 14; x < 50; x++) {
-          const i = (y * 64 + x) * 4;
-          const lum = img[i] * 0.299 + img[i + 1] * 0.587 + img[i + 2] * 0.114;
-          const edge = Math.abs(lum - 128);
-          wSum += edge;
-          ySum += edge * y;
+      const lumAt = (x, y) => {
+        const i = (y * 64 + x) * 4;
+        return img[i] * 0.299 + img[i + 1] * 0.587 + img[i + 2] * 0.114;
+      };
+
+      // Upper-center zone (head & chin vertical gradient centroid)
+      let hw = 0, hy = 0;
+      for (let y = 4; y < 27; y++) {
+        for (let x = 20; x < 44; x++) {
+          const dy = Math.abs(lumAt(x, y) - lumAt(x, y - 1));
+          const dx = Math.abs(lumAt(x, y) - lumAt(x - 1, y));
+          const e = dy * 1.4 + dx * 0.6;
+          if (e > 8) { hw += e; hy += e * y; }
         }
       }
-      const curY = wSum > 1 ? ySum / wSum : 24;
-      if (this.baseY === null) this.baseY = curY;
-      const rise = clamp((this.baseY - curY) / 4.2, 0, 0.9);
-      this.state.shoulderLift = this.state.shoulderLift * 0.78 + rise * 0.22;
-      this.state.chinLift = this.state.chinLift * 0.80 + (rise * 0.72) * 0.20;
+      // Lower bilateral shoulder bands (left & right shoulder contours)
+      let sw = 0, sy = 0;
+      for (let y = 27; y < 46; y++) {
+        for (let x = 4; x < 60; x++) {
+          if (x >= 22 && x <= 42) continue;
+          const dy = Math.abs(lumAt(x, y) - lumAt(x, y - 1));
+          if (dy > 7) { sw += dy; sy += dy * y; }
+        }
+      }
+
+      const curHeadY = hw > 4 ? hy / hw : 16;
+      const curShoulderY = sw > 4 ? sy / sw : 36;
+
+      if (this.calibFrames < 12) {
+        this.baseHeadY = this.baseHeadY === null ? curHeadY : this.baseHeadY * 0.8 + curHeadY * 0.2;
+        this.baseShoulderY = this.baseShoulderY === null ? curShoulderY : this.baseShoulderY * 0.8 + curShoulderY * 0.2;
+        this.calibFrames += 1;
+        this.state.calibrated = this.calibFrames >= 12;
+      }
+
+      const chinRise = clamp(((this.baseHeadY ?? curHeadY) - curHeadY) / 3.4, 0, 0.95);
+      const shRise = clamp(((this.baseShoulderY ?? curShoulderY) - curShoulderY) / 3.2, 0, 0.95);
+
+      this.state.chinLift = this.state.chinLift * 0.76 + chinRise * 0.24;
+      this.state.shoulderLift = this.state.shoulderLift * 0.76 + shRise * 0.24;
+      this.state.headNormY = clamp(curHeadY / 48, 0.14, 0.62);
+      this.state.shoulderNormY = clamp(curShoulderY / 48, 0.56, 0.92);
       return this.state;
     }
 
@@ -1051,8 +1112,10 @@
       this.active = false;
       try { if (this.stream) this.stream.getTracks().forEach(t => t.stop()); } catch (_) {}
       this.stream = null;
-      if (this.videoEl) this.videoEl.srcObject = null;
-      this.state = { shoulderLift: 0.04, chinLift: 0.03 };
+      if (this.videoEl) {
+        try { this.videoEl.srcObject = null; } catch (_) {}
+      }
+      this.recalibrate();
     }
   }
 

@@ -57,14 +57,32 @@
     postureCamOn: false,
     backendAvailable: false,
 
-    // Vocalab 7.0/8.0: 5-Stage Progressive Mastery & Folded Zen Drawers
+    // Vocalab 7.0/8.0/9.0: 5-Stage Mastery, Folded Drawers & Real-Time Coach Mini-Game
     currentStage: 1,
     clearedStages: {},          // { [stageId]: true }
     songStageCleared: {},       // { `${songId}:${stageId}`: true }
     openDrawer: null,           // null | 'stage' | 'phrase' | 'tools'
     videoDrawerOpen: false,     // false = compact 1-line dock; true = expanded video
-    animPaused: false,
-    heroOrganId: 'neck_shoulders',
+    coach: {
+      mirrorOn: false,
+      demoActive: false,
+      demoElapsed: 0,
+      rmsWindow: [],
+      flameTilt: 0,
+      flameSize: 1.0,
+      candleOutTimer: 0,
+      smoke: [],
+      wind: [],
+      sparks: [],
+      steadySec: 0,
+      orbY: 0.5,
+      orbTrail: [],
+      strainSmooth: 0.14,
+      ballY: 0.56,
+      maskFocus: 0.24,
+      lastStatusText: '',
+      lastStatusTone: ''
+    },
 
     // A-B Loop (local seconds within current phrase)
     abStart: null,
@@ -394,14 +412,20 @@
   }
 
   /* ------------------------------------------------------------------------
-     Vocalab 8.0: Shared Organ Popover & Real-Vocal Dock Reparenting
+     Vocalab 9.0: Shared Real-Vocal Dock & Mirror Stream Tab Sync
      ------------------------------------------------------------------------ */
   function attachLayersBoardToActiveTab() {
     const pop = $('organPopover');
-    if (!pop) return;
-    const host = state.activeTab === 'studio' ? $('anatomyLayersBoard') : $('heroAnimCard');
-    if (host && pop.parentElement !== host) {
-      host.appendChild(pop);
+    const board = $('anatomyLayersBoard');
+    if (pop && board && pop.parentElement !== board) {
+      board.appendChild(pop);
+    }
+    if (postureTracker && postureTracker.active) {
+      if (state.activeTab === 'teach' && state.coach.mirrorOn && $('heroMirrorVideo')) {
+        postureTracker.attachVideo($('heroMirrorVideo'));
+      } else if (state.activeTab === 'studio' && state.postureCamOn && $('postureVideo')) {
+        postureTracker.attachVideo($('postureVideo'));
+      }
     }
   }
 
@@ -541,118 +565,1141 @@
       card.classList.toggle('layer-later', isStageLater);
     });
 
-    // Vocalab 8.0: Sync Tab 1 Big Living Animated Stage Schematic
-    updateHeroAnimStage({
-      stage,
-      focusLabel,
-      isWordFocus,
-      activeLayer,
-      breathPct,
-      ctPct,
-      tractPct,
-      relaxPct,
-      larynxHigh,
-      tense
-    });
+    // Vocalab 9.0: Keep Tab 1 Coach Header synced with current stage
+    syncHeroCoachHeader();
   }
 
-  function updateHeroAnimStage(info) {
-    const stageEl = $('heroAnimStage');
-    if (!stageEl || !info) return;
-    const { stage, focusLabel, isWordFocus, activeLayer, breathPct, ctPct, tractPct, relaxPct, larynxHigh, tense } = info;
+  /* ------------------------------------------------------------------------
+     Vocalab 9.0: 5-Stage Real-Time Acoustic Physics Mini-Games + Local Mirror
+     ------------------------------------------------------------------------ */
+  function roundRectPath(ctx, x, y, w, h, r) {
+    const rad = Math.min(r, w * 0.5, h * 0.5);
+    ctx.beginPath();
+    ctx.moveTo(x + rad, y);
+    ctx.arcTo(x + w, y, x + w, y + h, rad);
+    ctx.arcTo(x + w, y + h, x, y + h, rad);
+    ctx.arcTo(x, y + h, x, y, rad);
+    ctx.arcTo(x, y, x + w, y, rad);
+    ctx.closePath();
+  }
+
+  function setCoachStatus(text, tone = '') {
+    const c = state.coach;
+    if (c.lastStatusText === text && c.lastStatusTone === tone) return;
+    c.lastStatusText = text;
+    c.lastStatusTone = tone;
+    const el = $('heroGameStatus');
+    if (el) {
+      el.textContent = text;
+      el.className = `coach-status-text${tone ? ` status-${tone}` : ''}`;
+    }
+    const stageEl = $('heroCoachStage');
+    if (stageEl) {
+      stageEl.classList.toggle('alert-stage', tone === 'danger');
+      stageEl.classList.toggle('ok-stage', tone === 'ok');
+    }
+  }
+
+  function syncHeroCoachHeader() {
+    const stage = getStage();
+    if ($('heroGameTitle')) $('heroGameTitle').textContent = stage.gameTitle || stage.animTitle || stage.title;
+    if ($('heroGameBadge')) {
+      $('heroGameBadge').textContent = state.coach.demoActive
+        ? '演示中'
+        : (state.coach.mirrorOn ? '🪞 镜子已开' : (stage.gameBadge || stage.badge));
+      $('heroGameBadge').className = `badge ${state.coach.mirrorOn ? 'badge-green' : 'badge-cyan'}`;
+    }
+    if ($('btnGameDemo')) {
+      $('btnGameDemo').classList.toggle('btn-active', state.coach.demoActive);
+      $('btnGameDemo').textContent = state.coach.demoActive ? '⏹ 停演示' : '▶ 演一遍';
+    }
+    if ($('btnHeroMirror')) {
+      $('btnHeroMirror').classList.toggle('btn-active', state.coach.mirrorOn);
+      $('btnHeroMirror').textContent = state.coach.mirrorOn ? '🪞 关镜子' : '🪞 照镜子';
+    }
+    if ($('heroCoachStage')) $('heroCoachStage').classList.toggle('mirror-on', state.coach.mirrorOn);
+    if ($('heroMirrorHud')) $('heroMirrorHud').style.display = state.coach.mirrorOn ? 'flex' : 'none';
+    if (!micEngine.active && !state.coach.demoActive) {
+      setCoachStatus(state.coach.mirrorOn ? stage.mirrorCue : stage.gameIdleHint, '');
+    }
+  }
+
+  function resetCoachPhysics() {
+    const c = state.coach;
+    c.rmsWindow = [];
+    c.steadySec = 0;
+    c.candleOutTimer = 0;
+    c.smoke = [];
+    c.sparks = [];
+    c.orbTrail = [];
+    c.flameTilt = 0;
+    c.flameSize = 1.0;
+    c.strainSmooth = 0.14;
+    c.ballY = 0.56;
+    c.maskFocus = 0.24;
+  }
+
+  function startCoachDemo() {
+    const c = state.coach;
+    if (c.demoActive) {
+      c.demoActive = false;
+      c.demoElapsed = 0;
+      syncHeroCoachHeader();
+      return;
+    }
+    if (state.coach.mirrorOn) {
+      showToast('已暂停镜子画面以播放「先错→再对」物理演示', 2200);
+      toggleHeroMirror(false);
+    }
+    resetCoachPhysics();
+    c.demoActive = true;
+    c.demoElapsed = 0;
+    syncHeroCoachHeader();
+    showToast('6 秒直观看懂：先看 ❌ 做错什么样，再看 ✅ 做对什么样！', 2800);
+  }
+
+  async function toggleHeroMirror(forceState = null) {
+    const wantOn = forceState === null ? !state.coach.mirrorOn : !!forceState;
+    if (!wantOn) {
+      state.coach.mirrorOn = false;
+      if (!state.postureCamOn && postureTracker) {
+        postureTracker.stop();
+      } else if (postureTracker && postureTracker.active && $('postureVideo')) {
+        postureTracker.attachVideo($('postureVideo'));
+      }
+      syncHeroCoachHeader();
+      return;
+    }
+
+    state.coach.demoActive = false;
+    try {
+      if (!postureTracker) postureTracker = new DSP.LocalPostureTracker($('heroMirrorVideo'));
+      await postureTracker.start($('heroMirrorVideo'));
+      postureTracker.recalibrate();
+      state.coach.mirrorOn = true;
+      syncHeroCoachHeader();
+      showToast('🪞 照镜子已开启（纯本地画面绝不上传）：绿线=下巴基线，青线=双肩基线', 3400);
+    } catch (_) {
+      state.coach.mirrorOn = false;
+      syncHeroCoachHeader();
+      showToast('未能打开摄像头（请检查浏览器权限），可直接使用实时声学小游戏！', 3400);
+    }
+  }
+
+  function computeCoachSignal(nowSec, dt, live) {
+    const c = state.coach;
+    const stage = getStage();
     const p = getPhrase();
+    const effShift = getEffectiveShift();
 
-    // Decide which biomechanical plate & animated SVG group to showcase
-    let displayLayer = stage.focusLayer;
-    if (isWordFocus && ['breath', 'larynx', 'tract', 'posture'].includes(activeLayer)) {
-      displayLayer = activeLayer;
-    } else if (displayLayer === 'all') {
-      const pMap = { torso: 'breath', larynx: 'larynx', tract: 'tract', full: 'breath', posture: 'posture' };
-      displayLayer = pMap[(p && p.cameraView) || 'torso'] || 'breath';
-    }
-    if (!['breath', 'larynx', 'tract', 'posture'].includes(displayLayer)) displayLayer = 'posture';
-
-    const plateMap = {
-      posture: './assets/layer_posture.webp',
-      breath: './assets/layer_breath.webp',
-      larynx: './assets/layer_larynx.webp',
-      tract: './assets/layer_tract.webp'
-    };
-    const organMap = {
-      posture: 'neck_shoulders',
-      breath: 'diaphragm',
-      larynx: 'larynx',
-      tract: 'soft_palate'
-    };
-    state.heroOrganId = organMap[displayLayer] || 'neck_shoulders';
-
-    const img = $('heroAnimImg');
-    if (img && img.getAttribute('src') !== plateMap[displayLayer]) {
-      img.setAttribute('src', plateMap[displayLayer]);
-    }
-
-    const groups = {
-      posture: $('animGroupPosture'),
-      breath: $('animGroupBreath'),
-      larynx: $('animGroupLarynx'),
-      tract: $('animGroupTract')
-    };
-    Object.keys(groups).forEach(k => {
-      if (groups[k]) groups[k].classList.toggle('show', k === displayLayer);
-    });
-
-    const isAlert = (displayLayer === 'larynx' && larynxHigh) || (displayLayer === 'posture' && tense);
-    stageEl.classList.toggle('alert-stage', isAlert);
-
-    const pctMap = {
-      posture: tense ? '紧绷提醒!' : `松弛 ${relaxPct}%`,
-      breath: `稳撑 ${breathPct}%`,
-      larynx: larynxHigh ? '喉位偏高!' : `拉长 ${ctPct}%`,
-      tract: `空间 ${tractPct}%`
-    };
-    const captionMap = {
-      posture: tense ? '⚠️ 检测到耸肩/抬头，立刻呼气沉肩平视前方' : (stage.id === 1 ? stage.animCaption : '双肩下沉、下巴微收，脖子两侧柔软不发硬'),
-      breath: breathPct >= 75 ? '腰侧像泳圈 360° 撑满，膈肌稳托匀速送气' : '轻吸到腰两侧，顺畅匀速往外送气不断气',
-      larynx: larynxHigh ? '⚠️ 喉结上顶！立刻找半打哈欠松开通道' : '喉位稳在中低绿线，声带拉薄轻挂过高音',
-      tract: '软腭像闻花香微微抬起，竖圆口型把声音送往眉心'
-    };
-
-    if ($('heroAnimTitle')) {
-      $('heroAnimTitle').textContent = isWordFocus
-        ? `🔍 ${focusLabel}`
-        : `🎯 ${stage.animTitle || `${stage.short}发力示意`}`;
-    }
-    if ($('heroAnimPct')) {
-      $('heroAnimPct').textContent = pctMap[displayLayer];
-      $('heroAnimPct').className = `badge ${isAlert ? 'badge-red' : 'badge-cyan'}`;
-    }
-    if ($('heroAnimCaption')) {
-      $('heroAnimCaption').textContent = captionMap[displayLayer] || stage.animCaption;
-    }
-    if ($('btnHeroResetPhrase')) {
-      $('btnHeroResetPhrase').style.display = isWordFocus ? 'inline-flex' : 'none';
-    }
-
-    // Dynamic alert coloring on key SVG anchor lines
-    if ($('heroChinLine')) $('heroChinLine').setAttribute('stroke', tense ? '#ef4444' : '#22d3ee');
-    if ($('heroLarynxRef')) {
-      const ly = larynxHigh ? 104 : 142;
-      $('heroLarynxRef').setAttribute('y1', String(ly));
-      $('heroLarynxRef').setAttribute('y2', String(ly));
-      $('heroLarynxRef').setAttribute('stroke', larynxHigh ? '#ef4444' : '#10b981');
-    }
-
-    // Stage 5 live 4-layer coordination strip
-    const s5 = $('heroStage5Bars');
-    if (s5) {
-      s5.style.display = stage.id === 5 ? 'flex' : 'none';
-      if (stage.id === 5) {
-        if ($('s5Breath')) $('s5Breath').textContent = `气息 ${breathPct}%`;
-        if ($('s5Larynx')) $('s5Larynx').textContent = larynxHigh ? '喉位高!' : `声带 ${ctPct}%`;
-        if ($('s5Tract')) $('s5Tract').textContent = `共鸣 ${tractPct}%`;
-        if ($('s5Posture')) $('s5Posture').textContent = `肩颈 ${relaxPct}%`;
+    // Determine phrase target MIDI for Stage 1 Pitch Rail
+    let targetMidi = 64 + effShift;
+    if (p && p.words && p.words.length) {
+      if (state.focusedWordIdx !== null && p.words[state.focusedWordIdx]) {
+        targetMidi = p.words[state.focusedWordIdx].midi + effShift;
+      } else if (state.playing || state.biliLooping) {
+        const t = state.biliLooping ? state.biliElapsedSec : state.playLocalTime;
+        const hit = p.words.find(w => t >= w.start && t <= w.end);
+        targetMidi = (hit ? hit.midi : p.words[0].midi) + effShift;
+      } else {
+        const sorted = p.words.map(w => w.midi + effShift).sort((a, b) => a - b);
+        targetMidi = sorted[Math.floor(sorted.length * 0.5)] || (64 + effShift);
       }
     }
+
+    // Mode A: 6.2s Interactive Wrong -> Right Demo Simulation
+    if (c.demoActive) {
+      c.demoElapsed += dt;
+      if (c.demoElapsed >= 6.4) {
+        c.demoActive = false;
+        c.demoElapsed = 0;
+        syncHeroCoachHeader();
+        setCoachStatus('演示结束！点右侧「🎙 开麦试玩」马上亲自体验', 'ok');
+      } else {
+        const isWrong = c.demoElapsed < 2.8;
+        const phaseT = isWrong ? c.demoElapsed : (c.demoElapsed - 2.8);
+        if (stage.id === 1) {
+          const midiErr = isWrong ? (-3.2 + Math.sin(phaseT * 6.5) * 1.4) : (Math.sin(phaseT * 2.2) * 0.35);
+          return {
+            mode: 'demo', demoWrong: isWrong, active: true, voiced: true,
+            amp: isWrong ? 0.82 : 0.48, rms: isWrong ? 0.11 : 0.06, jitter: isWrong ? 0.28 : 0.04,
+            midi: targetMidi + midiErr, targetMidi,
+            strain: isWrong ? 0.72 : 0.18, larynxLift: isWrong ? 0.68 : 0.08,
+            maskFocus: isWrong ? 0.24 : 0.74, pitchPct: isWrong ? 38 : 92, breathPct: isWrong ? 44 : 88
+          };
+        }
+        if (stage.id === 2) {
+          // 0..1.3s blast too hard -> blows out candle; 1.3..2.8s shaky weak breath; 2.8..6.4s steady 45° golden flame
+          let amp = 0.52;
+          let jitter = 0.04;
+          if (isWrong) {
+            amp = phaseT < 1.1 ? 0.94 : (0.12 + Math.abs(Math.sin(phaseT * 11)) * 0.14);
+            jitter = phaseT < 1.1 ? 0.35 : 0.32;
+          }
+          return {
+            mode: 'demo', demoWrong: isWrong, active: true, voiced: false,
+            amp, rms: amp * 0.12, jitter, midi: targetMidi, targetMidi,
+            strain: isWrong ? 0.55 : 0.16, larynxLift: 0.08,
+            maskFocus: 0.55, pitchPct: 84, breathPct: isWrong ? 34 : 92
+          };
+        }
+        if (stage.id === 3) {
+          const strain = isWrong ? (0.76 + Math.sin(phaseT * 5) * 0.10) : (0.22 + Math.sin(phaseT * 2.5) * 0.05);
+          return {
+            mode: 'demo', demoWrong: isWrong, active: true, voiced: true,
+            amp: isWrong ? 0.88 : 0.52, rms: 0.08, jitter: isWrong ? 0.22 : 0.05,
+            midi: targetMidi + (isWrong ? -1.4 : 0.2), targetMidi,
+            strain, larynxLift: isWrong ? 0.82 : 0.12,
+            maskFocus: isWrong ? 0.26 : 0.76, pitchPct: isWrong ? 48 : 90, breathPct: isWrong ? 52 : 86
+          };
+        }
+        if (stage.id === 4) {
+          const maskFocus = isWrong ? (0.20 + Math.sin(phaseT * 4) * 0.05) : (0.78 + Math.sin(phaseT * 3) * 0.07);
+          return {
+            mode: 'demo', demoWrong: isWrong, active: true, voiced: true,
+            amp: 0.54, rms: 0.07, jitter: 0.05, midi: targetMidi, targetMidi,
+            strain: isWrong ? 0.44 : 0.16, larynxLift: isWrong ? 0.32 : 0.08,
+            maskFocus, pitchPct: 86, breathPct: 84
+          };
+        }
+        // Stage 5 demo
+        return {
+          mode: 'demo', demoWrong: isWrong, active: true, voiced: true,
+          amp: isWrong ? 0.86 : 0.54, rms: 0.08, jitter: isWrong ? 0.26 : 0.05,
+          midi: targetMidi + (isWrong ? -2.2 : 0.2), targetMidi,
+          strain: isWrong ? 0.78 : 0.19, larynxLift: isWrong ? 0.72 : 0.10,
+          maskFocus: isWrong ? 0.28 : 0.82,
+          pitchPct: isWrong ? 46 : 91, breathPct: isWrong ? 42 : 88
+        };
+      }
+    }
+
+    // Mode B: Real-Time Microphone DSP
+    if (micEngine.active && live) {
+      const amp = clamp(live.amp || 0, 0, 1);
+      const rms = live.rms || 0;
+      const voiced = !!live.voiced;
+      const sounding = voiced || amp > 0.045;
+
+      c.rmsWindow.push(amp);
+      if (c.rmsWindow.length > 26) c.rmsWindow.shift();
+      let jitter = 0;
+      if (c.rmsWindow.length >= 6) {
+        const mean = c.rmsWindow.reduce((a, b) => a + b, 0) / c.rmsWindow.length;
+        const vari = c.rmsWindow.reduce((a, b) => a + (b - mean) * (b - mean), 0) / c.rmsWindow.length;
+        jitter = clamp(Math.sqrt(vari) / Math.max(0.14, mean), 0, 1);
+      }
+
+      const pressedPart = clamp((1.6 - (live.h1h2 ?? 2.2)) / 5.2, 0, 1);
+      const larPart = clamp((live.larynxHeight ?? 0.05) / 0.72, 0, 1);
+      const strain = voiced ? clamp(larPart * 0.62 + pressedPart * 0.38, 0, 1) : 0.12;
+      const maskFocus = voiced ? clamp((live.twang ?? 0.42) * 0.72 + clamp(((live.cpp ?? 10) - 6.5) / 11, 0, 1) * 0.28, 0, 1) : 0.18;
+      const midiErr = voiced ? Math.abs((live.midi || targetMidi) - targetMidi) : 0;
+      const pitchPct = voiced ? Math.round(clamp(100 - midiErr * 22, 15, 100)) : 0;
+      const breathPct = sounding ? Math.round(clamp((1 - jitter * 1.45) * 100 * (amp > 0.86 ? 0.45 : (amp < 0.14 ? 0.52 : 1)), 12, 100)) : 0;
+
+      return {
+        mode: 'live', demoWrong: false, active: sounding, voiced,
+        amp, rms, jitter, midi: voiced ? live.midi : targetMidi, targetMidi,
+        strain, larynxLift: voiced ? clamp(live.larynxHeight ?? 0.05, 0, 1) : 0.05,
+        maskFocus, pitchPct, breathPct
+      };
+    }
+
+    // Mode C: Calm Inviting Standby Preview
+    return {
+      mode: 'idle', demoWrong: false, active: false, voiced: false,
+      amp: 0.34 + Math.sin(nowSec * 1.6) * 0.04, rms: 0.04, jitter: 0.03,
+      midi: targetMidi + Math.sin(nowSec * 1.8) * 0.35, targetMidi,
+      strain: 0.16 + Math.sin(nowSec * 1.4) * 0.03,
+      larynxLift: 0.08, maskFocus: 0.46 + Math.sin(nowSec * 1.5) * 0.10,
+      pitchPct: 86, breathPct: 82
+    };
+  }
+
+  function drawCoachBanner(ctx, W, text, bg, fg, y = 12) {
+    ctx.save();
+    ctx.font = '700 12px system-ui, -apple-system, "PingFang SC", sans-serif';
+    const tw = ctx.measureText(text).width;
+    const pw = Math.min(W - 24, tw + 22);
+    const px = (W - pw) * 0.5;
+    roundRectPath(ctx, px, y, pw, 26, 13);
+    ctx.fillStyle = bg;
+    ctx.fill();
+    ctx.strokeStyle = fg;
+    ctx.globalAlpha = 0.65;
+    ctx.lineWidth = 1;
+    ctx.stroke();
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = fg;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(text, W * 0.5, y + 13.5, pw - 14);
+    ctx.restore();
+  }
+
+  function drawCornerChip(ctx, x, y, text, alignRight = false, W = 500) {
+    ctx.save();
+    ctx.font = '600 11px system-ui, -apple-system, "PingFang SC", sans-serif';
+    const tw = ctx.measureText(text).width;
+    const pw = tw + 16;
+    const bx = alignRight ? (W - x - pw) : x;
+    roundRectPath(ctx, bx, y, pw, 22, 11);
+    ctx.fillStyle = 'rgba(6, 18, 34, 0.72)';
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(148, 163, 184, 0.25)';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+    ctx.fillStyle = '#cbd5e1';
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(text, bx + 8, y + 11.5);
+    ctx.restore();
+  }
+
+  // GAME 1: 🎯 Pitch Rail Glider (音准光球轨道)
+  function drawPitchRailGame(ctx, W, H, nowSec, dt, sig, p, effShift) {
+    const c = state.coach;
+    const compact = H < 250;
+    const topPad = compact ? 42 : 52;
+    const botPad = compact ? 30 : 40;
+    const trackH = H - topPad - botPad;
+    const words = (p && p.words && p.words.length) ? p.words : [{ ch: '唱', midi: 64 }];
+    const midis = words.map(w => w.midi + effShift);
+    const minM = Math.min(...midis) - 3;
+    const maxM = Math.max(...midis) + 3;
+    const span = Math.max(8, maxM - minM);
+    const midiToY = (m) => topPad + trackH * (1 - clamp((m - minM) / span, 0.04, 0.96));
+
+    // Subtle musical staff grid
+    ctx.strokeStyle = 'rgba(148, 163, 184, 0.11)';
+    ctx.lineWidth = 1;
+    for (let i = 0; i <= 4; i++) {
+      const gy = topPad + (trackH / 4) * i;
+      ctx.beginPath();
+      ctx.moveTo(18, gy);
+      ctx.lineTo(W - 18, gy);
+      ctx.stroke();
+    }
+
+    // Target emerald corridor along the actual phrase melody
+    const leftX = 28;
+    const railW = W - 56;
+    const stepX = railW / Math.max(1, words.length);
+    const bandHalfPx = Math.max(11, (1.5 / span) * trackH);
+
+    // Draw target glow ribbon
+    ctx.beginPath();
+    words.forEach((w, i) => {
+      const x = leftX + stepX * (i + 0.5);
+      const y = midiToY(w.midi + effShift);
+      if (i === 0) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+    });
+    ctx.strokeStyle = 'rgba(16, 185, 129, 0.22)';
+    ctx.lineWidth = bandHalfPx * 2;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.stroke();
+
+    ctx.strokeStyle = 'rgba(16, 185, 129, 0.72)';
+    ctx.lineWidth = 2.4;
+    ctx.setLineDash([6, 4]);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    // Draw target note pills + lyric characters
+    words.forEach((w, i) => {
+      const x = leftX + stepX * (i + 0.5);
+      const y = midiToY(w.midi + effShift);
+      const isFocused = state.focusedWordIdx === i || state.lastTriggeredWordIdx === i;
+      const pw = Math.min(30, stepX * 0.68);
+      roundRectPath(ctx, x - pw * 0.5, y - 4.5, pw, 9, 4.5);
+      ctx.fillStyle = isFocused ? '#22d3ee' : 'rgba(16, 185, 129, 0.85)';
+      ctx.fill();
+      if (!compact || words.length <= 10 || i % 2 === 0) {
+        ctx.fillStyle = isFocused ? '#67e8f9' : 'rgba(226, 232, 240, 0.88)';
+        ctx.font = `${isFocused ? '700' : '600'} ${compact ? 11 : 12.5}px system-ui, "PingFang SC", sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.fillText(w.ch, x, H - (compact ? 10 : 14));
+      }
+    });
+
+    // Live Voice Orb + Comet Trail
+    const playFrac = (state.playing || state.biliLooping) && p
+      ? clamp((state.biliLooping ? state.biliElapsedSec : state.playLocalTime) / Math.max(0.2, p.duration), 0.05, 0.95)
+      : (sig.mode === 'demo' ? clamp((c.demoElapsed % 3.2) / 3.2, 0.08, 0.92) : 0.76);
+    const orbX = leftX + railW * playFrac;
+    const rawOrbY = midiToY(sig.midi);
+    c.orbY = c.orbY + (rawOrbY - c.orbY) * Math.min(1, dt * 14);
+
+    const err = sig.midi - sig.targetMidi;
+    const absErr = Math.abs(err);
+    const isGood = sig.active && absErr <= 1.55 && sig.strain < 0.62;
+    const isStrain = sig.active && sig.strain >= 0.62;
+    const orbColor = !sig.active ? '#22d3ee' : (isStrain ? '#ef4444' : (isGood ? '#10b981' : '#f59e0b'));
+
+    if (sig.active) {
+      c.orbTrail.push({ x: orbX, y: c.orbY, color: orbColor });
+      if (c.orbTrail.length > 48) c.orbTrail.shift();
+      if (isGood) c.steadySec = Math.min(4.0, c.steadySec + dt);
+      else c.steadySec = Math.max(0, c.steadySec - dt * 0.6);
+    } else if (c.orbTrail.length) {
+      c.orbTrail.shift();
+    }
+
+    // Draw trailing comet
+    for (let i = 1; i < c.orbTrail.length; i++) {
+      const a = c.orbTrail[i - 1], b = c.orbTrail[i];
+      if (Math.abs(b.x - a.x) > 45) continue;
+      ctx.beginPath();
+      ctx.moveTo(a.x, a.y);
+      ctx.lineTo(b.x, b.y);
+      ctx.strokeStyle = b.color;
+      ctx.globalAlpha = (i / c.orbTrail.length) * 0.7;
+      ctx.lineWidth = 4;
+      ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+
+    // Glowing Voice Orb
+    const r = sig.active ? (11 + sig.amp * 5) : 10;
+    const grd = ctx.createRadialGradient(orbX, c.orbY, 2, orbX, c.orbY, r * 2.4);
+    grd.addColorStop(0, orbColor);
+    grd.addColorStop(1, 'rgba(16, 185, 129, 0)');
+    ctx.fillStyle = grd;
+    ctx.beginPath();
+    ctx.arc(orbX, c.orbY, r * 2.4, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.arc(orbX, c.orbY, r * 0.62, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = orbColor;
+    ctx.lineWidth = 3.2;
+    ctx.stroke();
+
+    // Directional helper beside orb when off-pitch
+    if (sig.active && !isGood) {
+      const hint = isStrain ? '放轻一格!' : (err < 0 ? '↑ 偏低轻提' : '↓ 偏高轻放');
+      ctx.font = '700 11.5px system-ui, "PingFang SC", sans-serif';
+      ctx.fillStyle = orbColor;
+      ctx.textAlign = orbX > W * 0.72 ? 'right' : 'left';
+      ctx.fillText(hint, orbX > W * 0.72 ? orbX - 18 : orbX + 18, c.orbY + 4);
+    }
+
+    // Top banner + corner tactile chip
+    if (sig.mode === 'demo') {
+      drawCoachBanner(ctx, W, sig.demoWrong ? '❌ 错误示范：音高跑偏 + 紧张抖动' : '✅ 正确示范：平视轻唱，绿球贴线稳滑！',
+        sig.demoWrong ? 'rgba(239,68,68,0.22)' : 'rgba(16,185,129,0.22)', sig.demoWrong ? '#fca5a5' : '#6ee7b7');
+      setCoachStatus(sig.demoWrong ? getStage().demoWrong : getStage().demoRight, sig.demoWrong ? 'danger' : 'ok');
+    } else if (sig.active) {
+      const msg = isStrain
+        ? '⚠️ 音量太猛有点绷颈！放轻像聊天一样唱'
+        : (isGood ? `✅ 音准稳在绿带！已连稳 ${c.steadySec.toFixed(1)}s` : (err < 0 ? '↑ 稍微偏低了一点，轻轻往上提半格' : '↓ 稍微偏高了一点，放松往下落半格'));
+      drawCoachBanner(ctx, W, msg, isGood ? 'rgba(16,185,129,0.20)' : (isStrain ? 'rgba(239,68,68,0.22)' : 'rgba(245,158,11,0.20)'),
+        isGood ? '#6ee7b7' : (isStrain ? '#fca5a5' : '#fcd34d'));
+      setCoachStatus(msg, isGood ? 'ok' : (isStrain ? 'danger' : 'warn'));
+    } else {
+      drawCornerChip(ctx, 12, 12, '🎯 目标：把光球稳在绿色音高带内');
+      drawCornerChip(ctx, 12, 12, '平视说话 · 不耸肩', true, W);
+    }
+  }
+
+  // GAME 2: 🕯️ Steady Candle Breath Challenge (吹不灭的蜡烛)
+  function drawCandleGame(ctx, W, H, nowSec, dt, sig) {
+    const c = state.coach;
+    const compact = H < 250;
+    const cx = W * 0.43;
+    const baseY = H * (compact ? 0.80 : 0.78);
+    const candleW = compact ? 36 : 48;
+    const candleH = compact ? 68 : 108;
+    const topY = baseY - candleH;
+    const wickY = topY - (compact ? 11 : 14);
+
+    // Evaluate breath physics (works with both singing AND unvoiced "ssss--" blowing!)
+    const isBlasting = sig.active && sig.amp > 0.85;
+    const isTooWeak = sig.active && (sig.amp < 0.16 || sig.jitter > 0.25);
+    const isSteady = sig.active && !isBlasting && !isTooWeak && c.candleOutTimer <= 0;
+
+    if (isBlasting && c.candleOutTimer <= 0) {
+      c.candleOutTimer = 1.15;
+      c.steadySec = Math.max(0, c.steadySec - 1.2);
+      for (let i = 0; i < 8; i++) {
+        c.smoke.push({ x: cx + (Math.random() - 0.5) * 6, y: wickY - 4, vx: 18 + Math.random() * 26, vy: -24 - Math.random() * 22, r: 5 + Math.random() * 6, alpha: 0.75 });
+      }
+    }
+    if (c.candleOutTimer > 0) c.candleOutTimer = Math.max(0, c.candleOutTimer - dt);
+
+    const targetTilt = c.candleOutTimer > 0 ? 1.35 : (!sig.active ? Math.sin(nowSec * 2.2) * 0.05 : clamp((sig.amp - 0.06) * 1.45, 0.08, 1.32));
+    const jitterWobble = sig.active ? Math.sin(nowSec * 28) * sig.jitter * 0.45 : Math.sin(nowSec * 4.5) * 0.03;
+    c.flameTilt += (targetTilt + jitterWobble - c.flameTilt) * Math.min(1, dt * 11);
+
+    const targetSize = !sig.active ? 0.92 : (isTooWeak ? 0.62 + Math.sin(nowSec * 22) * 0.14 : 1.05);
+    c.flameSize += (targetSize - c.flameSize) * Math.min(1, dt * 10);
+
+    if (isSteady) {
+      c.steadySec = Math.min(4.0, c.steadySec + dt);
+      if (Math.random() < 0.35) {
+        c.sparks.push({ x: cx + 18 + Math.random() * 14, y: wickY - 24, vx: 22 + Math.random() * 24, vy: -26 - Math.random() * 24, alpha: 0.9 });
+      }
+    } else if (sig.active) {
+      c.steadySec = Math.max(0, c.steadySec - dt * 0.45);
+    }
+
+    // Wind stream particles from the left
+    if (sig.active && Math.random() < (0.25 + sig.amp * 0.55)) {
+      c.wind.push({ x: 14, y: wickY - 38 + Math.random() * 44, vx: 140 + sig.amp * 240, len: 22 + sig.amp * 36, alpha: 0.35 + sig.amp * 0.35 });
+    }
+    for (let i = c.wind.length - 1; i >= 0; i--) {
+      const wp = c.wind[i];
+      wp.x += wp.vx * dt;
+      wp.alpha -= dt * 0.7;
+      if (wp.x > cx + 70 || wp.alpha <= 0) { c.wind.splice(i, 1); continue; }
+      ctx.strokeStyle = isBlasting ? `rgba(248, 113, 113, ${wp.alpha})` : `rgba(103, 232, 249, ${wp.alpha})`;
+      ctx.lineWidth = isBlasting ? 2.4 : 1.6;
+      ctx.beginPath();
+      ctx.moveTo(wp.x - wp.len, wp.y);
+      ctx.lineTo(wp.x, wp.y);
+      ctx.stroke();
+    }
+
+    // 45° Green Target Arc Guide around the flame!
+    const arcR = compact ? 66 : 94;
+    ctx.save();
+    ctx.translate(cx, wickY);
+    // Green sweet spot (26° to 58° right of vertical -> canvas angles -64° to -32°)
+    ctx.beginPath();
+    ctx.arc(0, 0, arcR, -Math.PI * 0.36, -Math.PI * 0.16);
+    ctx.strokeStyle = isSteady ? 'rgba(16, 185, 129, 0.92)' : 'rgba(16, 185, 129, 0.42)';
+    ctx.lineWidth = isSteady ? 11 : 8;
+    ctx.lineCap = 'round';
+    ctx.stroke();
+
+    // Red too-hard blow-out zone (-14° to +6°)
+    ctx.beginPath();
+    ctx.arc(0, 0, arcR, -Math.PI * 0.08, Math.PI * 0.04);
+    ctx.strokeStyle = isBlasting || c.candleOutTimer > 0 ? 'rgba(239, 68, 68, 0.92)' : 'rgba(239, 68, 68, 0.30)';
+    ctx.lineWidth = 7;
+    ctx.lineCap = 'round';
+    ctx.stroke();
+
+    ctx.font = '700 11px system-ui, "PingFang SC", sans-serif';
+    ctx.fillStyle = isSteady ? '#6ee7b7' : 'rgba(110, 231, 183, 0.85)';
+    ctx.textAlign = 'left';
+    ctx.fillText('45° 稳气绿区', arcR * 0.68 + 8, -arcR * 0.68);
+    ctx.fillStyle = 'rgba(252, 165, 165, 0.82)';
+    ctx.fillText('太猛会灭', arcR + 10, 2);
+    ctx.restore();
+
+    // Wooden coaster + warm wax candle pillar
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.38)';
+    ctx.beginPath();
+    ctx.ellipse(cx, baseY + 6, candleW * 1.12, 9, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    const waxGrd = ctx.createLinearGradient(cx - candleW * 0.5, topY, cx + candleW * 0.5, topY);
+    waxGrd.addColorStop(0, '#cbd5e1');
+    waxGrd.addColorStop(0.32, '#f8fafc');
+    waxGrd.addColorStop(0.75, '#e2e8f0');
+    waxGrd.addColorStop(1, '#94a3b8');
+    roundRectPath(ctx, cx - candleW * 0.5, topY, candleW, candleH, 7);
+    ctx.fillStyle = waxGrd;
+    ctx.fill();
+    ctx.fillStyle = '#fef3c7';
+    ctx.beginPath();
+    ctx.ellipse(cx, topY + 2, candleW * 0.48, 5.5, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Wick
+    ctx.strokeStyle = c.candleOutTimer > 0 ? '#f97316' : '#334155';
+    ctx.lineWidth = 2.6;
+    ctx.beginPath();
+    ctx.moveTo(cx, topY + 2);
+    ctx.lineTo(cx, wickY);
+    ctx.stroke();
+
+    // Living multi-layered teardrop flame (or curling smoke if blown out!)
+    if (c.candleOutTimer <= 0) {
+      const fH = (compact ? 48 : 66) * c.flameSize;
+      const fW = (compact ? 17 : 22) * c.flameSize;
+      const tipX = cx + Math.sin(c.flameTilt) * fH;
+      const tipY = wickY - Math.cos(c.flameTilt) * fH;
+
+      // Ambient warm halo
+      const halo = ctx.createRadialGradient(cx + Math.sin(c.flameTilt) * fH * 0.45, wickY - fH * 0.45, 4, cx, wickY - fH * 0.35, fH * 1.45);
+      halo.addColorStop(0, isSteady ? 'rgba(251, 191, 36, 0.36)' : 'rgba(245, 158, 11, 0.24)');
+      halo.addColorStop(1, 'rgba(245, 158, 11, 0)');
+      ctx.fillStyle = halo;
+      ctx.beginPath();
+      ctx.arc(cx, wickY - fH * 0.35, fH * 1.45, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Outer golden-orange flame
+      ctx.beginPath();
+      ctx.moveTo(cx, wickY + 2);
+      ctx.quadraticCurveTo(cx - fW, wickY - fH * 0.38, tipX, tipY);
+      ctx.quadraticCurveTo(cx + fW + Math.sin(c.flameTilt) * fW * 0.5, wickY - fH * 0.30, cx, wickY + 2);
+      const flGrd = ctx.createLinearGradient(cx, wickY, tipX, tipY);
+      flGrd.addColorStop(0, '#38bdf8');
+      flGrd.addColorStop(0.22, '#f59e0b');
+      flGrd.addColorStop(0.68, '#fde047');
+      flGrd.addColorStop(1, '#fffbeb');
+      ctx.fillStyle = flGrd;
+      ctx.fill();
+
+      // Inner bright core
+      ctx.beginPath();
+      ctx.moveTo(cx, wickY);
+      ctx.quadraticCurveTo(cx - fW * 0.42, wickY - fH * 0.28, cx + Math.sin(c.flameTilt) * fH * 0.58, wickY - Math.cos(c.flameTilt) * fH * 0.58);
+      ctx.quadraticCurveTo(cx + fW * 0.42, wickY - fH * 0.24, cx, wickY);
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
+      ctx.fill();
+    } else {
+      // Glowing ember dot on snuffed wick
+      ctx.fillStyle = '#fb923c';
+      ctx.beginPath();
+      ctx.arc(cx, wickY, 3.2, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Smoke & Sparks particles
+    for (let i = c.smoke.length - 1; i >= 0; i--) {
+      const s = c.smoke[i];
+      s.x += s.vx * dt;
+      s.y += s.vy * dt;
+      s.r += dt * 10;
+      s.alpha -= dt * 0.65;
+      if (s.alpha <= 0) { c.smoke.splice(i, 1); continue; }
+      ctx.fillStyle = `rgba(203, 213, 225, ${s.alpha})`;
+      ctx.beginPath();
+      ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    for (let i = c.sparks.length - 1; i >= 0; i--) {
+      const sp = c.sparks[i];
+      sp.x += sp.vx * dt;
+      sp.y += sp.vy * dt;
+      sp.alpha -= dt * 1.1;
+      if (sp.alpha <= 0) { c.sparks.splice(i, 1); continue; }
+      ctx.fillStyle = `rgba(253, 224, 71, ${sp.alpha})`;
+      ctx.beginPath();
+      ctx.arc(sp.x, sp.y, 2.2, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Bottom 4.0s Steady-Breath Challenge Progress Bar
+    const barW = Math.min(320, W - 44);
+    const barX = (W - barW) * 0.5;
+    const barY = H - (compact ? 22 : 28);
+    roundRectPath(ctx, barX, barY, barW, 10, 5);
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.82)';
+    ctx.fill();
+    const prog = clamp(c.steadySec / 4.0, 0, 1);
+    if (prog > 0.01) {
+      roundRectPath(ctx, barX, barY, barW * prog, 10, 5);
+      ctx.fillStyle = prog >= 1 ? '#10b981' : '#22d3ee';
+      ctx.fill();
+    }
+    ctx.font = '700 11px system-ui, "PingFang SC", sans-serif';
+    ctx.fillStyle = prog >= 1 ? '#6ee7b7' : '#cbd5e1';
+    ctx.textAlign = 'center';
+    ctx.fillText(prog >= 1 ? '🎉 稳气 4.0s 达标！腰侧撑得很稳' : `连续稳吹进度 ${c.steadySec.toFixed(1)}s / 4.0s`, W * 0.5, barY - 6);
+
+    // Top banner & live status
+    if (sig.mode === 'demo') {
+      const dMsg = c.candleOutTimer > 0
+        ? '❌ 错误示范：一口猛吹，蜡烛瞬间被吹灭！'
+        : (sig.demoWrong ? '❌ 错误示范：句尾塌气，火苗发抖快熄灭' : '✅ 正确示范：腰侧稳撑，火苗稳定斜吹 45°！');
+      drawCoachBanner(ctx, W, dMsg, sig.demoWrong ? 'rgba(239,68,68,0.24)' : 'rgba(16,185,129,0.22)', sig.demoWrong ? '#fca5a5' : '#6ee7b7');
+      setCoachStatus(dMsg, sig.demoWrong ? 'danger' : 'ok');
+    } else if (c.candleOutTimer > 0 || isBlasting) {
+      const m = '💨 气太猛把蜡烛吹灭了！收小气门匀速慢慢送';
+      drawCoachBanner(ctx, W, m, 'rgba(239,68,68,0.26)', '#fca5a5');
+      setCoachStatus(m, 'danger');
+    } else if (isTooWeak) {
+      const m = '🫧 气息发抖/塌气！双手卡腰侧再往外撑住';
+      drawCoachBanner(ctx, W, m, 'rgba(245,158,11,0.22)', '#fcd34d');
+      setCoachStatus(m, 'warn');
+    } else if (isSteady) {
+      const m = `✅ 完美稳在 45° 绿区！保持腰侧撑住 (${c.steadySec.toFixed(1)}s)`;
+      drawCoachBanner(ctx, W, m, 'rgba(16,185,129,0.22)', '#6ee7b7');
+      setCoachStatus(m, 'ok');
+    } else {
+      drawCornerChip(ctx, 12, 12, '👐 双手卡腰两侧 · 顶开不塌');
+      drawCornerChip(ctx, 12, 12, '对着麦发「嘶——」或唱本句', true, W);
+    }
+  }
+
+  // GAME 3: 🚦 Anti-Strain Larynx Traffic Light & Pressure Gauge (喉部防挤红绿灯)
+  function drawStrainLightGame(ctx, W, H, nowSec, dt, sig) {
+    const c = state.coach;
+    const compact = H < 250;
+    c.strainSmooth += (sig.strain - c.strainSmooth) * Math.min(1, dt * 10);
+    const s = clamp(c.strainSmooth, 0, 1);
+    const zone = s >= 0.66 ? 'red' : (s >= 0.42 ? 'amber' : 'green');
+
+    // 1) Left Vertical 3-Bulb Traffic Light
+    const tlW = compact ? 38 : 48;
+    const tlH = compact ? 114 : 154;
+    const tlX = compact ? 18 : 28;
+    const tlY = compact ? 48 : 66;
+    roundRectPath(ctx, tlX, tlY, tlW, tlH, 16);
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.92)';
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(148, 163, 184, 0.28)';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+
+    const bulbs = [
+      { key: 'red', cy: tlY + tlH * 0.21, on: '#ef4444', off: 'rgba(239,68,68,0.16)' },
+      { key: 'amber', cy: tlY + tlH * 0.50, on: '#f59e0b', off: 'rgba(245,158,11,0.16)' },
+      { key: 'green', cy: tlY + tlH * 0.79, on: '#10b981', off: 'rgba(16,185,129,0.16)' }
+    ];
+    const bulbR = compact ? 11 : 14;
+    bulbs.forEach(b => {
+      const lit = (sig.active || sig.mode === 'idle') && zone === b.key;
+      if (lit) {
+        const g = ctx.createRadialGradient(tlX + tlW * 0.5, b.cy, 2, tlX + tlW * 0.5, b.cy, bulbR * 2.1);
+        g.addColorStop(0, b.on);
+        g.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.arc(tlX + tlW * 0.5, b.cy, bulbR * 2.1, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.fillStyle = lit ? b.on : b.off;
+      ctx.beginPath();
+      ctx.arc(tlX + tlW * 0.5, b.cy, bulbR, 0, Math.PI * 2);
+      ctx.fill();
+    });
+
+    // 2) Center Semi-Circular Throat-Strain Dial
+    const dialCx = W * 0.54;
+    const dialCy = compact ? H * 0.58 : H * 0.52;
+    const dialR = compact ? 64 : 96;
+    const dialThick = compact ? 14 : 18;
+
+    const drawArcSeg = (a0, a1, col) => {
+      ctx.beginPath();
+      ctx.arc(dialCx, dialCy, dialR, a0, a1);
+      ctx.strokeStyle = col;
+      ctx.lineWidth = dialThick;
+      ctx.lineCap = 'butt';
+      ctx.stroke();
+    };
+    drawArcSeg(Math.PI, Math.PI * 1.42, zone === 'green' ? '#10b981' : 'rgba(16,185,129,0.34)');
+    drawArcSeg(Math.PI * 1.43, Math.PI * 1.67, zone === 'amber' ? '#f59e0b' : 'rgba(245,158,11,0.34)');
+    drawArcSeg(Math.PI * 1.68, Math.PI * 2.0, zone === 'red' ? '#ef4444' : 'rgba(239,68,68,0.34)');
+
+    // Dial needle
+    const angle = Math.PI + s * Math.PI;
+    const nx = dialCx + Math.cos(angle) * (dialR - 4);
+    const ny = dialCy + Math.sin(angle) * (dialR - 4);
+    ctx.strokeStyle = '#f8fafc';
+    ctx.lineWidth = 3.5;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(dialCx, dialCy);
+    ctx.lineTo(nx, ny);
+    ctx.stroke();
+    ctx.fillStyle = zone === 'red' ? '#ef4444' : (zone === 'amber' ? '#f59e0b' : '#10b981');
+    ctx.beginPath();
+    ctx.arc(dialCx, dialCy, 8, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Center readout
+    const dialText = zone === 'red' ? '挤嗓爆红!' : (zone === 'amber' ? '略紧·收轻' : '松弛轻挂');
+    ctx.font = `800 ${compact ? 14 : 17}px system-ui, "PingFang SC", sans-serif`;
+    ctx.fillStyle = zone === 'red' ? '#fca5a5' : (zone === 'amber' ? '#fcd34d' : '#6ee7b7');
+    ctx.textAlign = 'center';
+    ctx.fillText(dialText, dialCx, dialCy + (compact ? 22 : 28));
+
+    // 3) Bottom Neutral Larynx Floating Ball + Vector Mouth-Shape Guide
+    const trackY = H - (compact ? 26 : 44);
+    const trackL = tlX;
+    const trackR = W - (compact ? 124 : 158);
+    ctx.strokeStyle = zone === 'red' ? 'rgba(239, 68, 68, 0.72)' : 'rgba(16, 185, 129, 0.72)';
+    ctx.lineWidth = 2;
+    ctx.setLineDash([5, 4]);
+    ctx.beginPath();
+    ctx.moveTo(trackL, trackY);
+    ctx.lineTo(trackR, trackY);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    const targetBallOffset = clamp(sig.larynxLift * (compact ? 32 : 46), 0, compact ? 32 : 46);
+    c.ballY += ((trackY - targetBallOffset) - c.ballY) * Math.min(1, dt * 11);
+    const bx = (trackL + trackR) * 0.5;
+    ctx.fillStyle = zone === 'red' ? '#ef4444' : '#10b981';
+    ctx.beginPath();
+    ctx.arc(bx, c.ballY, compact ? 7 : 9, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.font = '600 10.5px system-ui, "PingFang SC", sans-serif';
+    ctx.fillStyle = '#94a3b8';
+    ctx.textAlign = 'left';
+    ctx.fillText('喉位稳在绿线', trackL, trackY + 14);
+
+    // Compact Vector Mouth Shape Comparison Card (❌ —— vs ✅ O)
+    const mcW = compact ? 118 : 138;
+    const mcH = compact ? 46 : 56;
+    const mcX = W - mcW - 10;
+    const mcY = H - mcH - 8;
+    roundRectPath(ctx, mcX, mcY, mcW, mcH, 10);
+    ctx.fillStyle = 'rgba(10, 22, 40, 0.88)';
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(148, 163, 184, 0.28)';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+
+    // Wrong flat stretched mouth (left half)
+    ctx.strokeStyle = '#f87171';
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    ctx.ellipse(mcX + mcW * 0.26, mcY + mcH * 0.34, compact ? 12 : 15, compact ? 3.8 : 4.8, 0, 0, Math.PI * 2);
+    ctx.stroke();
+    // Right tall rounded O mouth (right half)
+    ctx.strokeStyle = '#34d399';
+    ctx.fillStyle = 'rgba(16, 185, 129, 0.16)';
+    ctx.beginPath();
+    ctx.ellipse(mcX + mcW * 0.74, mcY + mcH * 0.34, compact ? 7 : 8.5, compact ? 9.5 : 12.5, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.font = '700 9.5px system-ui, "PingFang SC", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#fca5a5';
+    ctx.fillText('❌ 别横咧', mcX + mcW * 0.26, mcY + mcH - 7);
+    ctx.fillStyle = '#6ee7b7';
+    ctx.fillText('✅ 竖圆 O', mcX + mcW * 0.74, mcY + mcH - 7);
+
+    // Top banner & live status
+    if (sig.mode === 'demo') {
+      const m = sig.demoWrong ? '❌ 错误示范：仰头横咧喊高音 → 挤嗓爆红！' : '✅ 正确示范：下巴微收 + 嘴嘟竖圆「O」→ 稳居绿区！';
+      drawCoachBanner(ctx, W, m, sig.demoWrong ? 'rgba(239,68,68,0.24)' : 'rgba(16,185,129,0.22)', sig.demoWrong ? '#fca5a5' : '#6ee7b7');
+      setCoachStatus(m, sig.demoWrong ? 'danger' : 'ok');
+    } else if (sig.active) {
+      const m = zone === 'red'
+        ? '🔴 挤嗓警报！立刻轻一格音量、低回下巴、嘴嘟竖圆「O」'
+        : (zone === 'amber' ? '🟡 有点发紧：带半叹气感轻挂上去' : '🟢 喉位稳、零挤嗓！顺势轻松过高音！');
+      drawCoachBanner(ctx, W, m, zone === 'red' ? 'rgba(239,68,68,0.26)' : (zone === 'amber' ? 'rgba(245,158,11,0.22)' : 'rgba(16,185,129,0.22)'),
+        zone === 'red' ? '#fca5a5' : (zone === 'amber' ? '#fcd34d' : '#6ee7b7'));
+      setCoachStatus(m, zone === 'red' ? 'danger' : (zone === 'amber' ? 'warn' : 'ok'));
+    } else {
+      drawCornerChip(ctx, 12, 12, '🚦 唱高音时盯住绿区，不让指针爆红');
+    }
+  }
+
+  // GAME 4: ✨ Forehead Mask Resonance Spotlight (眉心面罩聚光环)
+  function drawMaskSpotlightGame(ctx, W, H, nowSec, dt, sig) {
+    const c = state.coach;
+    const compact = H < 250;
+    c.maskFocus += (sig.maskFocus - c.maskFocus) * Math.min(1, dt * 8);
+    const f = clamp(c.maskFocus, 0, 1);
+    const locked = f >= 0.56;
+
+    // Minimalist geometric side-profile head silhouette (clean vector art, zero X-ray bones)
+    const hx = W * 0.44;
+    const hy = H * (compact ? 0.50 : 0.48);
+    const sc = compact ? 0.72 : 1.05;
+
+    ctx.save();
+    ctx.translate(hx, hy);
+    ctx.scale(sc, sc);
+    ctx.strokeStyle = locked ? 'rgba(56, 189, 248, 0.72)' : 'rgba(148, 163, 184, 0.38)';
+    ctx.lineWidth = 2.4;
+    ctx.fillStyle = 'rgba(15, 29, 50, 0.58)';
+    ctx.beginPath();
+    ctx.moveTo(-42, 86);
+    ctx.quadraticCurveTo(-56, 20, -48, -32);
+    ctx.quadraticCurveTo(-40, -86, 14, -84);
+    ctx.quadraticCurveTo(54, -82, 58, -44);
+    ctx.lineTo(68, -22); // nose bridge/tip
+    ctx.lineTo(54, -12);
+    ctx.quadraticCurveTo(60, 8, 52, 22); // lips
+    ctx.quadraticCurveTo(54, 42, 34, 52); // chin
+    ctx.quadraticCurveTo(18, 60, 14, 86);
+    ctx.stroke();
+    ctx.fill();
+
+    // Lower throat muffled zone (visible when focus is low)
+    const throatAlpha = clamp((0.55 - f) * 1.4, 0.08, 0.65);
+    ctx.strokeStyle = `rgba(148, 163, 184, ${throatAlpha})`;
+    ctx.lineWidth = 2;
+    for (let i = 0; i < 2; i++) {
+      const rr = 14 + ((nowSec * 18 + i * 16) % 28);
+      ctx.beginPath();
+      ctx.arc(-4, 52, rr, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+
+    // Rising acoustic path from throat -> lifted soft palate -> nose bridge/forehead mask!
+    ctx.strokeStyle = locked ? '#38bdf8' : 'rgba(148, 163, 184, 0.42)';
+    ctx.lineWidth = locked ? 3.2 : 2;
+    ctx.setLineDash([6, 5]);
+    ctx.lineDashOffset = -nowSec * (locked ? 38 : 14);
+    ctx.beginPath();
+    ctx.moveTo(-4, 52);
+    ctx.quadraticCurveTo(-2, -16, 52, -32);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    // Radiant Forehead / Mask Spotlight Cone & Concentric Target Rings
+    const mx = 56, my = -34;
+    if (f > 0.34) {
+      const beamAlpha = clamp((f - 0.30) * 0.72, 0, 0.55);
+      const beamGrd = ctx.createLinearGradient(mx, my, mx + 135, my - 18);
+      beamGrd.addColorStop(0, locked ? `rgba(251, 191, 36, ${beamAlpha})` : `rgba(56, 189, 248, ${beamAlpha})`);
+      beamGrd.addColorStop(1, 'rgba(251, 191, 36, 0)');
+      ctx.fillStyle = beamGrd;
+      ctx.beginPath();
+      ctx.moveTo(mx, my);
+      ctx.lineTo(mx + 135, my - 58);
+      ctx.lineTo(mx + 135, my + 24);
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    const haloR = 18 + f * 30;
+    const hGrd = ctx.createRadialGradient(mx, my, 2, mx, my, haloR);
+    hGrd.addColorStop(0, locked ? 'rgba(253, 224, 71, 0.95)' : 'rgba(56, 189, 248, 0.55)');
+    hGrd.addColorStop(0.55, locked ? 'rgba(34, 211, 238, 0.35)' : 'rgba(56, 189, 248, 0.14)');
+    hGrd.addColorStop(1, 'rgba(34, 211, 238, 0)');
+    ctx.fillStyle = hGrd;
+    ctx.beginPath();
+    ctx.arc(mx, my, haloR, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Target lock rings
+    ctx.strokeStyle = locked ? '#fde047' : 'rgba(148, 163, 184, 0.45)';
+    ctx.lineWidth = locked ? 2.4 : 1.4;
+    ctx.beginPath();
+    ctx.arc(mx, my, 12 + Math.sin(nowSec * 4) * 2.5, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.fillStyle = locked ? '#fef08a' : '#94a3b8';
+    ctx.beginPath();
+    ctx.arc(mx, my, 5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+
+    // Bottom Focus Meter
+    const pct = Math.round(f * 100);
+    const barW = Math.min(310, W - 44);
+    const barX = (W - barW) * 0.5;
+    const barY = H - (compact ? 22 : 28);
+    roundRectPath(ctx, barX, barY, barW, 10, 5);
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.84)';
+    ctx.fill();
+    const fillGrd = ctx.createLinearGradient(barX, barY, barX + barW, barY);
+    fillGrd.addColorStop(0, '#64748b');
+    fillGrd.addColorStop(0.55, '#22d3ee');
+    fillGrd.addColorStop(1, '#fbbf24');
+    roundRectPath(ctx, barX, barY, Math.max(10, barW * f), 10, 5);
+    ctx.fillStyle = fillGrd;
+    ctx.fill();
+
+    ctx.font = '700 11px system-ui, "PingFang SC", sans-serif';
+    ctx.fillStyle = locked ? '#fde047' : '#cbd5e1';
+    ctx.textAlign = 'center';
+    ctx.fillText(locked ? `🌟 面罩聚光锁定 ${pct}% · 声音通透立体！` : `眉心面罩聚光：${pct}%（目标 ≥ 56%）`, W * 0.5, barY - 6);
+
+    if (sig.mode === 'demo') {
+      const m = sig.demoWrong ? '❌ 错误示范：声音闷在喉咙，画面灰暗发闷' : '✅ 正确示范：轻哼找鼻翼微麻，点亮金色眉心聚光环！';
+      drawCoachBanner(ctx, W, m, sig.demoWrong ? 'rgba(239,68,68,0.22)' : 'rgba(251,191,36,0.22)', sig.demoWrong ? '#fca5a5' : '#fde047');
+      setCoachStatus(m, sig.demoWrong ? 'danger' : 'ok');
+    } else if (sig.active) {
+      const m = locked ? `🌟 聚光锁定 ${pct}%！记住鼻翼两侧这股微微酥麻感` : '😶 声音偏闷在喉咙：先轻哼「嗯——」往鼻梁眉心送';
+      drawCoachBanner(ctx, W, m, locked ? 'rgba(251,191,36,0.22)' : 'rgba(100,116,139,0.28)', locked ? '#fde047' : '#cbd5e1');
+      setCoachStatus(m, locked ? 'ok' : 'warn');
+    } else {
+      drawCornerChip(ctx, 12, 12, '👆 指尖轻触鼻翼 · 感受微麻');
+      drawCornerChip(ctx, 12, 12, '轻哼「嗯——」点亮金环', true, W);
+    }
+  }
+
+  // GAME 5: 🏆 4-Gauge Full-Song Performance HUD (四维实战过关仪)
+  function drawStage5HudGame(ctx, W, H, nowSec, dt, sig) {
+    const compact = H < 250;
+    const relaxPct = Math.round(clamp((1 - sig.strain) * 100, 15, 100));
+    const maskPct = Math.round(clamp(sig.maskFocus * 100, 15, 100));
+    const pPct = sig.pitchPct || 84;
+    const bPct = sig.breathPct || 82;
+    const overall = Math.round(pPct * 0.30 + bPct * 0.25 + relaxPct * 0.25 + maskPct * 0.20);
+    const pass = overall >= 80 && sig.strain < 0.55;
+
+    const drawRing = (cx, cy, r, pct, label, col) => {
+      ctx.beginPath();
+      ctx.arc(cx, cy, r, 0, Math.PI * 2);
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.18)';
+      ctx.lineWidth = compact ? 6 : 8;
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.arc(cx, cy, r, -Math.PI * 0.5, -Math.PI * 0.5 + (clamp(pct, 0, 100) / 100) * Math.PI * 2);
+      ctx.strokeStyle = col;
+      ctx.lineWidth = compact ? 6 : 8;
+      ctx.lineCap = 'round';
+      ctx.stroke();
+
+      ctx.font = `800 ${compact ? 13 : 15}px system-ui, sans-serif`;
+      ctx.fillStyle = '#f8fafc';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(`${pct}%`, cx, cy - 1);
+
+      ctx.font = '600 11px system-ui, "PingFang SC", sans-serif';
+      ctx.fillStyle = '#cbd5e1';
+      ctx.fillText(label, cx, cy + r + 14);
+    };
+
+    // Center Big Score Ring
+    const cx = W * 0.5;
+    const cy = H * (compact ? 0.52 : 0.46);
+    const bigR = compact ? 38 : 54;
+    const bigCol = pass ? '#10b981' : (overall >= 65 ? '#f59e0b' : '#ef4444');
+    drawRing(cx, cy, bigR, overall, pass ? '🏆 实战达标' : '综合目标 ≥80%', bigCol);
+
+    // 4 Surrounding Mini-Gauges
+    const mr = compact ? 22 : 30;
+    const dx = Math.min(W * 0.33, compact ? 116 : 168);
+    const dy = compact ? 36 : 58;
+    drawRing(cx - dx, cy - dy, mr, pPct, '🎯 音准', pPct >= 75 ? '#10b981' : '#f59e0b');
+    drawRing(cx + dx, cy - dy, mr, bPct, '🕯️ 稳气', bPct >= 75 ? '#22d3ee' : '#f59e0b');
+    drawRing(cx - dx, cy + dy, mr, relaxPct, '🚦 松嗓', relaxPct >= 65 ? '#10b981' : '#ef4444');
+    drawRing(cx + dx, cy + dy, mr, maskPct, '✨ 聚光', maskPct >= 56 ? '#fbbf24' : '#94a3b8');
+
+    if (sig.mode === 'demo') {
+      const m = sig.demoWrong ? '❌ 错误示范：副歌猛喊导致松嗓与稳气跌红' : '✅ 正确示范：四项全绿 ≥ 80%，纯伴奏一气呵成通关！';
+      drawCoachBanner(ctx, W, m, sig.demoWrong ? 'rgba(239,68,68,0.24)' : 'rgba(16,185,129,0.22)', sig.demoWrong ? '#fca5a5' : '#6ee7b7');
+      setCoachStatus(m, sig.demoWrong ? 'danger' : 'ok');
+    } else if (sig.active) {
+      const m = pass ? `🏆 纯伴奏四维全绿 (${overall}%)！稳稳唱完这句就能通关！` : `实战综合 ${overall}%：盯住偏低的那一环微调即可`;
+      setCoachStatus(m, pass ? 'ok' : 'warn');
+    }
+  }
+
+  // LOCAL MIRROR OVERLAY: Live Chin-Line + Shoulder-Line + Mini Voice Meter over Selfie Mirror
+  function drawMirrorOverlay(ctx, W, H, sig, posture) {
+    const stage = getStage();
+    const chinLift = posture ? posture.chinLift : 0.04;
+    const shLift = posture ? posture.shoulderLift : 0.04;
+    const chinBad = chinLift > 0.36;
+    const shBad = shLift > 0.36;
+
+    // Subtle vertical face centerline
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.16)';
+    ctx.lineWidth = 1;
+    ctx.setLineDash([4, 4]);
+    ctx.beginPath();
+    ctx.moveTo(W * 0.5, 42);
+    ctx.lineTo(W * 0.5, H - 64);
+    ctx.stroke();
+
+    // Horizontal Chin Baseline
+    const chinY = Math.round(H * 0.52);
+    ctx.strokeStyle = chinBad ? '#ef4444' : '#10b981';
+    ctx.lineWidth = chinBad ? 3 : 2;
+    ctx.setLineDash([8, 5]);
+    ctx.beginPath();
+    ctx.moveTo(W * 0.18, chinY);
+    ctx.lineTo(W * 0.82, chinY);
+    ctx.stroke();
+
+    // Horizontal Shoulder Baseline
+    const shY = Math.round(H * 0.78);
+    ctx.strokeStyle = shBad ? '#ef4444' : '#38bdf8';
+    ctx.lineWidth = shBad ? 3 : 2;
+    ctx.beginPath();
+    ctx.moveTo(W * 0.08, shY);
+    ctx.lineTo(W * 0.92, shY);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    // Labels on guide lines
+    ctx.font = '700 11px system-ui, "PingFang SC", sans-serif';
+    ctx.textAlign = 'left';
+    ctx.fillStyle = chinBad ? '#fca5a5' : '#6ee7b7';
+    ctx.fillText(chinBad ? '⚠️ 下巴冲线！放平别仰头' : '下巴基准线', W * 0.18, chinY - 7);
+    ctx.fillStyle = shBad ? '#fca5a5' : '#7dd3fc';
+    ctx.fillText(shBad ? '⚠️ 双肩耸起！立刻下沉' : '双肩基准线', W * 0.08, shY - 7);
+
+    // Update top HUD alert badge
+    const alertEl = $('heroMirrorAlert');
+    if (alertEl) {
+      if (chinBad && shBad) { alertEl.textContent = '⚠️ 仰头 + 耸肩！沉肩平视'; alertEl.className = 'badge badge-red'; }
+      else if (chinBad) { alertEl.textContent = '⚠️ 检测到仰头！下巴微收'; alertEl.className = 'badge badge-red'; }
+      else if (shBad) { alertEl.textContent = '⚠️ 检测到耸肩！双肩下沉'; alertEl.className = 'badge badge-red'; }
+      else { alertEl.textContent = '🪞 姿势平稳 · 本地处理不上传'; alertEl.className = 'badge badge-green'; }
+    }
+
+    // Compact bottom frosted acoustic + mouth-shape mini-bar so Mirror + Voice feedback work TOGETHER!
+    const barH = 48;
+    const barY = H - barH - 8;
+    roundRectPath(ctx, 10, barY, W - 20, barH, 10);
+    ctx.fillStyle = 'rgba(4, 12, 24, 0.78)';
+    ctx.fill();
+    ctx.strokeStyle = (chinBad || shBad) ? 'rgba(239,68,68,0.65)' : 'rgba(148,163,184,0.28)';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+
+    ctx.font = '700 11.5px system-ui, "PingFang SC", sans-serif';
+    ctx.fillStyle = '#e2e8f0';
+    ctx.textAlign = 'left';
+    ctx.fillText(`👄 口型参考：${stage.mouthCue || '自然微竖圆'}`, 20, barY + 18);
+
+    const liveMeterLabel = !sig.active
+      ? '🎙 开麦可同时叠加实时声学反馈条'
+      : (stage.id === 2
+        ? `🕯️ 气息稳度 ${sig.breathPct}%`
+        : (stage.id === 3
+          ? (sig.strain >= 0.66 ? '🔴 挤嗓警报！轻一格+嘴嘟圆' : '🟢 喉位松弛不挤嗓')
+          : (stage.id === 4 ? `✨ 眉心聚光 ${Math.round(sig.maskFocus * 100)}%` : `🎯 音准 ${sig.pitchPct}%`)));
+    ctx.font = '600 11px system-ui, "PingFang SC", sans-serif';
+    ctx.fillStyle = sig.active ? (sig.strain >= 0.66 ? '#fca5a5' : '#6ee7b7') : '#94a3b8';
+    ctx.fillText(liveMeterLabel, 20, barY + 36);
+
+    const statusMsg = chinBad ? '⚠️ 镜子抓到仰头！下巴放平看绿线' : (shBad ? '⚠️ 镜子抓到耸肩！呼气把双肩放沉' : stage.mirrorCue);
+    setCoachStatus(statusMsg, (chinBad || shBad) ? 'danger' : 'ok');
+  }
+
+  function renderCoachGameFrame(nowMs, dt, live, posture) {
+    if (state.activeTab !== 'teach') return;
+    const canvas = $('coachGameCanvas');
+    const wrap = $('heroCoachStage');
+    if (!canvas || !wrap) return;
+    const rect = wrap.getBoundingClientRect();
+    if (rect.width < 40 || rect.height < 40) return;
+
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const W = Math.floor(rect.width);
+    const H = Math.floor(rect.height);
+    if (canvas.width !== W * dpr || canvas.height !== H * dpr) {
+      canvas.width = W * dpr;
+      canvas.height = H * dpr;
+    }
+
+    const ctx = canvas.getContext('2d');
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, W, H);
+
+    const nowSec = nowMs / 1000;
+    const sig = computeCoachSignal(nowSec, dt, live);
+
+    if (state.coach.mirrorOn && postureTracker && postureTracker.active) {
+      drawMirrorOverlay(ctx, W, H, sig, posture);
+      return;
+    }
+
+    const stage = getStage();
+    const p = getPhrase();
+    const effShift = getEffectiveShift();
+
+    if (stage.id === 1) drawPitchRailGame(ctx, W, H, nowSec, dt, sig, p, effShift);
+    else if (stage.id === 2) drawCandleGame(ctx, W, H, nowSec, dt, sig);
+    else if (stage.id === 3) drawStrainLightGame(ctx, W, H, nowSec, dt, sig);
+    else if (stage.id === 4) drawMaskSpotlightGame(ctx, W, H, nowSec, dt, sig);
+    else drawStage5HudGame(ctx, W, H, nowSec, dt, sig);
   }
 
   function syncStaticLayersForCurrentFocus() {
@@ -882,6 +1929,9 @@
     state.abStart = null;
     state.abEnd = null;
     state.pitchTrail = [];
+    state.coach.demoActive = false;
+    state.coach.demoElapsed = 0;
+    resetCoachPhysics();
     if (sid !== 3 && state.bridgeStep > 0) {
       state.bridgeStep = 0;
     }
@@ -910,6 +1960,7 @@
     updateABLoopUI();
     renderStageBar();
     renderAllSongViews(true);
+    syncHeroCoachHeader();
 
     if (showMsg) {
       const extra = st.preferBacking
@@ -1621,7 +2672,7 @@
     } else if (state.bridgeStep === 3) {
       $('teachWordTip').textContent = '偷渡 ③：字头轻碰，90% 留给绿色母音';
     } else {
-      $('teachWordTip').textContent = '点任意字听音高并看左侧动态示意';
+      $('teachWordTip').textContent = '点任意字听音高 · 开麦看左侧实时反馈';
     }
 
     const mKey = `${song.id}:${p.id}`;
@@ -2301,6 +3352,10 @@
           $('calibLiveReadout').textContent = '未检测到清晰人声，请靠近麦克风再试一次。';
         }
       }
+      if (finishedMode === 'coach') {
+        syncHeroCoachHeader();
+        showToast('已停止实时试玩；可继续点「▶ 演一遍」或右侧「🎙 跟唱体检」', 2400);
+      }
       return;
     }
 
@@ -2309,11 +3364,20 @@
     try {
       await micEngine.start();
       state.micMode = mode;
+      if (mode === 'coach' || mode === 'check') {
+        state.coach.demoActive = false;
+        resetCoachPhysics();
+        syncHeroCoachHeader();
+      }
       hideDiagBanners();
       updateMicButtons();
       if (mode === 'before') showToast('正在录制「练前」原声… 唱完点击停止');
       else if (mode === 'after') showToast('正在录制「练后」原声… 唱完点击停止');
       else if (mode === 'drill') showToast('已开麦！跟着声音过山车轨道滑上去试试');
+      else if (mode === 'coach') {
+        const st = getStage();
+        showToast(`🎙 已开麦试玩「${st.gameTitle}」！对着麦克风出声或吹气即可实时看到反馈`, 3200);
+      }
       else if (mode === 'calib') $('calibLiveReadout').textContent = '正在采集… 请用最自然的音量哼「啊——」2 秒，然后点击停止';
     } catch (err) {
       showToast(err && err.message ? err.message : '无法开启麦克风，请检查浏览器权限');
@@ -2322,6 +3386,11 @@
 
   function updateMicButtons() {
     const isCheck = state.micMode === 'check';
+    const isCoach = state.micMode === 'coach';
+    if ($('btnHeroLiveMic')) {
+      $('btnHeroLiveMic').classList.toggle('active-rec', isCoach || isCheck);
+      $('btnHeroLiveMic').textContent = isCoach ? '⏹ 停止试玩' : (isCheck ? '🎙 体检联动中' : '🎙 开麦试玩');
+    }
     if ($('btnTeachMic')) {
       $('btnTeachMic').classList.toggle('active-rec', isCheck);
       $('btnTeachMic').textContent = isCheck ? '⏹ 停并出体检' : '🎙 跟唱体检';
@@ -3563,6 +4632,7 @@
         if (phaseBadge.textContent !== phaseStr) phaseBadge.textContent = phaseStr;
       }
 
+      renderCoachGameFrame(nowMs, dt, live, posture);
       drawProSpectrum(live, nowSec);
       drawDrillRollercoaster(live, nowSec);
     } catch (err) {
@@ -3756,35 +4826,23 @@
     $('btnUtPrev').addEventListener('click', () => selectPhrase(state.phraseIdx - 1));
     $('btnUtNext').addEventListener('click', () => selectPhrase(state.phraseIdx + 1));
 
-    // Vocalab 7.0 + 8.0: 5-Stage Progressive Mastery & Collapsible Drawers
+    // Vocalab 7.0 + 8.0 + 9.0: 5-Stage Mastery, Collapsible Drawers & Physics Coach Controls
     if ($('btnToggleStageDrawer')) $('btnToggleStageDrawer').addEventListener('click', () => toggleFoldDrawer('stage'));
     if ($('btnTogglePhraseDrawer')) $('btnTogglePhraseDrawer').addEventListener('click', () => toggleFoldDrawer('phrase'));
     if ($('btnToggleToolsDrawer')) $('btnToggleToolsDrawer').addEventListener('click', () => toggleFoldDrawer('tools'));
     if ($('btnToggleVideoDrawer')) $('btnToggleVideoDrawer').addEventListener('click', () => setVideoDrawerOpen(!state.videoDrawerOpen));
 
-    if ($('btnAnimPause')) {
-      $('btnAnimPause').addEventListener('click', () => {
-        state.animPaused = !state.animPaused;
-        const stageEl = $('heroAnimStage');
-        if (stageEl) stageEl.classList.toggle('paused', state.animPaused);
-        $('btnAnimPause').textContent = state.animPaused ? '▶' : '⏸';
-        $('btnAnimPause').title = state.animPaused ? '继续动态示意' : '暂停/继续动态示意';
+    if ($('btnGameDemo')) $('btnGameDemo').addEventListener('click', startCoachDemo);
+    if ($('btnHeroMirror')) $('btnHeroMirror').addEventListener('click', () => toggleHeroMirror());
+    if ($('btnHeroMirrorRecalib')) {
+      $('btnHeroMirrorRecalib').addEventListener('click', () => {
+        if (postureTracker) {
+          postureTracker.recalibrate();
+          showToast('🎯 已以当前放松姿势重新锁定下巴与双肩基准线', 2400);
+        }
       });
     }
-    if ($('btnHeroResetPhrase')) {
-      $('btnHeroResetPhrase').addEventListener('click', () => {
-        state.focusedWordIdx = null;
-        highlightWordIndex(-1);
-        syncStaticLayersForCurrentFocus();
-      });
-    }
-    if ($('heroAnimStage')) {
-      const openHeroDetail = () => showOrganPopover(state.heroOrganId || 'neck_shoulders');
-      $('heroAnimStage').addEventListener('click', openHeroDetail);
-      $('heroAnimStage').addEventListener('keydown', (e) => {
-        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openHeroDetail(); }
-      });
-    }
+    if ($('btnHeroLiveMic')) $('btnHeroLiveMic').addEventListener('click', () => toggleMicSession('coach'));
     if ($('btnGotoStudioLayers')) {
       $('btnGotoStudioLayers').addEventListener('click', () => {
         closeAllFoldDrawers();
@@ -3853,12 +4911,14 @@
     $('btnPostureCam').addEventListener('click', async () => {
       if (!postureTracker) postureTracker = new DSP.LocalPostureTracker($('postureVideo'));
       if (state.postureCamOn) {
-        postureTracker.stop(); state.postureCamOn = false;
+        state.postureCamOn = false;
+        if (!state.coach.mirrorOn) postureTracker.stop();
+        else postureTracker.attachVideo($('heroMirrorVideo'));
         $('camPip').classList.remove('show'); $('btnPostureCam').classList.remove('btn-active'); $('btnPostureCam').textContent = '📷 姿态';
         return;
       }
       try {
-        await postureTracker.start(); state.postureCamOn = true;
+        await postureTracker.start($('postureVideo')); state.postureCamOn = true;
         $('camPip').classList.add('show'); $('btnPostureCam').classList.add('btn-active'); $('btnPostureCam').textContent = '📷 姿态：开';
         showToast('已开启本地姿态检测（不上传画面）');
       } catch (_) {

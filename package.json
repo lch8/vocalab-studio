@@ -1,7 +1,7 @@
 {
   "name": "vocalab-studio",
-  "version": "8.0.0",
-  "description": "声境 · Vocalab Studio 8.0 — Zen 3-Hero 5-Stage Singing Workspace (Living Animated Stage Schematic + Hero Lyrics + Stage-Specific Coaching + Collapsible Drawers)",
+  "version": "9.0.0",
+  "description": "声境 · Vocalab Studio 9.0 — 5-Stage Real-Time Acoustic Physics Mini-Games (Candle Breath, Anti-Strain Traffic Light, Pitch Rail, Mask Spotlight) + Local Posture Mirror Overlay",
   "main": "index.js",
   "scripts": {
     "start": "/usr/bin/python3 server/app.py",
