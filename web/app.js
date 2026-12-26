@@ -20,6 +20,8 @@
   const micEngine = new DSP.MicDspRecorder();
   const tabAudioEngine = new DSP.TabAudioCaptureEngine();
   let postureTracker = null;
+  let aeroGame = null;
+  let aeroPhraseKey = '';
 
   const INITIAL_SONGS = (Data.REAL_HOT_SONGS && Data.REAL_HOT_SONGS.length)
     ? [...Data.REAL_HOT_SONGS]
@@ -1663,6 +1665,241 @@
     setCoachStatus(statusMsg, (chinBad || shBad) ? 'danger' : 'ok');
   }
 
+  function ensureAeroGame() {
+    if (aeroGame) return aeroGame;
+    const glCanvas = $('coachWebglCanvas');
+    if (!glCanvas || typeof window.AeroSynthGameEngine !== 'function') return null;
+    aeroGame = new window.AeroSynthGameEngine(glCanvas);
+    if (aeroGame && aeroGame.ready) {
+      syncAeroGameContext(true);
+    }
+    return aeroGame;
+  }
+
+  function syncAeroGameContext(forcePhrase = false) {
+    if (!aeroGame || !aeroGame.ready) return;
+    const song = getSong();
+    const p = getPhrase();
+    const effShift = getEffectiveShift();
+    const passMidi = (Data.VOICE_PRESETS[state.voicePresetIdx] || Data.VOICE_PRESETS[1]).passaggio;
+    if (aeroGame.stageId !== state.currentStage) {
+      aeroGame.setStage(state.currentStage);
+    }
+    const key = `${song ? song.id : ''}:${p ? p.id : ''}:${effShift}:${passMidi}`;
+    if (forcePhrase || key !== aeroPhraseKey) {
+      aeroPhraseKey = key;
+      aeroGame.setPhrase(p, effShift, passMidi);
+    }
+  }
+
+  function drawAeroHudOverlay(ctx, W, H, sig, snap) {
+    const st = state.currentStage;
+    const compact = H < 260 || W < 360;
+
+    // 1. Floating 3D-Projected Holographic Lyric Gate Labels
+    if (snap && snap.projectedGates && snap.projectedGates.length) {
+      ctx.save();
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      for (const g of snap.projectedGates) {
+        if (g.x < 18 || g.x > W - 18 || g.y < 36 || g.y > H - 28) continue;
+        const depthAlpha = clamp(1.0 - (g.depth - 2) / 22, 0.25, 0.95);
+        const fontSize = Math.round(clamp(20 - g.depth * 0.45, 11, compact ? 15 : 18));
+        ctx.globalAlpha = depthAlpha;
+        ctx.font = `800 ${fontSize}px system-ui, "PingFang SC", sans-serif`;
+        ctx.fillStyle = g.isHigh ? '#fde047' : '#a7f3d0';
+        ctx.shadowColor = g.isHigh ? 'rgba(245,158,11,0.85)' : 'rgba(16,185,129,0.85)';
+        ctx.shadowBlur = 10;
+        ctx.fillText(g.ch, g.x, g.y);
+      }
+      ctx.restore();
+    }
+
+    // 2. Top-Left Progressive Dimension Unlock Strip
+    const dims = [
+      { id: 1, icon: '🌌', label: '音准' },
+      { id: 2, icon: '🌀', label: '层流' },
+      { id: 3, icon: '🔮', label: '磁流体' },
+      { id: 4, icon: '💎', label: '克拉尼' },
+      { id: 5, icon: '🏆', label: '极光' }
+    ];
+    let dx = 10;
+    const dy = 10;
+    ctx.save();
+    ctx.font = `700 ${compact ? 10 : 10.5}px system-ui, "PingFang SC", sans-serif`;
+    for (const d of dims) {
+      if (d.id > st) continue;
+      const isCur = d.id === st;
+      const txt = compact && !isCur ? d.icon : `${d.icon} ${d.label}`;
+      const pw = ctx.measureText(txt).width + (compact && !isCur ? 10 : 14);
+      if (dx + pw > W - 120) break;
+      roundRectPath(ctx, dx, dy, pw, 22, 11);
+      ctx.fillStyle = isCur ? 'rgba(14, 165, 233, 0.26)' : 'rgba(6, 16, 30, 0.64)';
+      ctx.fill();
+      ctx.strokeStyle = isCur ? 'rgba(56, 189, 248, 0.78)' : 'rgba(148, 163, 184, 0.25)';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+      ctx.fillStyle = isCur ? '#7dd3fc' : '#cbd5e1';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(txt, dx + pw * 0.5, dy + 11.5);
+      dx += pw + 5;
+    }
+    ctx.restore();
+
+    // 3. Top-Right Live Telemetry / Combo Pill
+    const strainRed = snap.strain >= 0.62;
+    let rightTxt = snap.combo > 0 ? `🔥 COMBO ×${snap.combo}` : '🌌 星环就绪';
+    let rightCol = '#6ee7b7';
+    let rightBg = 'rgba(16, 185, 129, 0.20)';
+    if (st === 2) {
+      rightTxt = snap.overBlow ? '💨 激波湍流!' : (snap.underBlow ? '🫧 失速塌气' : `🌀 层流 ${snap.steadySec.toFixed(1)}s`);
+      rightCol = snap.overBlow ? '#fca5a5' : (snap.underBlow ? '#fcd34d' : '#6ee7b7');
+      rightBg = snap.overBlow ? 'rgba(239,68,68,0.24)' : 'rgba(16,185,129,0.20)';
+    } else if (st === 3) {
+      rightTxt = strainRed ? '🔴 磁流体爆刺!' : `🔮 平滑 ${snap.relaxPct}%`;
+      rightCol = strainRed ? '#fca5a5' : '#6ee7b7';
+      rightBg = strainRed ? 'rgba(239,68,68,0.26)' : 'rgba(16,185,129,0.20)';
+    } else if (st === 4) {
+      rightTxt = snap.resonance >= 0.56 ? `🌟 驻波锁定 ${snap.maskPct}%` : `💎 聚光 ${snap.maskPct}%`;
+      rightCol = snap.resonance >= 0.56 ? '#fde047' : '#7dd3fc';
+      rightBg = snap.resonance >= 0.56 ? 'rgba(251,191,36,0.22)' : 'rgba(14,165,233,0.18)';
+    } else if (st === 5) {
+      rightTxt = snap.supernova ? `✨ 极光爆发 ${snap.overall}%` : `🏆 综合 ${snap.overall}%`;
+      rightCol = snap.supernova ? '#fde047' : (snap.overall >= 80 ? '#6ee7b7' : '#cbd5e1');
+      rightBg = snap.supernova ? 'rgba(251,191,36,0.24)' : 'rgba(6,16,30,0.72)';
+    }
+    ctx.save();
+    ctx.font = `700 ${compact ? 10.5 : 11.5}px system-ui, "PingFang SC", sans-serif`;
+    const rw = ctx.measureText(rightTxt).width + 18;
+    roundRectPath(ctx, W - rw - 10, 10, rw, 22, 11);
+    ctx.fillStyle = rightBg;
+    ctx.fill();
+    ctx.strokeStyle = rightCol;
+    ctx.globalAlpha = 0.65;
+    ctx.lineWidth = 1;
+    ctx.stroke();
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = rightCol;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(rightTxt, W - rw * 0.5 - 10, 21.5);
+    ctx.restore();
+
+    // 4. Stage-Specific Minimal Bottom Instrument (Never clutters the 3D Core!)
+    if (st === 2) {
+      const barW = Math.min(280, W - 40);
+      const barX = (W - barW) * 0.5;
+      const barY = H - 18;
+      roundRectPath(ctx, barX, barY, barW, 8, 4);
+      ctx.fillStyle = 'rgba(4, 12, 24, 0.72)';
+      ctx.fill();
+      const prog = clamp(snap.steadySec / 4.0, 0, 1);
+      if (prog > 0.01) {
+        roundRectPath(ctx, barX, barY, barW * prog, 8, 4);
+        ctx.fillStyle = snap.overBlow ? '#ef4444' : (prog >= 1 ? '#10b981' : '#22d3ee');
+        ctx.fill();
+      }
+      ctx.font = '700 10.5px system-ui, "PingFang SC", sans-serif';
+      ctx.fillStyle = prog >= 1 ? '#6ee7b7' : '#cbd5e1';
+      ctx.textAlign = 'center';
+      ctx.fillText(prog >= 1 ? '🎉 层流稳气 4.0s 充能满格！' : `🌀 层流充能 ${snap.steadySec.toFixed(1)}s / 4.0s（吹「嘶——」或唱本句）`, W * 0.5, barY - 6);
+    } else if (st === 3) {
+      // Compact translucent mouth-shape vector reminder in bottom-right corner
+      const mcW = compact ? 114 : 132;
+      const mcH = compact ? 44 : 50;
+      const mcX = W - mcW - 10;
+      const mcY = H - mcH - 8;
+      roundRectPath(ctx, mcX, mcY, mcW, mcH, 10);
+      ctx.fillStyle = 'rgba(5, 14, 28, 0.78)';
+      ctx.fill();
+      ctx.strokeStyle = strainRed ? 'rgba(239,68,68,0.75)' : 'rgba(148,163,184,0.28)';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+
+      ctx.strokeStyle = '#f87171';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.ellipse(mcX + mcW * 0.26, mcY + mcH * 0.34, compact ? 11 : 13.5, compact ? 3.5 : 4.2, 0, 0, Math.PI * 2);
+      ctx.stroke();
+
+      ctx.strokeStyle = '#34d399';
+      ctx.fillStyle = 'rgba(16,185,129,0.18)';
+      ctx.beginPath();
+      ctx.ellipse(mcX + mcW * 0.74, mcY + mcH * 0.34, compact ? 6.5 : 8, compact ? 9 : 11, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.font = '700 9.5px system-ui, "PingFang SC", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#fca5a5';
+      ctx.fillText('❌ 别横咧', mcX + mcW * 0.26, mcY + mcH - 7);
+      ctx.fillStyle = '#6ee7b7';
+      ctx.fillText('✅ 竖圆 O', mcX + mcW * 0.74, mcY + mcH - 7);
+    } else if (st === 4) {
+      const barW = Math.min(280, W - 40);
+      const barX = (W - barW) * 0.5;
+      const barY = H - 18;
+      roundRectPath(ctx, barX, barY, barW, 8, 4);
+      ctx.fillStyle = 'rgba(4, 12, 24, 0.72)';
+      ctx.fill();
+      const grd = ctx.createLinearGradient(barX, barY, barX + barW, barY);
+      grd.addColorStop(0, '#64748b');
+      grd.addColorStop(0.55, '#22d3ee');
+      grd.addColorStop(1, '#fbbf24');
+      roundRectPath(ctx, barX, barY, Math.max(10, barW * snap.resonance), 8, 4);
+      ctx.fillStyle = grd;
+      ctx.fill();
+      ctx.font = '700 10.5px system-ui, "PingFang SC", sans-serif';
+      ctx.fillStyle = snap.resonance >= 0.56 ? '#fde047' : '#cbd5e1';
+      ctx.textAlign = 'center';
+      ctx.fillText(snap.resonance >= 0.56 ? `🌟 克拉尼驻波聚焦 ${snap.maskPct}% · 面罩光束已点亮！` : `💎 面罩聚焦度 ${snap.maskPct}%（轻哼「嗯——」锁出金青曼陀罗）`, W * 0.5, barY - 6);
+    } else if (st === 5) {
+      const stripTxt = `🎯 音准 ${snap.pitchPct}%   🌀 稳气 ${snap.breathPct}%   🔮 松嗓 ${snap.relaxPct}%   💎 聚光 ${snap.maskPct}%`;
+      drawCoachBanner(ctx, W, stripTxt, 'rgba(5, 14, 28, 0.78)', snap.supernova ? '#fde047' : '#cbd5e1', H - 34);
+    }
+
+    // 5. Dynamic Top-Center Coaching / Demo Banner & Bottom Status Text Sync
+    const stage = getStage();
+    if (sig.mode === 'demo') {
+      const msg = sig.demoWrong ? stage.demoWrong : stage.demoRight;
+      drawCoachBanner(ctx, W, msg, sig.demoWrong ? 'rgba(239,68,68,0.28)' : 'rgba(16,185,129,0.24)', sig.demoWrong ? '#fca5a5' : '#6ee7b7', 38);
+      setCoachStatus(msg, sig.demoWrong ? 'danger' : 'ok');
+    } else if (sig.active) {
+      let msg = '';
+      let tone = 'ok';
+      if (st === 3 && strainRed) {
+        msg = '🔴 磁流体爆刺警报！收轻一格音量 + 下巴微收 + 嘴唇竖圆「O」';
+        tone = 'danger';
+      } else if (st === 2 && snap.overBlow) {
+        msg = '💨 激波湍流把声核掀翻了！收小气门匀速慢慢送气';
+        tone = 'danger';
+      } else if (st === 2 && snap.underBlow) {
+        msg = '🫧 气流塌陷失速！双手卡腰两侧再往外撑住';
+        tone = 'warn';
+      } else if (st === 4 && snap.resonance >= 0.56) {
+        msg = `🌟 克拉尼驻波锁定 ${snap.maskPct}%！记住鼻翼这股酥麻聚光感`;
+        tone = 'ok';
+      } else if (st === 5 && snap.supernova) {
+        msg = `✨ 四维全开触发超新星极光 (${snap.overall}%)！一气呵成通关！`;
+        tone = 'ok';
+      } else if (snap.combo >= 2) {
+        msg = `🔥 连续穿过 ${snap.combo} 个旋律星环！继续保持这份松弛手感`;
+        tone = 'ok';
+      } else {
+        msg = st === 3 ? `🔮 液态核平滑无刺 (${snap.relaxPct}%) · 稳穿前方高音金门！`
+          : (st === 2 ? `🌀 层流稳定托举中 (${snap.steadySec.toFixed(1)}s / 4.0s)` : `🌌 正在实时航行 · 音准 ${snap.pitchPct}%`);
+        tone = 'ok';
+      }
+      if (tone === 'danger' || tone === 'warn' || snap.combo >= 2 || (st === 4 && snap.resonance >= 0.56) || snap.supernova) {
+        const bg = tone === 'danger' ? 'rgba(239,68,68,0.28)' : (tone === 'warn' ? 'rgba(245,158,11,0.24)' : 'rgba(16,185,129,0.22)');
+        const fg = tone === 'danger' ? '#fca5a5' : (tone === 'warn' ? '#fcd34d' : '#6ee7b7');
+        drawCoachBanner(ctx, W, msg, bg, fg, 38);
+      }
+      setCoachStatus(msg, tone);
+    }
+  }
+
   function renderCoachGameFrame(nowMs, dt, live, posture) {
     if (state.activeTab !== 'teach') return;
     const canvas = $('coachGameCanvas');
@@ -1686,15 +1923,28 @@
     const nowSec = nowMs / 1000;
     const sig = computeCoachSignal(nowSec, dt, live);
 
+    // Lightweight Zero-Model Local Posture Mirror Mode
     if (state.coach.mirrorOn && postureTracker && postureTracker.active) {
       drawMirrorOverlay(ctx, W, H, sig, posture);
       return;
     }
 
+    // Primary Path: Flagship WebGL2/GLSL 3D World (AERO-SYNTH 3D) + Crisp Spatial 2D HUD
+    const g3d = ensureAeroGame();
+    if (g3d && g3d.ready) {
+      g3d.resize(W, H);
+      syncAeroGameContext(false);
+      const snap = g3d.update(dt, sig);
+      if (snap) {
+        drawAeroHudOverlay(ctx, W, H, sig, snap);
+        return;
+      }
+    }
+
+    // Graceful 2D Canvas Fallback (only if WebGL is disabled on legacy hardware)
     const stage = getStage();
     const p = getPhrase();
     const effShift = getEffectiveShift();
-
     if (stage.id === 1) drawPitchRailGame(ctx, W, H, nowSec, dt, sig, p, effShift);
     else if (stage.id === 2) drawCandleGame(ctx, W, H, nowSec, dt, sig);
     else if (stage.id === 3) drawStrainLightGame(ctx, W, H, nowSec, dt, sig);
@@ -1961,6 +2211,7 @@
     renderStageBar();
     renderAllSongViews(true);
     syncHeroCoachHeader();
+    syncAeroGameContext(true);
 
     if (showMsg) {
       const extra = st.preferBacking
@@ -4843,6 +5094,19 @@
       });
     }
     if ($('btnHeroLiveMic')) $('btnHeroLiveMic').addEventListener('click', () => toggleMicSession('coach'));
+    if ($('heroCoachStage')) {
+      $('heroCoachStage').addEventListener('pointermove', (e) => {
+        if (!aeroGame || !aeroGame.ready) return;
+        const r = $('heroCoachStage').getBoundingClientRect();
+        if (r.width < 10 || r.height < 10) return;
+        const nx = ((e.clientX - r.left) / r.width) * 2 - 1;
+        const ny = ((e.clientY - r.top) / r.height) * 2 - 1;
+        aeroGame.setPointer(nx, ny);
+      });
+      $('heroCoachStage').addEventListener('pointerleave', () => {
+        if (aeroGame && aeroGame.ready) aeroGame.setPointer(0, 0);
+      });
+    }
     if ($('btnGotoStudioLayers')) {
       $('btnGotoStudioLayers').addEventListener('click', () => {
         closeAllFoldDrawers();

@@ -1,11 +1,12 @@
 {
   "name": "vocalab-studio",
-  "version": "9.0.0",
-  "description": "声境 · Vocalab Studio 9.0 — 5-Stage Real-Time Acoustic Physics Mini-Games (Candle Breath, Anti-Strain Traffic Light, Pitch Rail, Mask Spotlight) + Local Posture Mirror Overlay",
+  "version": "10.0.0",
+  "description": "声境 · Vocalab Studio 10.0 — Flagship WebGL2/GLSL 3D Vocal Flight Game (AERO-SYNTH 3D: Pitch Canyon Glider + GPU Aerodynamic Vortex + Iridescent Ferrofluid Core + Chladni Cymatics Prism) + Lightweight Posture Mirror",
   "main": "index.js",
   "scripts": {
     "start": "/usr/bin/python3 server/app.py",
     "verify": "bash scripts/verify_stack.sh",
+    "build:game": "npx rollup src/aero_synth_game.js --file out/aero_synth_game.js --format iife --name AeroSynthGameBundle --plugin @rollup/plugin-node-resolve && npx terser out/aero_synth_game.js -c -m -o web/assets/aero_synth_game.min.js",
     "build:layers": "blender --background --python scripts/render_anatomy_layers.py",
     "build:glb": "blender --background --python assets/build_medical_vocal_anatomy.py && cp out/vocal_anatomy.glb assets/ && cp out/vocal_anatomy.glb web/assets/",
     "build:3d": "npx rollup src/vocal_three_engine.js --file out/vocal_three_bundle.js --format iife --plugin @rollup/plugin-node-resolve && npx terser out/vocal_three_bundle.js -c -m -o web/assets/vocal_three_bundle.min.js"

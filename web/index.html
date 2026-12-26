@@ -3,10 +3,10 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>声境 · Vocalab Studio 9.0 — 五关实时体感小游戏 + 照镜子练唱</title>
+  <title>声境 · Vocalab Studio 10.0 — AERO-SYNTH 3D 实时声学物理航行练唱</title>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%2322d3ee'/%3E%3Cstop offset='1' stop-color='%2310b981'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='url(%23g)'/%3E%3Ctext x='32' y='44' font-size='34' font-weight='800' text-anchor='middle' fill='%2304131c' font-family='sans-serif'%3E%E5%A3%B0%3C/text%3E%3C/svg%3E" />
-  <meta name="description" content="按 5 关难度拆解流行歌唱法：实时声学物理反馈小游戏（吹不灭的蜡烛、喉部防挤红绿灯、音准光球轨道、眉心聚光环）+ 纯本地照镜子防仰头耸肩。" />
-  <link rel="stylesheet" href="./styles.css?v=9.0" />
+  <meta name="description" content="前沿 WebGL2/GLSL 旗舰 3D 音乐练唱游戏《声境航行者》贯穿全 5 关：音高穿环、GPU 气动层流、液态磁流体防挤嗓、克拉尼声学曼陀罗棱镜与纯本地照镜子。" />
+  <link rel="stylesheet" href="./styles.css?v=10.0" />
 </head>
 <body>
   <!-- ====================================================================
@@ -18,7 +18,7 @@
         <div class="brand-mark" aria-hidden="true">声</div>
         <div class="brand-text">
           <span class="brand-title">声境 · Vocalab</span>
-          <span class="brand-sub">五关体感练唱 · 9.0</span>
+          <span class="brand-sub">AERO-SYNTH 3D · 10.0</span>
         </div>
       </div>
 
@@ -138,8 +138,8 @@
           <div id="heroCoachCard" class="card hero-coach-card">
             <div class="hero-anim-head">
               <div class="hero-anim-title-wrap">
-                <strong id="heroGameTitle" class="hero-anim-title">🎯 音准光球轨道</strong>
-                <span id="heroGameBadge" class="badge badge-cyan">贴绿线稳滑</span>
+                <strong id="heroGameTitle" class="hero-anim-title">🌌 星轨穿环 · 维度 ①</strong>
+                <span id="heroGameBadge" class="badge badge-cyan">音高 3D 滑翔</span>
                 <span id="teach3DSyncBadge" class="badge badge-green">就绪</span>
               </div>
               <div class="coach-head-actions">
@@ -148,8 +148,9 @@
               </div>
             </div>
 
-            <!-- 60FPS REAL-TIME PHYSICS MINI-GAME + OPTIONAL MIRROR OVERLAY STAGE -->
-            <div id="heroCoachStage" class="hero-coach-stage" aria-label="本关实时声学反馈小游戏画布">
+            <!-- 60FPS WEBGL2/GLSL 3D FLIGHT STAGE + LIGHTWEIGHT MIRROR + CRISP HUD OVERLAY -->
+            <div id="heroCoachStage" class="hero-coach-stage" aria-label="声境航行者 3D 实时声学物理游戏画布">
+              <canvas id="coachWebglCanvas" class="coach-webgl-canvas"></canvas>
               <video id="heroMirrorVideo" class="hero-mirror-video" autoplay muted playsinline></video>
               <canvas id="coachGameCanvas" class="coach-game-canvas"></canvas>
 
@@ -162,8 +163,8 @@
 
             <!-- Slim Live Action Bar -->
             <div class="coach-bottom-bar">
-              <span id="heroGameStatus" class="coach-status-text">点「🎙 开麦试玩」或右侧「跟唱体检」：把光球稳在绿色目标音高带内</span>
-              <button id="btnHeroLiveMic" class="btn-xs btn-primary" title="立即开启麦克风实时玩本关反馈小游戏">🎙 开麦试玩</button>
+              <span id="heroGameStatus" class="coach-status-text">点「🎙 开麦试玩」或「▶ 演一遍」：用歌声操控 3D 声核穿过前方旋律星环！</span>
+              <button id="btnHeroLiveMic" class="btn-xs btn-primary" title="立即开启麦克风实时操控 3D 声核">🎙 开麦试玩</button>
             </div>
           </div>
 
@@ -932,9 +933,10 @@
 
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-  <!-- Zero External CDN Dependencies · Zero Runtime WebGL Overhead -->
-  <script src="./songs_data.js?v=9.0"></script>
-  <script src="./dsp_engine.js?v=9.0"></script>
-  <script src="./app.js?v=9.0"></script>
+  <!-- Zero External CDN Dependencies · Local Tree-Shaken WebGL2/GLSL Three.js Engine -->
+  <script src="./songs_data.js?v=10.1"></script>
+  <script src="./dsp_engine.js?v=10.1"></script>
+  <script src="./assets/aero_synth_game.min.js?v=10.1"></script>
+  <script src="./app.js?v=10.1"></script>
 </body>
 </html>

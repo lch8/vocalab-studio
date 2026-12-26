@@ -3580,6 +3580,15 @@ body.mode-pro .pro-only-block {
   box-shadow: 0 0 0 2px rgba(16, 185, 129, 0.18);
 }
 
+.coach-webgl-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  z-index: 1;
+}
+
 .hero-mirror-video {
   position: absolute;
   inset: 0;
@@ -3589,10 +3598,15 @@ body.mode-pro .pro-only-block {
   transform: scaleX(-1);
   display: none;
   background: #040a14;
+  z-index: 2;
 }
 
 .hero-coach-stage.mirror-on .hero-mirror-video {
   display: block;
+}
+
+.hero-coach-stage.mirror-on .coach-webgl-canvas {
+  visibility: hidden;
 }
 
 .coach-game-canvas {
@@ -3602,6 +3616,7 @@ body.mode-pro .pro-only-block {
   height: 100%;
   display: block;
   pointer-events: none;
+  z-index: 3;
 }
 
 .hero-mirror-hud {
