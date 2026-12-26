@@ -1,7 +1,7 @@
 {
   "name": "vocalab-studio",
-  "version": "4.0.0",
-  "description": "声境 · Vocalab Studio 4.0 — Real-Human Mandarin Hit-Song Engine (10 Bilibili Vocal+KTV Hits, Live Tab-Audio -> 3D Sync, Local MP3 Real-Time Pitch Shift ±6st & Karaoke) + Medical-Grade Holographic 3D Vocal Anatomy (CC BY 4.0)",
+  "version": "5.0.0",
+  "description": "声境 · Vocalab Studio 5.0 — Unified 3D Holographic Anatomy + Real-Human Mandarin Hit-Song Main Stage (10 6-Phrase Hits, Timed Single-Phrase Loop + Trim, Screen-Recording/MP3 Frame-Exact 3D Sync, Auto-Stop Mic Diagnosis & Call-and-Response)",
   "main": "index.js",
   "scripts": {
     "start": "/usr/bin/python3 server/app.py",

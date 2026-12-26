@@ -974,40 +974,56 @@
   async function parseAudioFileInBrowser(file, lyricsText = '') {
     const AC = global.AudioContext || global.webkitAudioContext;
     const ctx = new AC();
-    const arr = await file.arrayBuffer();
-    const audioBuf = await ctx.decodeAudioData(arr.slice(0));
+    let audioBuf;
+    try {
+      const arr = await file.arrayBuffer();
+      audioBuf = await ctx.decodeAudioData(arr.slice(0));
+    } catch (_) {
+      try { await ctx.close(); } catch (__) {}
+      throw new Error('浏览器无法解码该音视频轨，请改用常见 .mp3 / .m4a / .wav 或常规 MP4/WebM 录屏文件');
+    }
     const sr = audioBuf.sampleRate;
     const mono = audioBuf.getChannelData(0);
     const totalDur = audioBuf.duration;
     const waveformBins = extractWaveformBins(mono, 160);
 
-    // Analyze up to 180s cleanly (45ms hops)
-    const maxSamples = Math.min(mono.length, Math.floor(sr * 180));
+    // Analyze up to 240s cleanly (45ms hops -> ~22 fps frame-exact 3D envelope & F0!)
+    const maxSamples = Math.min(mono.length, Math.floor(sr * 240));
     const winSize = 1024;
     const hop = Math.max(256, Math.floor(sr * 0.045));
     const frames = [];
+    let peakRms = 0.04;
 
     for (let start = 0; start + winSize < maxSamples; start += hop) {
       const slice = mono.subarray(start, start + winSize);
       let sq = 0;
       for (let i = 0; i < winSize; i++) sq += slice[i] * slice[i];
       const rms = Math.sqrt(sq / winSize);
-      const { hz, clarity } = rms > 0.014 ? detectPitchYIN(slice, sr) : { hz: 0, clarity: 0 };
-      const voiced = hz >= 80 && hz <= 920 && clarity >= 0.35;
+      if (rms > peakRms) peakRms = rms;
+      const { hz, clarity } = rms > 0.012 ? detectPitchYIN(slice, sr) : { hz: 0, clarity: 0 };
+      const voiced = hz >= 80 && hz <= 960 && clarity >= 0.34;
       frames.push({ t: start / sr, rms, voiced, midi: voiced ? hzToMidi(hz) : 0 });
     }
     try { await ctx.close(); } catch (_) {}
+
+    const normScale = Math.max(0.05, peakRms * 0.85);
+    const audioTrackFrames = frames.map(f => ({
+      voiced: f.voiced,
+      midi: f.midi,
+      amp: Number(clamp(f.rms / normScale, 0, 1).toFixed(3))
+    }));
+    const audioTrackHopSec = hop / sr;
 
     const lrcLines = parseLrcLines(lyricsText);
     const sections = [];
 
     if (lrcLines.length >= 2) {
       // Exact LRC-timestamped phrase alignment on the user's real song!
-      for (let i = 0; i < Math.min(24, lrcLines.length); i++) {
+      for (let i = 0; i < Math.min(28, lrcLines.length); i++) {
         const tStart = lrcLines[i].t;
-        const tEnd = i + 1 < lrcLines.length ? Math.min(lrcLines[i + 1].t, tStart + 10) : Math.min(totalDur, tStart + 6.5);
+        const tEnd = i + 1 < lrcLines.length ? Math.min(lrcLines[i + 1].t, tStart + 11) : Math.min(totalDur, tStart + 6.5);
         const durTotal = Math.max(1.2, tEnd - tStart);
-        const chars = lrcLines[i].text.replace(/\s+/g, '').split('').slice(0, 14);
+        const chars = lrcLines[i].text.replace(/\s+/g, '').split('').slice(0, 16);
         if (!chars.length) continue;
         const subFrames = frames.filter(f => f.t >= tStart && f.t <= tEnd);
         const notes = chars.map((ch, ci) => {
@@ -1018,7 +1034,7 @@
           return {
             lyric: ch,
             midi: clamp(med, 45, 84),
-            dur: Number((durTotal / chars.length).toFixed(2)),
+            dur: Number((durTotal / chars.length).toFixed(3)),
             mark: ci === 0 ? '∨' : (med >= 69 ? '○' : (ci === chars.length - 1 ? '⚓' : ''))
           };
         });
@@ -1037,10 +1053,10 @@
         });
       }
     } else {
-      // Automatic energy/voiced phrase segmentation
+      // Automatic energy/voiced phrase segmentation (with exact duration scaling!)
       const phrasesRaw = [];
       let cur = [], silentCount = 0;
-      const gapFrames = Math.max(4, Math.round(0.34 / (hop / sr)));
+      const gapFrames = Math.max(4, Math.round(0.36 / audioTrackHopSec));
       for (const f of frames) {
         if (f.voiced) { silentCount = 0; cur.push(f); }
         else {
@@ -1050,23 +1066,38 @@
       }
       if (cur.length >= 6) phrasesRaw.push(cur);
       if (!phrasesRaw.length) {
-        phrasesRaw.push([60, 62, 64, 65, 67, 65, 64, 62].map((m, i) => ({ t: i * 0.5, midi: m, rms: 0.1 })));
+        // Fallback: slice audio into clean 6-second loopable real-audio chunks!
+        const chunkSec = Math.min(6.0, Math.max(2.0, totalDur));
+        const nChunks = Math.max(1, Math.min(12, Math.ceil(totalDur / chunkSec)));
+        for (let ci = 0; ci < nChunks; ci++) {
+          const t0 = ci * chunkSec;
+          const t1 = Math.min(totalDur, t0 + chunkSec);
+          phrasesRaw.push([
+            { t: t0, midi: 64, rms: 0.1 },
+            { t: Math.max(t0 + 0.5, t1 - 0.35), midi: 64, rms: 0.1 }
+          ]);
+        }
       }
       const plainLines = lyricsText.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
-      phrasesRaw.slice(0, 16).forEach((pf, idx) => {
+      phrasesRaw.slice(0, 18).forEach((pf, idx) => {
         const lineStr = plainLines[idx] || '';
         const chars = lineStr
-          ? lineStr.replace(/\s+/g, '').split('').slice(0, 12)
-          : Array.from({ length: clamp(Math.round(pf.length / 5), 5, 10) }, (_, i) => ['啦', '啊', '哦', '嗯'][i % 4]);
-        const tStart = pf[0].t;
-        const tEnd = Math.min(totalDur, pf[pf.length - 1].t + 0.35);
+          ? lineStr.replace(/\s+/g, '').split('').slice(0, 14)
+          : Array.from({ length: clamp(Math.round(pf.length / 5), 5, 10) }, (_, i) => ['第', String(idx + 1), '段', '真', '歌', '跟', '唱', '轨', '·', '♪'][i % 10]);
+        const tStart = Math.max(0, pf[0].t - 0.12);
+        const tEnd = Math.min(totalDur, Math.max(tStart + 1.5, pf[pf.length - 1].t + 0.35));
+        const exactDur = Math.max(1.2, tEnd - tStart);
         const bucket = Math.max(1, pf.length / chars.length);
         const notes = chars.map((ch, i) => {
           const sub = pf.slice(Math.floor(i * bucket), Math.max(Math.floor((i + 1) * bucket), Math.floor(i * bucket) + 1));
           const mids = sub.map(x => x.midi).filter(m => m > 0).sort((a, b) => a - b);
           const med = mids.length ? Math.round(mids[Math.floor(mids.length / 2)]) : 64;
-          const dur = clamp((sub.length * hop) / sr, 0.32, 1.35);
-          return { lyric: ch, midi: clamp(med, 45, 84), dur: Number(dur.toFixed(2)), mark: i === 0 ? '∨' : (med >= 69 ? '○' : (i === chars.length - 1 ? '⚓' : '')) };
+          return {
+            lyric: ch,
+            midi: clamp(med, 45, 84),
+            dur: Number((exactDur / chars.length).toFixed(3)),
+            mark: i === 0 ? '∨' : (med >= 69 ? '○' : (i === chars.length - 1 ? '⚓' : ''))
+          };
         });
         const maxM = Math.max(...notes.map(n => n.midi));
         sections.push({
@@ -1076,7 +1107,7 @@
           audioEndSec: Number(tEnd.toFixed(2)),
           notes,
           beginnerCue: {
-            oneThing: maxM >= 69 ? '检测到高音峰值：提前腰侧稳住，口型微竖圆轻挂上去' : '中音平稳段：像轻松说话一样连贯送气，肩膀放松',
+            oneThing: maxM >= 69 ? '检测到高音峰值：提前腰侧稳住，口型微竖圆轻挂上去' : '中音平稳段：跟着原曲律动轻松送气，可用下方微调按钮精准卡句',
             drillId: maxM >= 69 ? 'ct_ta' : 'diaphragm'
           },
           directorCamera: { view: maxM >= 69 ? 'larynx' : 'torso' }
@@ -1088,15 +1119,18 @@
     const lo = Math.min(...allMidis);
     const hi = Math.max(...allMidis);
     const title = file.name.replace(/\.[^.]+$/, '');
+    const isVideo = /\.(mp4|mov|webm|m4v|mkv)$/i.test(file.name) || (file.type && file.type.startsWith('video/'));
 
     return {
       songId: `real_${Date.now()}`,
-      audioBuffer: audioBuf, // Keep real decoded audio right in browser for instant playback + Karaoke + Pitch Shift!
+      audioBuffer: audioBuf,
+      audioTrackFrames,
+      audioTrackHopSec,
       waveformBins,
       songMeta: {
         title,
         source: 'real_audio_upload',
-        style: lrcLines.length >= 2 ? '原曲音频 + LRC 精确同步' : '原曲音频实时拆解',
+        style: lrcLines.length >= 2 ? '本地真歌 + LRC 精确同步' : (isVideo ? '录屏视频抽音轨 · 真歌逐帧 3D 同步' : '本地真歌 · 逐帧 3D 同步'),
         originalKey: `${global.VocalabData.midiToName(lo)} 起调`,
         bpm: 80,
         originalVocalRange: {
