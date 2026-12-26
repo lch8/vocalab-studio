@@ -2740,14 +2740,17 @@ body.mode-pro .pro-only-block {
     gap: 6px;
   }
   .song-strip-left {
-    flex: 1 1 auto;
+    flex: 1 1 0;
     min-width: 0;
     flex-wrap: nowrap;
   }
+  .song-strip-controls {
+    flex-shrink: 0;
+  }
   .song-select {
-    flex: 1 1 auto;
+    width: 100%;
     min-width: 0;
-    max-width: 210px;
+    max-width: 100%;
     font-size: 13px;
   }
   #songMetaBadge {
