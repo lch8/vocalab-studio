@@ -636,6 +636,7 @@ body.mode-pro .pro-only-block {
   color: var(--primary);
   height: 15px;
   line-height: 15px;
+  flex-shrink: 0;
 }
 
 .c-mark.mark-warn {
@@ -650,6 +651,7 @@ body.mode-pro .pro-only-block {
   width: 78%;
   max-width: 44px;
   height: 8px;
+  flex-shrink: 0;
   border-radius: 999px;
   background: color-mix(in srgb, var(--primary) 42%, var(--card-2) 58%);
   transition: background 0.12s ease, transform 0.12s ease;
@@ -2972,3 +2974,562 @@ body.mode-pro .pro-only-block {
     gap: 6px;
   }
 }
+
+/* ==========================================================================
+   Vocalab 8.0: Zen 3-Hero Workspace + Living Biomechanical Animations + Folded Drawers
+   ========================================================================== */
+.context-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 9px;
+  padding: 6px 12px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.context-bar-left,
+.context-bar-right {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+.stage-trigger-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: var(--primary-soft);
+  border-color: var(--border-strong);
+  color: var(--fg);
+  font-weight: 700;
+  padding: 4px 10px;
+}
+
+.stage-trigger-btn:hover,
+.stage-trigger-btn.open {
+  background: color-mix(in srgb, var(--primary) 22%, var(--card) 78%);
+  border-color: var(--primary);
+  color: var(--primary);
+}
+
+.stage-trigger-count {
+  font-family: var(--mono);
+  font-size: 11px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--green-soft);
+  color: var(--green);
+}
+
+.drawer-toggle-btn.open {
+  background: var(--primary-soft);
+  color: var(--primary);
+  border-color: var(--border-strong);
+}
+
+.drawer-caret {
+  font-size: 10px;
+  opacity: 0.8;
+  transition: transform 0.16s ease;
+}
+
+.open .drawer-caret {
+  transform: rotate(180deg);
+}
+
+.fold-drawer {
+  display: none;
+  margin-bottom: 10px;
+  animation: drawerFade 0.16s ease;
+}
+
+.fold-drawer.open {
+  display: block;
+}
+
+@keyframes drawerFade {
+  from { opacity: 0; transform: translateY(-4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* Main 2-Column 3-Hero Zen Canvas */
+.zen-hero-grid {
+  display: grid;
+  grid-template-columns: minmax(390px, 0.94fr) minmax(0, 1.26fr);
+  gap: 14px;
+  align-items: start;
+}
+
+.zen-left,
+.zen-right {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+/* HERO 1: Large Living Animated Anatomy Diagram Card */
+.hero-anim-card {
+  position: relative;
+  padding: 11px 13px 12px;
+  border-color: var(--border-strong);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--card) 92%, var(--primary) 8%) 0%, var(--card) 100%);
+}
+
+.hero-anim-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 8px;
+}
+
+.hero-anim-title-wrap {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+.hero-anim-title {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--fg);
+}
+
+.hero-anim-stage {
+  position: relative;
+  width: 100%;
+  height: 446px;
+  border-radius: 13px;
+  overflow: hidden;
+  cursor: pointer;
+  background: radial-gradient(circle at 50% 44%, #132d4e 0%, #081526 66%, #040a14 100%);
+  border: 1px solid var(--border);
+  transition: height 0.22s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.zen-left.video-open .hero-anim-stage {
+  height: 256px;
+}
+
+.hero-anim-stage:hover {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 2px rgba(34, 211, 238, 0.18);
+}
+
+.hero-anim-stage.alert-stage {
+  border-color: rgba(239, 68, 68, 0.75);
+  box-shadow: 0 0 0 2px rgba(239, 68, 68, 0.24);
+}
+
+.hero-anim-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+  pointer-events: none;
+  animation: plateBreath 4.2s ease-in-out infinite;
+}
+
+.hero-anim-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.anim-group {
+  display: none;
+}
+
+.anim-group.show {
+  display: inline;
+}
+
+.hero-anim-stage.paused *,
+.hero-anim-stage.paused .hero-anim-img {
+  animation-play-state: paused !important;
+}
+
+/* Smooth 60fps Biomechanical SVG Keyframes */
+@keyframes plateBreath {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.018); }
+}
+
+@keyframes animShoulderDrop {
+  0%, 100% { transform: translateY(-2px); opacity: 0.72; }
+  55% { transform: translateY(10px); opacity: 1; }
+}
+
+@keyframes animAuraBreathe {
+  0%, 100% { opacity: 0.36; transform: scale(0.94); }
+  50% { opacity: 0.88; transform: scale(1.08); }
+}
+
+@keyframes animDiaphFlex {
+  0%, 100% { transform: translateY(-3px); opacity: 0.82; }
+  50% { transform: translateY(9px); opacity: 1; }
+}
+
+@keyframes animRibLeft {
+  0%, 100% { transform: translateX(3px); opacity: 0.75; }
+  50% { transform: translateX(-11px); opacity: 1; }
+}
+
+@keyframes animRibRight {
+  0%, 100% { transform: translateX(-3px); opacity: 0.75; }
+  50% { transform: translateX(11px); opacity: 1; }
+}
+
+@keyframes animCTLeft {
+  0%, 100% { transform: translateX(2px); opacity: 0.78; }
+  50% { transform: translateX(-10px); opacity: 1; }
+}
+
+@keyframes animCTRight {
+  0%, 100% { transform: translateX(-2px); opacity: 0.78; }
+  50% { transform: translateX(10px); opacity: 1; }
+}
+
+@keyframes animFlowUp {
+  from { stroke-dashoffset: 28; }
+  to { stroke-dashoffset: 0; }
+}
+
+@keyframes animWaveRing {
+  0% { opacity: 0.9; transform: scale(0.84); }
+  100% { opacity: 0.08; transform: scale(1.38); }
+}
+
+@keyframes animPalateLift {
+  0%, 100% { transform: translateY(4px); opacity: 0.82; }
+  50% { transform: translateY(-8px); opacity: 1; }
+}
+
+@keyframes animCalmPulse {
+  0%, 100% { opacity: 0.55; }
+  50% { opacity: 1; }
+}
+
+.anim-shoulder-drop { animation: animShoulderDrop 3.2s ease-in-out infinite; }
+.anim-aura-breathe { transform-box: fill-box; transform-origin: center; animation: animAuraBreathe 3.4s ease-in-out infinite; }
+.anim-diaph-flex { animation: animDiaphFlex 3.8s ease-in-out infinite; }
+.anim-rib-left { animation: animRibLeft 3.8s ease-in-out infinite; }
+.anim-rib-right { animation: animRibRight 3.8s ease-in-out infinite; }
+.anim-ct-left { animation: animCTLeft 3.0s ease-in-out infinite; }
+.anim-ct-right { animation: animCTRight 3.0s ease-in-out infinite; }
+.anim-flow-up { animation: animFlowUp 1.8s linear infinite; }
+.anim-wave-ring { transform-box: fill-box; transform-origin: center; animation: animWaveRing 2.5s ease-out infinite; }
+.anim-wave-ring-delay { transform-box: fill-box; transform-origin: center; animation: animWaveRing 2.5s ease-out 1.1s infinite; }
+.anim-palate-lift { animation: animPalateLift 3.2s ease-in-out infinite; }
+.anim-calm-pulse { animation: animCalmPulse 3.0s ease-in-out infinite; }
+
+.hero-stage5-bars {
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  bottom: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 5px;
+  pointer-events: none;
+}
+
+.hero-stage5-bars span {
+  flex: 1;
+  text-align: center;
+  padding: 3px 5px;
+  border-radius: 7px;
+  font-size: 11px;
+  font-weight: 700;
+  font-family: var(--mono);
+  color: #dbeafe;
+  background: rgba(5, 13, 25, 0.78);
+  border: 1px solid rgba(56, 189, 248, 0.34);
+  backdrop-filter: blur(4px);
+}
+
+.hero-anim-caption-bar {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 9px 12px;
+  background: linear-gradient(180deg, rgba(4, 10, 20, 0) 0%, rgba(4, 10, 20, 0.88) 42%, rgba(4, 10, 20, 0.96) 100%);
+}
+
+.hero-anim-caption {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #edf4fc;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.hero-anim-tap-hint {
+  font-size: 11px;
+  color: #67e8f9;
+  flex-shrink: 0;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(34, 211, 238, 0.14);
+  border: 1px solid rgba(34, 211, 238, 0.35);
+}
+
+.hero-anim-card .organ-popover {
+  top: 46px;
+  right: 12px;
+  left: auto;
+  bottom: auto;
+}
+
+/* Compact Collapsible Real-Vocal Dock */
+.real-vocal-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  flex-wrap: nowrap;
+}
+
+.real-vocal-body {
+  display: none;
+  margin-top: 7px;
+  padding-top: 7px;
+  border-top: 1px solid var(--border);
+}
+
+.real-vocal-body.open,
+.studio-real-slot .real-vocal-body {
+  display: block;
+}
+
+.studio-real-slot #btnToggleVideoDrawer {
+  display: none;
+}
+
+/* HERO 2: Spacious Hero Lyric & Pitch Contour */
+.zen-lyric-card {
+  padding: 15px 17px;
+}
+
+.zen-contour-stage {
+  padding: 12px 14px 10px;
+  margin-bottom: 12px;
+}
+
+.zen-contour-words {
+  min-height: 112px;
+}
+
+.zen-contour-words .c-pitch-bar-wrap {
+  height: 52px;
+}
+
+.zen-contour-words .c-char {
+  font-size: 22px;
+}
+
+/* HERO 3: Dedicated Stage-Specific Coaching Card */
+.stage-coach-card {
+  padding: 15px 17px;
+  border-left: 3px solid var(--green);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.stage-tip-headline {
+  margin: 0;
+  font-size: 16.5px;
+  font-weight: 800;
+  line-height: 1.38;
+  color: var(--fg);
+}
+
+.stage-tip-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.stage-tip-list li {
+  position: relative;
+  padding-left: 16px;
+  font-size: 13.5px;
+  line-height: 1.48;
+  color: var(--fg);
+}
+
+.stage-tip-list li::before {
+  content: "";
+  position: absolute;
+  left: 3px;
+  top: 8px;
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--primary);
+}
+
+.stage-phrase-cue {
+  background: var(--bg-elev);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 8px 11px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.stage-phrase-cue-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.stage-tactile-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding-top: 8px;
+  border-top: 1px dashed var(--border);
+  font-size: 12.5px;
+  color: var(--green);
+  font-weight: 600;
+}
+
+@media (max-width: 1040px) {
+  .zen-hero-grid {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+  .hero-anim-stage,
+  .zen-left.video-open .hero-anim-stage {
+    height: 268px;
+  }
+}
+
+@media (max-width: 720px) {
+  .context-bar {
+    padding: 6px 8px;
+    gap: 6px;
+  }
+  .context-bar-left {
+    flex: 1 1 100%;
+    flex-wrap: nowrap;
+    gap: 5px;
+  }
+  .context-bar-left .song-select {
+    flex: 1 1 0;
+    min-width: 0;
+    width: auto;
+  }
+  .stage-trigger-btn {
+    flex-shrink: 0;
+    padding: 4px 8px;
+    font-size: 11.5px;
+  }
+  .context-bar-right {
+    width: 100%;
+    justify-content: space-between;
+    gap: 5px;
+  }
+  .drawer-toggle-btn {
+    flex: 1;
+    justify-content: center;
+    padding: 4px 6px;
+    font-size: 11.5px;
+  }
+  .hero-anim-card {
+    padding: 9px 10px 10px;
+  }
+  .hero-anim-head {
+    flex-wrap: nowrap;
+    gap: 4px;
+    margin-bottom: 6px;
+  }
+  .hero-anim-title-wrap {
+    flex-wrap: nowrap;
+    min-width: 0;
+    gap: 5px;
+  }
+  .hero-anim-title {
+    font-size: 12.5px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  #teach3DSyncBadge {
+    display: none;
+  }
+  .hero-anim-stage,
+  .zen-left.video-open .hero-anim-stage {
+    height: 218px;
+  }
+  .hero-anim-caption {
+    font-size: 11.5px;
+  }
+  .zen-lyric-card {
+    padding: 11px 11px;
+  }
+  .zen-lyric-card .phrase-meta-row {
+    flex-wrap: nowrap;
+    gap: 6px;
+    margin-bottom: 8px;
+  }
+  #teachWordTip {
+    display: none;
+  }
+  .zen-contour-stage {
+    padding: 8px 8px 7px;
+    margin-bottom: 9px;
+  }
+  .zen-contour-words {
+    min-height: 90px;
+  }
+  .zen-contour-words .c-pitch-bar-wrap {
+    height: 48px;
+    overflow: visible;
+  }
+  .zen-contour-words .c-char {
+    font-size: 16.5px;
+  }
+  .stage-coach-card {
+    padding: 12px 12px;
+    gap: 8px;
+  }
+  .stage-tip-headline {
+    font-size: 15px;
+  }
+  .stage-tip-list li {
+    font-size: 12.5px;
+  }
+}
+

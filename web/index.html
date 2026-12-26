@@ -3,10 +3,10 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>声境 · Vocalab Studio 7.0 — 5 关进阶练唱 + 4 层发力图谱</title>
+  <title>声境 · Vocalab Studio 8.0 — 极简五关练唱 + 动态发力示意</title>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%2322d3ee'/%3E%3Cstop offset='1' stop-color='%2310b981'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='url(%23g)'/%3E%3Ctext x='32' y='44' font-size='34' font-weight='800' text-anchor='middle' fill='%2304131c' font-family='sans-serif'%3E%E5%A3%B0%3C/text%3E%3C/svg%3E" />
-  <meta name="description" content="5 关从零基础顺耳起步到纯伴奏完整唱热歌 + 4 层静态医学发力图谱按关渐进聚焦 + 10 首热门华语金曲录音室原唱精准同步。" />
-  <link rel="stylesheet" href="./styles.css?v=7.0" />
+  <meta name="description" content="按 5 关难度拆解流行歌唱法：每关聚焦大尺寸歌词主舞台、针对性技巧与动态医学发力示意图，折叠冗余控件保持界面极致清爽。" />
+  <link rel="stylesheet" href="./styles.css?v=8.0" />
 </head>
 <body>
   <!-- ====================================================================
@@ -18,7 +18,7 @@
         <div class="brand-mark" aria-hidden="true">声</div>
         <div class="brand-text">
           <span class="brand-title">声境 · Vocalab</span>
-          <span class="brand-sub">五关进阶练唱 · 7.0</span>
+          <span class="brand-sub">五关极简练唱 · 8.0</span>
         </div>
       </div>
 
@@ -42,7 +42,7 @@
 
   <main class="app-shell">
     <!-- ==================================================================
-         TAB 1: 练歌 — 5 关进阶路径 + 4 层静态发力图谱 + 真人原唱主舞台
+         TAB 1: 练歌 — 极简三主角舞台（动态发力示意图 + 歌词主舞台 + 本关针对性技巧）
          ================================================================== -->
     <section id="tab-teach" class="tab-panel active" aria-label="练歌">
       <!-- Live Tab-Audio Sync Banner (Only visible when actively capturing) -->
@@ -54,13 +54,15 @@
         <button id="btnStopTabAudioBanner" class="btn-xs btn-ghost">⏹ 停止直连</button>
       </div>
 
-      <!-- Slim Song Selector Strip (Key/Speed/Karaoke ONLY shown for local audio!) -->
-      <div class="song-strip">
-        <div class="song-strip-left">
+      <!-- Slim Single Context Strip (Secondary Controls Folded Cleanly into Drawers!) -->
+      <div class="context-bar">
+        <div class="context-bar-left">
           <select id="songSelect" class="song-select" aria-label="选择当前练唱歌曲"></select>
-          <span id="songMetaBadge" class="badge badge-cyan">G 大调 · D3–G4</span>
-        </div>
-        <div class="song-strip-controls">
+          <button id="btnToggleStageDrawer" type="button" class="btn-xs stage-trigger-btn" aria-expanded="false" aria-controls="stageDrawer" title="展开自由切换第 1–5 关难度与本关推荐热歌">
+            <span id="stageTriggerLabel">🎯 第 1 关 · 顺耳起步</span>
+            <span id="stageTriggerCount" class="stage-trigger-count">0/5</span>
+            <span class="drawer-caret" aria-hidden="true">▾</span>
+          </button>
           <div id="localAudioStripTools" class="local-audio-tools" style="display:none;">
             <button id="btnKaraokeMode" class="btn-xs" title="减弱本地真歌中置人声">伴奏消音</button>
             <button id="btnKeyDown" class="btn-xs" title="降 1 半音">-</button>
@@ -68,252 +70,267 @@
             <button id="btnKeyUp" class="btn-xs" title="升 1 半音">+</button>
             <button id="btnSpeedToggle" class="btn-xs" title="切换 0.75× 慢放">1.0×</button>
           </div>
-          <button id="btnQuickImportMp3" class="btn-xs btn-primary" title="导入手机录屏(.mp4/.mov)或本地 MP3 解锁毫秒同步与 ±6 真升降调">🎬 导入录屏/MP3</button>
+        </div>
+        <div class="context-bar-right">
+          <span id="songMetaBadge" class="badge badge-cyan">G 大调 · D3–G4</span>
+          <button id="btnTogglePhraseDrawer" type="button" class="btn-xs btn-ghost drawer-toggle-btn" aria-expanded="false" aria-controls="phraseDrawer" title="展开全曲分段列表">
+            🗺️ <span id="phraseTriggerLabel">第 1/6 句</span> <span class="drawer-caret" aria-hidden="true">▾</span>
+          </button>
+          <button id="btnToggleToolsDrawer" type="button" class="btn-xs btn-ghost drawer-toggle-btn" aria-expanded="false" aria-controls="toolsDrawer" title="展开练前/练后干声回听与录屏/MP3导入">
+            ⚙️ <span class="tools-trigger-txt">回听/导入</span> <span class="drawer-caret" aria-hidden="true">▾</span>
+          </button>
         </div>
       </div>
 
-      <!-- Compact 5-Stage Mastery Bar (All 5 Freely Selectable, Recommended Order) -->
-      <div id="stageLadderBar" class="stage-bar" role="region" aria-label="五关进阶练唱路径">
-        <div id="stagePills" class="stage-pills" role="tablist" aria-label="选择练唱关卡">
-          <button type="button" class="stage-pill active" data-stage="1" role="tab" aria-selected="true">① 顺耳起步</button>
-          <button type="button" class="stage-pill" data-stage="2" role="tab" aria-selected="false">② 稳气连贯</button>
-          <button type="button" class="stage-pill" data-stage="3" role="tab" aria-selected="false">③ 高音不破</button>
-          <button type="button" class="stage-pill" data-stage="4" role="tab" aria-selected="false">④ 立体音色</button>
-          <button type="button" class="stage-pill" data-stage="5" role="tab" aria-selected="false">⑤ 伴奏全曲</button>
+      <!-- FOLDABLE DRAWER 1: 5-Stage Difficulty Switcher (Collapsed by Default!) -->
+      <div id="stageDrawer" class="fold-drawer" role="region" aria-label="切换练唱难度关卡">
+        <div id="stageLadderBar" class="stage-bar">
+          <div id="stagePills" class="stage-pills" role="tablist" aria-label="选择练唱关卡">
+            <button type="button" class="stage-pill active" data-stage="1" role="tab" aria-selected="true">① 顺耳起步</button>
+            <button type="button" class="stage-pill" data-stage="2" role="tab" aria-selected="false">② 稳气连贯</button>
+            <button type="button" class="stage-pill" data-stage="3" role="tab" aria-selected="false">③ 高音不破</button>
+            <button type="button" class="stage-pill" data-stage="4" role="tab" aria-selected="false">④ 立体音色</button>
+            <button type="button" class="stage-pill" data-stage="5" role="tab" aria-selected="false">⑤ 伴奏全曲</button>
+          </div>
+          <div class="stage-meta">
+            <span id="stageGoalText" class="stage-goal-text">中音稳准、肩颈放松，唱出来顺耳不难听</span>
+            <div id="stageRecSongs" class="stage-rec-songs" aria-label="本关推荐热门曲"></div>
+            <span id="stageProgressBadge" class="badge badge-green">0 / 5 关</span>
+          </div>
         </div>
-        <div class="stage-meta">
-          <span id="stageGoalText" class="stage-goal-text">中音稳准、肩颈放松，唱出来不难听</span>
-          <div id="stageRecSongs" class="stage-rec-songs" aria-label="本关推荐热门曲"></div>
-          <span id="stageProgressBadge" class="badge badge-green">0 / 5 关</span>
+      </div>
+
+      <!-- FOLDABLE DRAWER 2: Full-Song Phrase Map (Collapsed by Default!) -->
+      <div id="phraseDrawer" class="fold-drawer" role="region" aria-label="全曲分段导航">
+        <div class="card phrase-strip-card">
+          <div class="phrase-strip-head">
+            <strong style="font-size:12.5px;">🗺️ 全曲分段（点选切换乐句）</strong>
+            <span id="mapProgressBadge" class="badge badge-green">已掌握 0 / 6 句</span>
+          </div>
+          <div id="songMapList" class="phrase-strip-list"></div>
+        </div>
+      </div>
+
+      <!-- FOLDABLE DRAWER 3: Dry-Voice Compare & Local Import (Collapsed by Default!) -->
+      <div id="toolsDrawer" class="fold-drawer" role="region" aria-label="干声回听与导入工具">
+        <div class="card card-compact compare-card">
+          <div class="compare-left">
+            <div class="card-title" style="font-size:13px;">🎧 练前 / 练后回听 <span id="compareStatusBadge" class="badge">跟唱自动保存</span></div>
+          </div>
+          <div class="compare-controls">
+            <button id="btnPlayBefore" class="btn-xs" disabled>▶ 练前</button>
+            <button id="btnPlayAfter" class="btn-xs" disabled>▶ 练后</button>
+            <button id="btnDemoCompare" class="btn-xs btn-ghost" title="试听挤卡 vs 松弛混声对比">示范对比</button>
+            <button id="btnQuickImportMp3" class="btn-xs btn-primary" title="导入手机录屏或本地 MP3 解锁毫秒同步与 ±6 真升降调">🎬 导入录屏/MP3</button>
+            <button id="btnGotoStudioLayers" class="btn-xs btn-ghost" title="查看全部 4 层解剖图谱与时间轴">🧬 4 层全景 →</button>
+          </div>
         </div>
       </div>
 
       <!-- ================================================================
-           SIMULTANEOUS 4-LAYER STATIC ANATOMICAL FORCE BOARD (Zero Animation!)
-           Shared & reparented seamlessly between Tab 1 and Tab 2
+           MAIN 3-HERO ZEN WORKSPACE (~88% of Viewport!)
+           Left: 1 Big Animated Stage Diagram + Slim Collapsible Video Dock
+           Right: Large Hero Lyric Contour + Dedicated Stage Technique Card
            ================================================================ -->
-      <div id="teachLayersSlot" class="layers-slot">
-        <div id="anatomyLayersBoard" class="card layers-board" aria-label="四层发力解剖图谱同步展示">
-          <div class="layers-board-head">
-            <div class="layers-board-title-group">
-              <strong style="font-size:13px;">🧬 4 层发力图谱</strong>
-              <span id="layersFocusBadge" class="badge badge-cyan">整句发力</span>
-              <button id="btnLayersResetPhrase" class="btn-xs btn-ghost" style="display:none;">↩ 整句</button>
-              <span id="teach3DSyncBadge" class="badge badge-green">就绪</span>
+      <div class="zen-hero-grid">
+        <!-- LEFT HERO: ONE LARGE ANIMATED ANATOMY SCHEMATIC + COMPACT COLLAPSIBLE REAL VOCAL -->
+        <aside class="zen-left" aria-label="本关动态发力示意图与原唱">
+          <div id="heroAnimCard" class="card hero-anim-card">
+            <div class="hero-anim-head">
+              <div class="hero-anim-title-wrap">
+                <strong id="heroAnimTitle" class="hero-anim-title">🎯 肩颈松垂 · 中音稳准示意</strong>
+                <span id="heroAnimPct" class="badge badge-cyan">松弛 94%</span>
+                <span id="teach3DSyncBadge" class="badge badge-green">就绪</span>
+              </div>
+              <div style="display:flex;align-items:center;gap:4px;">
+                <button id="btnHeroResetPhrase" class="btn-xs btn-ghost" style="display:none;" title="恢复查看本关整句发力示意">↩ 整句</button>
+                <button id="btnAnimPause" class="btn-xs btn-ghost" title="暂停或恢复示意图动画">⏸</button>
+                <button id="btnModelInfo" class="btn-xs btn-ghost" aria-label="医学模型来源与声学依据" title="查看医学图谱来源 (CC BY 4.0) 与声学说明">ⓘ</button>
+              </div>
             </div>
-            <button id="btnModelInfo" class="btn-xs btn-ghost" aria-label="医学模型来源与声学依据" title="查看医学图谱来源 (CC BY 4.0) 与声学说明">ⓘ</button>
-          </div>
 
-          <div class="layers-grid">
-            <!-- LAYER 1: Breath Support -->
-            <button type="button" class="layer-card" data-layer="breath" data-organ="diaphragm" aria-label="查看气息底盘 3 秒手感自检">
-              <div class="layer-visual">
-                <img src="./assets/layer_breath.webp" alt="气息底盘医学透视图：膈肌、肺叶与下肋" loading="eager" />
-                <svg class="layer-svg" viewBox="0 0 240 165" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
-                  <g id="svgBreathOverlay">
-                    <path id="svgDiaphArc" d="M 64 118 Q 120 94 176 118" fill="none" stroke="#10b981" stroke-width="3" stroke-dasharray="5 3" stroke-linecap="round" />
-                    <line id="svgRibL" x1="78" y1="104" x2="36" y2="104" stroke="#22d3ee" stroke-width="2.8" stroke-linecap="round" />
-                    <polyline id="svgRibLTip" points="45,98 35,104 45,110" fill="none" stroke="#22d3ee" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" />
-                    <line id="svgRibR" x1="162" y1="104" x2="204" y2="104" stroke="#22d3ee" stroke-width="2.8" stroke-linecap="round" />
-                    <polyline id="svgRibRTip" points="195,98 205,104 195,110" fill="none" stroke="#22d3ee" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" />
+            <!-- BIG LIVING BIOMECHANICAL ANIMATION STAGE -->
+            <div id="heroAnimStage" class="hero-anim-stage" role="button" tabindex="0" aria-label="点击查看当前发力部位 3 秒手感自检">
+              <img id="heroAnimImg" class="hero-anim-img" src="./assets/layer_posture.webp" alt="当前关卡发力医学透视示意图" loading="eager" />
+
+              <svg id="heroAnimSvg" class="hero-anim-svg" viewBox="0 0 360 250" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
+                <!-- STAGE 1: Posture & Neck Relaxation Animated Overlay -->
+                <g id="animGroupPosture" class="anim-group show">
+                  <line id="heroChinLine" x1="106" y1="64" x2="254" y2="64" stroke="#22d3ee" stroke-width="2.4" stroke-dasharray="6 4" class="anim-calm-pulse" />
+                  <circle cx="106" cy="64" r="3.5" fill="#22d3ee" />
+                  <circle cx="254" cy="64" r="3.5" fill="#22d3ee" />
+                  <circle id="heroNeckAuraL" cx="148" cy="126" r="18" fill="rgba(16,185,129,0.16)" stroke="#10b981" stroke-width="1.8" class="anim-aura-breathe" />
+                  <circle id="heroNeckAuraR" cx="212" cy="126" r="18" fill="rgba(16,185,129,0.16)" stroke="#10b981" stroke-width="1.8" class="anim-aura-breathe" />
+                  <g class="anim-shoulder-drop">
+                    <line x1="76" y1="130" x2="76" y2="184" stroke="#38bdf8" stroke-width="3.6" stroke-linecap="round" />
+                    <polyline points="66,172 76,186 86,172" fill="none" stroke="#38bdf8" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" />
+                    <line x1="284" y1="130" x2="284" y2="184" stroke="#38bdf8" stroke-width="3.6" stroke-linecap="round" />
+                    <polyline points="274,172 284,186 294,172" fill="none" stroke="#38bdf8" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" />
                   </g>
-                </svg>
-                <span class="layer-tag">① 气息底盘</span>
-                <span id="layerValBreath" class="layer-pct">稳撑 80%</span>
-              </div>
-              <div class="layer-foot">
-                <div class="layer-state-row">
-                  <strong id="layerStateBreath">下肋稳撑 · 膈肌对抗</strong>
-                </div>
-                <div class="layer-meter"><i id="layerBarBreath" style="width:80%;background:#10b981;"></i></div>
-                <div id="layerCueBreath" class="layer-cue">腰侧像泳圈撑住，高音别猛收小腹</div>
-              </div>
-            </button>
+                </g>
 
-            <!-- LAYER 2: Larynx & Vocal Folds -->
-            <button type="button" class="layer-card" data-layer="larynx" data-organ="larynx" aria-label="查看喉部声带 3 秒手感自检">
-              <div class="layer-visual">
-                <img src="./assets/layer_larynx.webp" alt="喉部声带医学透视图：声带、环甲肌与甲状软骨" loading="eager" />
-                <svg class="layer-svg" viewBox="0 0 240 165" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
-                  <g id="svgLarynxOverlay">
-                    <line id="svgLarynxRefLine" x1="34" y1="88" x2="206" y2="88" stroke="#10b981" stroke-width="1.8" stroke-dasharray="4 4" opacity="0.85" />
-                    <line id="svgCTArrowL" x1="92" y1="74" x2="62" y2="74" stroke="#f59e0b" stroke-width="2.8" stroke-linecap="round" />
-                    <polyline points="70,68 60,74 70,80" fill="none" stroke="#f59e0b" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" />
-                    <line id="svgCTArrowR" x1="148" y1="74" x2="178" y2="74" stroke="#f59e0b" stroke-width="2.8" stroke-linecap="round" />
-                    <polyline points="170,68 180,74 170,80" fill="none" stroke="#f59e0b" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" />
+                <!-- STAGE 2: Diaphragm & 360 Lower-Rib Breath Support Animated Overlay -->
+                <g id="animGroupBreath" class="anim-group">
+                  <path id="heroAirStream" d="M 180 176 L 180 46" fill="none" stroke="#67e8f9" stroke-width="3" stroke-dasharray="7 7" stroke-linecap="round" class="anim-flow-up" />
+                  <polyline points="172,56 180,44 188,56" fill="none" stroke="#67e8f9" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" />
+                  <path id="heroDiaphArc" d="M 96 184 Q 180 144 264 184" fill="none" stroke="#10b981" stroke-width="4" stroke-dasharray="7 4" stroke-linecap="round" class="anim-diaph-flex" />
+                  <g class="anim-rib-left">
+                    <line x1="122" y1="154" x2="54" y2="154" stroke="#22d3ee" stroke-width="3.6" stroke-linecap="round" />
+                    <polyline points="66,144 52,154 66,164" fill="none" stroke="#22d3ee" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" />
                   </g>
-                </svg>
-                <span class="layer-tag">② 喉部声带</span>
-                <span id="layerValLarynx" class="layer-pct">拉长 74%</span>
-              </div>
-              <div class="layer-foot">
-                <div class="layer-state-row">
-                  <strong id="layerStateLarynx">喉位稳中低 · 拉长轻挂</strong>
-                </div>
-                <div class="layer-meter"><i id="layerBarLarynx" style="width:74%;background:#f59e0b;"></i></div>
-                <div id="layerCueLarynx" class="layer-cue">保留半叹气松弛感，绝不仰头挤喉结</div>
-              </div>
-            </button>
-
-            <!-- LAYER 3: Vocal Tract & Resonance -->
-            <button type="button" class="layer-card" data-layer="tract" data-organ="soft_palate" aria-label="查看共鸣声道 3 秒手感自检">
-              <div class="layer-visual">
-                <img src="./assets/layer_tract.webp" alt="共鸣声道医学矢状切面：软腭、咽腔、舌体与口腔" loading="eager" />
-                <svg class="layer-svg" viewBox="0 0 240 165" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
-                  <g id="svgTractOverlay">
-                    <path id="svgPalateArc" d="M 96 76 Q 126 52 158 64" fill="none" stroke="#c084fc" stroke-width="3" stroke-linecap="round" />
-                    <polyline id="svgPalateTip" points="118,52 126,44 134,52" fill="none" stroke="#c084fc" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" />
-                    <path id="svgResonanceRay" d="M 108 136 Q 112 96 156 58 L 194 46" fill="none" stroke="#22d3ee" stroke-width="2.2" stroke-dasharray="4 3" stroke-linecap="round" />
-                    <circle id="svgMaskDot" cx="196" cy="45" r="4.5" fill="#22d3ee" opacity="0.9" />
+                  <g class="anim-rib-right">
+                    <line x1="238" y1="154" x2="306" y2="154" stroke="#22d3ee" stroke-width="3.6" stroke-linecap="round" />
+                    <polyline points="294,144 308,154 294,164" fill="none" stroke="#22d3ee" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" />
                   </g>
-                </svg>
-                <span class="layer-tag">③ 共鸣声道</span>
-                <span id="layerValTract" class="layer-pct">空间 82%</span>
-              </div>
-              <div class="layer-foot">
-                <div class="layer-state-row">
-                  <strong id="layerStateTract">软腭抬起 · 竖圆口型</strong>
-                </div>
-                <div class="layer-meter"><i id="layerBarTract" style="width:82%;background:#a78bfa;"></i></div>
-                <div id="layerCueTract" class="layer-cue">嘴唇微竖圆像含温水，声音往眉心送</div>
-              </div>
-            </button>
+                </g>
 
-            <!-- LAYER 4: Neck, Shoulders & Jaw Relaxation -->
-            <button type="button" class="layer-card" data-layer="posture" data-organ="neck_shoulders" aria-label="查看肩颈体态 3 秒手感自检">
-              <div class="layer-visual">
-                <img src="./assets/layer_posture.webp" alt="肩颈体态医学透视图：下颌、胸锁乳突肌、锁骨与斜方肌双肩" loading="eager" />
-                <svg class="layer-svg" viewBox="0 0 240 165" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
-                  <g id="svgPostureOverlay">
-                    <line id="svgChinLine" x1="78" y1="48" x2="162" y2="48" stroke="#22d3ee" stroke-width="2" stroke-dasharray="4 3" />
-                    <line x1="48" y1="88" x2="48" y2="120" stroke="#38bdf8" stroke-width="2.8" stroke-linecap="round" />
-                    <polyline points="42,112 48,122 54,112" fill="none" stroke="#38bdf8" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" />
-                    <line x1="192" y1="88" x2="192" y2="120" stroke="#38bdf8" stroke-width="2.8" stroke-linecap="round" />
-                    <polyline points="186,112 192,122 198,112" fill="none" stroke="#38bdf8" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" />
+                <!-- STAGE 3: Neutral-Low Larynx & CT High-Note Stretch Animated Overlay -->
+                <g id="animGroupLarynx" class="anim-group">
+                  <line id="heroLarynxRef" x1="56" y1="142" x2="304" y2="142" stroke="#10b981" stroke-width="2.4" stroke-dasharray="6 5" />
+                  <circle cx="56" cy="142" r="4" fill="#10b981" />
+                  <circle cx="304" cy="142" r="4" fill="#10b981" />
+                  <circle cx="180" cy="112" r="18" fill="none" stroke="#f59e0b" stroke-width="2" class="anim-wave-ring" />
+                  <circle cx="180" cy="112" r="30" fill="none" stroke="#22d3ee" stroke-width="1.5" class="anim-wave-ring-delay" />
+                  <g class="anim-ct-left">
+                    <line x1="142" y1="112" x2="86" y2="112" stroke="#f59e0b" stroke-width="3.6" stroke-linecap="round" />
+                    <polyline points="98,103 84,112 98,121" fill="none" stroke="#f59e0b" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" />
                   </g>
-                </svg>
-                <span class="layer-tag">④ 肩颈体态</span>
-                <span id="layerValPosture" class="layer-pct">松弛 92%</span>
-              </div>
-              <div class="layer-foot">
-                <div class="layer-state-row">
-                  <strong id="layerStatePosture">肩沉颈松 · 下颌垂软</strong>
-                </div>
-                <div class="layer-meter"><i id="layerBarPosture" style="width:92%;background:#38bdf8;"></i></div>
-                <div id="layerCuePosture" class="layer-cue">高音下巴微收，脖子两侧柔软不发硬</div>
-              </div>
-            </button>
-          </div>
+                  <g class="anim-ct-right">
+                    <line x1="218" y1="112" x2="274" y2="112" stroke="#f59e0b" stroke-width="3.6" stroke-linecap="round" />
+                    <polyline points="262,103 276,112 262,121" fill="none" stroke="#f59e0b" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" />
+                  </g>
+                </g>
 
-          <!-- In-Place 3-Second Touch Self-Check Popover -->
-          <div id="organPopover" class="organ-popover" role="dialog" aria-label="部位发力速查">
-            <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:5px;">
-              <strong id="opTitle" style="font-size:13.5px;"></strong>
-              <button id="btnCloseOrganPop" class="btn-xs btn-ghost" style="padding:2px 7px;">✕</button>
+                <!-- STAGE 4: Lifting Soft Palate & Forehead Mask Resonance Animated Overlay -->
+                <g id="animGroupTract" class="anim-group">
+                  <g class="anim-palate-lift">
+                    <path id="heroPalateArc" d="M 136 116 Q 186 74 238 96" fill="none" stroke="#c084fc" stroke-width="4" stroke-linecap="round" />
+                    <polyline points="176,74 186,62 196,74" fill="none" stroke="#c084fc" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" />
+                  </g>
+                  <path d="M 156 206 Q 162 142 224 88 L 284 68" fill="none" stroke="#22d3ee" stroke-width="3.2" stroke-dasharray="7 6" stroke-linecap="round" class="anim-flow-up" />
+                  <circle cx="288" cy="66" r="14" fill="rgba(34,211,238,0.22)" stroke="#22d3ee" stroke-width="2" class="anim-wave-ring" />
+                  <circle cx="288" cy="66" r="5.5" fill="#22d3ee" />
+                  <ellipse cx="268" cy="144" rx="11" ry="17" fill="rgba(192,132,252,0.12)" stroke="#c084fc" stroke-width="2" stroke-dasharray="4 3" class="anim-calm-pulse" />
+                </g>
+              </svg>
+
+              <!-- Stage 5 Live 4-Layer Coordination Strip (Only shown on Stage 5!) -->
+              <div id="heroStage5Bars" class="hero-stage5-bars" style="display:none;">
+                <span id="s5Breath">气息 81%</span>
+                <span id="s5Larynx">声带 74%</span>
+                <span id="s5Tract">共鸣 78%</span>
+                <span id="s5Posture">肩颈 94%</span>
+              </div>
+
+              <!-- Calm Bottom Action Caption -->
+              <div class="hero-anim-caption-bar">
+                <span id="heroAnimCaption" class="hero-anim-caption">双肩自然下沉、视线平视，颈侧柔软零紧绷</span>
+                <span class="hero-anim-tap-hint">点击看自检</span>
+              </div>
             </div>
-            <span id="opBadge" class="badge badge-cyan" style="margin-bottom:6px;"></span>
-            <div id="opFeel" style="font-size:12.5px;color:var(--fg);margin-bottom:5px;"></div>
-            <div id="opMistake" style="font-size:12px;color:var(--amber);margin-bottom:8px;"></div>
-            <div style="display:flex;gap:6px;justify-content:flex-end;">
-              <button id="btnOpGoDrill" class="btn-xs btn-green">去练专项 →</button>
+
+            <!-- In-Place 3-Second Touch Self-Check Popover -->
+            <div id="organPopover" class="organ-popover" role="dialog" aria-label="部位发力速查">
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:5px;">
+                <strong id="opTitle" style="font-size:13.5px;"></strong>
+                <button id="btnCloseOrganPop" class="btn-xs btn-ghost" style="padding:2px 7px;">✕</button>
+              </div>
+              <span id="opBadge" class="badge badge-cyan" style="margin-bottom:6px;"></span>
+              <div id="opFeel" style="font-size:12.5px;color:var(--fg);margin-bottom:5px;"></div>
+              <div id="opMistake" style="font-size:12px;color:var(--amber);margin-bottom:8px;"></div>
+              <div style="display:flex;gap:6px;justify-content:flex-end;">
+                <button id="btnOpGoDrill" class="btn-xs btn-green">去练专项 →</button>
+              </div>
             </div>
           </div>
-        </div>
-      </div>
 
-      <!-- LOWER MAIN WORKSPACE: Left Real-Vocal Player | Right Lyrics + One-Thing Coaching -->
-      <div class="teach-grid">
-        <!-- LEFT COLUMN: Single Reparentable Real-Vocal Player -->
-        <aside class="teach-stage-col" aria-label="真人原唱播放器">
+          <!-- SLIM COLLAPSIBLE REAL-VOCAL DOCK (Shared with Tab 2) -->
           <div id="teachRealVocalSlot">
             <div id="realVocalCard" class="card real-vocal-card">
-              <div class="card-title-row" style="margin-bottom:4px;">
-                <div class="card-title" style="font-size:13px;">🎬 真人原唱</div>
-                <div class="mode-switch" id="biliTrackSwitch" role="group" aria-label="切换原唱或伴奏">
-                  <button class="active" data-bili-mode="vocal">原唱</button>
-                  <button data-bili-mode="backing">伴奏</button>
+              <div class="real-vocal-bar">
+                <div style="display:flex;align-items:center;gap:6px;min-width:0;">
+                  <strong style="font-size:12.5px;white-space:nowrap;">🎬 真人原唱</strong>
+                  <div class="mode-switch" id="biliTrackSwitch" role="group" aria-label="切换原唱或伴奏">
+                    <button class="active" data-bili-mode="vocal">原唱</button>
+                    <button data-bili-mode="backing">伴奏</button>
+                  </div>
                 </div>
-              </div>
-
-              <div id="biliPlayerWrap" class="bili-player-wrap">
-                <iframe id="biliPlayerIframe" allowfullscreen="true" allow="autoplay; fullscreen" scrolling="no" frameborder="0" referrerpolicy="no-referrer" title="B站真人原唱与纯伴奏播放器"></iframe>
-              </div>
-
-              <div id="localTrackBox" class="local-track-box">
-                <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;">
-                  <strong id="localTrackTitle">🎵 本地真歌已载入</strong>
-                  <span class="badge badge-green">毫秒同步</span>
-                </div>
-                <div id="localTrackMeta" style="color:var(--muted);">顶部栏可直接调伴奏消音、±6 升降调与 0.75× 慢放</div>
-                <div id="localTrimControls" style="display:flex;align-items:center;justify-content:space-between;gap:4px;flex-wrap:wrap;">
-                  <span class="trim-chip">句首
-                    <button id="btnLocalTrimStartMinus" type="button" title="句首提前 0.5 秒">-0.5</button>
-                    <strong id="localTrimStartVal">00:00</strong>
-                    <button id="btnLocalTrimStartPlus" type="button" title="句首延后 0.5 秒">+0.5</button>
-                  </span>
-                  <span class="trim-chip">句尾
-                    <button id="btnLocalTrimEndMinus" type="button" title="句尾缩短 0.5 秒">-0.5</button>
-                    <strong id="localTrimEndVal">00:06</strong>
-                    <button id="btnLocalTrimEndPlus" type="button" title="句尾延长 0.5 秒">+0.5</button>
-                  </span>
-                </div>
-              </div>
-
-              <div class="bili-meta-row">
-                <a id="linkBiliOpen" href="https://www.bilibili.com/video/BV1BZbSzZEGT" target="_blank" rel="noopener" class="bili-meta-link" title="在 B站新标签页打开原视频">
-                  <span id="biliTrackLabel" class="bili-meta-title">周杰伦《晴天》Hi-Res 录音室原唱 (04:30)</span>
-                </a>
-                <button id="btnToggleBiliCustom" class="btn-xs btn-ghost" title="更换当前歌曲的 B站链接或 BV号">换BV</button>
-              </div>
-
-              <!-- Single Clean Sync Calibration Row -->
-              <div id="biliSyncBar" class="bili-sync-bar">
-                <button id="btnBiliTapSync" class="btn-xs btn-green" title="听到歌手唱出本句第1字瞬间轻点，立即对齐并自动记住缓冲延迟">🎯 听到第1字对齐</button>
                 <div style="display:flex;align-items:center;gap:5px;">
-                  <span id="biliLeadReadout" class="bili-lead-tag" title="自动等待视频缓冲后再走字，点左侧对齐按钮可实时校准">缓冲 1.3s</span>
-                  <button id="btnLyricAutoScroll" class="btn-xs btn-active" title="关闭后歌词静止不自动滚字">滚字：开</button>
+                  <button id="btnBiliTapSync" class="btn-xs btn-green" title="听到歌手唱出本句第1字瞬间轻点，立即对齐并记住缓冲延迟">🎯 对齐第1字</button>
+                  <button id="btnToggleVideoDrawer" type="button" class="btn-xs btn-ghost" aria-expanded="false" aria-controls="realVocalBody" title="展开或折叠原唱视频与时间微调">视频 ▾</button>
                 </div>
               </div>
 
-              <!-- Compact Start & Loop Duration Trim Row -->
-              <div id="biliTrimRow" class="bili-trim-row">
-                <span class="trim-chip">起始
-                  <button id="btnBiliStartMinus" type="button" title="起始提前 1 秒">-1s</button>
-                  <strong id="biliStartReadout">01:25</strong>
-                  <button id="btnBiliStartPlus" type="button" title="起始延后 1 秒">+1s</button>
-                </span>
-                <span class="trim-chip">循环
-                  <button id="btnBiliDurMinus" type="button" title="时长减 1 秒">-1s</button>
-                  <strong id="biliDurReadout">6s</strong>
-                  <button id="btnBiliDurPlus" type="button" title="时长加 1 秒">+1s</button>
-                </span>
-              </div>
+              <!-- Collapsible Video & Micro-Trim Body (Collapsed by default on Tab 1; auto-opens when playing!) -->
+              <div id="realVocalBody" class="real-vocal-body">
+                <div id="biliPlayerWrap" class="bili-player-wrap">
+                  <iframe id="biliPlayerIframe" allowfullscreen="true" allow="autoplay; fullscreen" scrolling="no" frameborder="0" referrerpolicy="no-referrer" title="B站真人原唱与纯伴奏播放器"></iframe>
+                </div>
 
-              <div id="biliCustomRow" class="bili-custom-row">
-                <input id="biliQuickInput" class="bili-input" type="text" placeholder="粘贴 B站链接或 BV号…" aria-label="更换 B站链接或 BV号" />
-                <button id="btnBiliQuickApply" class="btn-xs btn-primary">载入</button>
+                <div id="localTrackBox" class="local-track-box">
+                  <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;">
+                    <strong id="localTrackTitle">🎵 本地真歌已载入</strong>
+                    <span class="badge badge-green">毫秒同步</span>
+                  </div>
+                  <div id="localTrackMeta" style="color:var(--muted);">顶部栏可直接调伴奏消音、±6 升降调与 0.75× 慢放</div>
+                  <div id="localTrimControls" style="display:flex;align-items:center;justify-content:space-between;gap:4px;flex-wrap:wrap;">
+                    <span class="trim-chip">句首
+                      <button id="btnLocalTrimStartMinus" type="button" title="句首提前 0.5 秒">-0.5</button>
+                      <strong id="localTrimStartVal">00:00</strong>
+                      <button id="btnLocalTrimStartPlus" type="button" title="句首延后 0.5 秒">+0.5</button>
+                    </span>
+                    <span class="trim-chip">句尾
+                      <button id="btnLocalTrimEndMinus" type="button" title="句尾缩短 0.5 秒">-0.5</button>
+                      <strong id="localTrimEndVal">00:06</strong>
+                      <button id="btnLocalTrimEndPlus" type="button" title="句尾延长 0.5 秒">+0.5</button>
+                    </span>
+                  </div>
+                </div>
+
+                <div class="bili-meta-row">
+                  <a id="linkBiliOpen" href="https://www.bilibili.com/video/BV1BZbSzZEGT" target="_blank" rel="noopener" class="bili-meta-link" title="在 B站新标签页打开原视频">
+                    <span id="biliTrackLabel" class="bili-meta-title">周杰伦《晴天》Hi-Res 录音室原唱 (04:30)</span>
+                  </a>
+                  <button id="btnToggleBiliCustom" class="btn-xs btn-ghost" title="更换当前歌曲的 B站链接或 BV号">换BV</button>
+                </div>
+
+                <div id="biliSyncBar" class="bili-sync-bar">
+                  <span id="biliLeadReadout" class="bili-lead-tag" title="自动等待视频缓冲后再走字">缓冲 1.3s</span>
+                  <div style="display:flex;align-items:center;gap:5px;">
+                    <button id="btnLyricAutoScroll" class="btn-xs btn-active" title="关闭后歌词静止不自动滚字">滚字：开</button>
+                  </div>
+                </div>
+
+                <div id="biliTrimRow" class="bili-trim-row">
+                  <span class="trim-chip">起始
+                    <button id="btnBiliStartMinus" type="button" title="起始提前 1 秒">-1s</button>
+                    <strong id="biliStartReadout">00:28</strong>
+                    <button id="btnBiliStartPlus" type="button" title="起始延后 1 秒">+1s</button>
+                  </span>
+                  <span class="trim-chip">循环
+                    <button id="btnBiliDurMinus" type="button" title="时长减 1 秒">-1s</button>
+                    <strong id="biliDurReadout">7s</strong>
+                    <button id="btnBiliDurPlus" type="button" title="时长加 1 秒">+1s</button>
+                  </span>
+                </div>
+
+                <div id="biliCustomRow" class="bili-custom-row">
+                  <input id="biliQuickInput" class="bili-input" type="text" placeholder="粘贴 B站链接或 BV号…" aria-label="更换 B站链接或 BV号" />
+                  <button id="btnBiliQuickApply" class="btn-xs btn-primary">载入</button>
+                </div>
               </div>
             </div>
           </div>
         </aside>
 
-        <!-- RIGHT MAIN WORKSPACE: Phrase Strip + Lyrics + Coaching + Slim Compare -->
-        <div class="teach-main">
-          <!-- Compact Horizontal Phrase Strip -->
-          <div class="card phrase-strip-card" aria-label="分段导航">
-            <div class="phrase-strip-head">
-              <strong style="font-size:12.5px;">🗺️ 副歌分段</strong>
-              <span id="mapProgressBadge" class="badge badge-green">已掌握 0 / 6 句</span>
-            </div>
-            <div id="songMapList" class="phrase-strip-list"></div>
-          </div>
-
-          <!-- Hero Lyric & Pitch Contour Card -->
-          <div class="card card-compact phrase-hero">
+        <!-- RIGHT HERO: LARGE LYRIC CONTOUR STAGE + DEDICATED STAGE TECHNIQUE CARD -->
+        <div class="zen-right">
+          <!-- HERO 2: Spacious Lyric & Pitch Contour Card -->
+          <div class="card phrase-hero zen-lyric-card">
             <div class="phrase-meta-row">
               <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;min-width:0;">
-                <span id="teachPhraseBadge" class="badge badge-cyan">第 03 句 · 副歌①</span>
-                <span class="badge" id="teachWordTip">点任意字听音高并看上方单字解剖</span>
+                <span id="teachPhraseBadge" class="badge badge-cyan">第 01 句 · 主歌</span>
+                <span class="badge" id="teachWordTip">点任意字听音高并看左侧动态示意</span>
               </div>
               <button id="btnToggleMastered" class="btn-xs btn-ghost">○ 已学会</button>
             </div>
@@ -344,9 +361,9 @@
               <div id="bridgeTip" class="bridge-tip"></div>
             </div>
 
-            <div class="contour-stage" id="contourStage">
+            <div class="contour-stage zen-contour-stage" id="contourStage">
               <canvas id="pitchRibbonCanvas" class="pitch-ribbon-canvas"></canvas>
-              <div id="contourWords" class="contour-words"></div>
+              <div id="contourWords" class="contour-words zen-contour-words"></div>
               <div class="phrase-progress-track">
                 <div id="teachProgressFill" class="phrase-progress-fill"></div>
               </div>
@@ -359,7 +376,7 @@
             <div class="phrase-actions">
               <div class="phrase-actions-left">
                 <button id="btnPlayRealSinger" class="btn-primary">▶ 播本句原唱</button>
-                <button id="btnTeachMic" class="btn-danger btn-sm" title="3 拍倒计时开麦跟唱，唱完自动停并出体检 + 保存录音">🎙 跟唱体检</button>
+                <button id="btnTeachMic" class="btn-danger btn-sm" title="3 拍倒计时开麦跟唱，唱完自动判关 + 保存干声">🎙 跟唱体检</button>
                 <button id="btnCallResponse" class="btn-green btn-sm" title="听 1 遍原唱 → 自动倒计时轮到你唱并出体检">🔄 一带一</button>
                 <button id="btnTeachLoop" class="btn-sm btn-active" title="播完本句自动循环">↻ 循环：开</button>
               </div>
@@ -370,10 +387,10 @@
             </div>
           </div>
 
-          <!-- Post-Phrase Plain-Language Diagnosis Banner (Hidden unless active) -->
+          <!-- Post-Phrase Stage Pass / Diagnosis Banner (Hidden unless active) -->
           <div id="teachDiagnosis" class="diagnosis-banner" role="status">
             <div>
-              <strong id="teachDiagTitle">体检建议：</strong>
+              <strong id="teachDiagTitle">本关体检：</strong>
               <span id="teachDiagText"></span>
               <div id="teachDiagPro" class="pro-only-block" style="font-size:11.5px;color:var(--muted);margin-top:2px;"></div>
             </div>
@@ -383,47 +400,146 @@
             </div>
           </div>
 
-          <!-- Focused "本句要点" Card (Zero duplicate symptom clutter) -->
-          <div class="card card-compact one-thing-card">
+          <!-- HERO 3: Dedicated Stage-Specific Coaching Card -->
+          <div class="card stage-coach-card">
             <div class="one-thing-head">
               <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
-                <span class="badge badge-green">本句要点</span>
-                <span id="oneThingTag" class="badge">副歌高音不挤喉</span>
+                <span id="stageCoachBadge" class="badge badge-green">第 1 关专属技巧</span>
+                <span id="oneThingTag" class="badge">不跑调 · 不绷颈</span>
               </div>
               <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;">
-                <button id="btnHearTwoWords" class="btn-xs btn-active" title="慢速精听本句最难高音两字">🔊 听「过握」</button>
+                <button id="btnHearTwoWords" class="btn-xs btn-active" title="慢速精听本句最难两字">🔊 听两字</button>
                 <button id="btnStartBridge" class="btn-xs btn-primary" title="去字轻哼→纯母音→贴原词三步无痛过关">🪄 3步偷渡</button>
                 <button id="btnOpenFocusedDrill" class="btn-xs btn-green">练专项 →</button>
               </div>
             </div>
-            <p id="oneThingTitle" class="one-thing-main"></p>
-            <div class="one-thing-metaphor-row">
-              <p id="oneThingMetaphor" class="one-thing-metaphor"></p>
-              <button id="btnSwapMetaphor" class="btn-xs btn-ghost" title="换一种体感比喻说法">换说法</button>
-            </div>
-            <div id="oneThingProNote" class="pro-only-block science-box" style="margin:6px 0 0;"></div>
-          </div>
 
-          <!-- Ultra-Slim Dry-Voice Playback Strip (Auto-saved from 跟唱体检) -->
-          <div class="card card-compact compare-card">
-            <div class="compare-left">
-              <div class="card-title" style="font-size:13px;">🎧 练前 / 练后回听 <span id="compareStatusBadge" class="badge">跟唱自动保存</span></div>
+            <h2 id="stageTipHeadline" class="stage-tip-headline">像平时聊天一样轻松开口，绝不耸肩抬下巴</h2>
+            <ul id="stageTipPoints" class="stage-tip-list"></ul>
+
+            <div class="stage-phrase-cue">
+              <div class="stage-phrase-cue-top">
+                <strong id="oneThingTitle" style="font-size:13px;color:var(--fg);"></strong>
+                <button id="btnSwapMetaphor" class="btn-xs btn-ghost" title="换一种体感比喻说法">换说法</button>
+              </div>
+              <p id="oneThingMetaphor" class="one-thing-metaphor"></p>
             </div>
-            <div class="compare-controls">
-              <button id="btnPlayBefore" class="btn-xs" disabled>▶ 练前</button>
-              <button id="btnPlayAfter" class="btn-xs" disabled>▶ 练后</button>
-              <button id="btnDemoCompare" class="btn-xs btn-ghost" title="试听挤卡 vs 松弛混声对比">示范对比</button>
+
+            <div class="stage-tactile-foot">
+              <span id="stageTactileText">✋ 手感自检：边唱边能极慢左右微微转头，说明脖子没帮倒忙</span>
+              <span id="stagePassRule" class="badge">过关：中音命中 ≥ 70%</span>
             </div>
+
+            <div id="oneThingProNote" class="pro-only-block science-box" style="margin:8px 0 0;"></div>
           </div>
         </div>
       </div>
     </section>
 
     <!-- ==================================================================
-         TAB 2: 发力谱 (Shared 4-Layer Atlas + Interactive Timeline + Docked Player)
+         TAB 2: 发力谱 (Full 4-Layer Panorama + Interactive Timeline + Docked Player)
          ================================================================== -->
     <section id="tab-studio" class="tab-panel" aria-label="发力谱">
-      <div id="studioLayersSlot" class="layers-slot"></div>
+      <div id="studioLayersSlot" class="layers-slot">
+        <div id="anatomyLayersBoard" class="card layers-board" aria-label="四层发力解剖图谱同步展示">
+          <div class="layers-board-head">
+            <div class="layers-board-title-group">
+              <strong style="font-size:13px;">🧬 4 层发力全景图谱</strong>
+              <span id="layersFocusBadge" class="badge badge-cyan">第 1 关 · 顺耳起步</span>
+              <button id="btnLayersResetPhrase" class="btn-xs btn-ghost" style="display:none;">↩ 整句</button>
+            </div>
+          </div>
+
+          <div class="layers-grid">
+            <button type="button" class="layer-card" data-layer="breath" data-organ="diaphragm" aria-label="查看气息底盘 3 秒手感自检">
+              <div class="layer-visual">
+                <img src="./assets/layer_breath.webp" alt="气息底盘医学透视图：膈肌、肺叶与下肋" loading="eager" />
+                <svg class="layer-svg" viewBox="0 0 240 165" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
+                  <g id="svgBreathOverlay">
+                    <path id="svgDiaphArc" d="M 64 118 Q 120 94 176 118" fill="none" stroke="#10b981" stroke-width="3" stroke-dasharray="5 3" stroke-linecap="round" />
+                    <line id="svgRibL" x1="78" y1="104" x2="36" y2="104" stroke="#22d3ee" stroke-width="2.8" stroke-linecap="round" />
+                    <polyline id="svgRibLTip" points="45,98 35,104 45,110" fill="none" stroke="#22d3ee" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" />
+                    <line id="svgRibR" x1="162" y1="104" x2="204" y2="104" stroke="#22d3ee" stroke-width="2.8" stroke-linecap="round" />
+                    <polyline id="svgRibRTip" points="195,98 205,104 195,110" fill="none" stroke="#22d3ee" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" />
+                  </g>
+                </svg>
+                <span class="layer-tag">① 气息底盘</span>
+                <span id="layerValBreath" class="layer-pct">稳撑 80%</span>
+              </div>
+              <div class="layer-foot">
+                <div class="layer-state-row"><strong id="layerStateBreath">下肋稳撑 · 膈肌对抗</strong></div>
+                <div class="layer-meter"><i id="layerBarBreath" style="width:80%;background:#10b981;"></i></div>
+                <div id="layerCueBreath" class="layer-cue">腰侧像泳圈撑住，高音别猛收小腹</div>
+              </div>
+            </button>
+
+            <button type="button" class="layer-card" data-layer="larynx" data-organ="larynx" aria-label="查看喉部声带 3 秒手感自检">
+              <div class="layer-visual">
+                <img src="./assets/layer_larynx.webp" alt="喉部声带医学透视图：声带、环甲肌与甲状软骨" loading="eager" />
+                <svg class="layer-svg" viewBox="0 0 240 165" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
+                  <g id="svgLarynxOverlay">
+                    <line id="svgLarynxRefLine" x1="34" y1="88" x2="206" y2="88" stroke="#10b981" stroke-width="1.8" stroke-dasharray="4 4" opacity="0.85" />
+                    <line id="svgCTArrowL" x1="92" y1="74" x2="62" y2="74" stroke="#f59e0b" stroke-width="2.8" stroke-linecap="round" />
+                    <polyline points="70,68 60,74 70,80" fill="none" stroke="#f59e0b" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" />
+                    <line id="svgCTArrowR" x1="148" y1="74" x2="178" y2="74" stroke="#f59e0b" stroke-width="2.8" stroke-linecap="round" />
+                    <polyline points="170,68 180,74 170,80" fill="none" stroke="#f59e0b" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" />
+                  </g>
+                </svg>
+                <span class="layer-tag">② 喉部声带</span>
+                <span id="layerValLarynx" class="layer-pct">拉长 74%</span>
+              </div>
+              <div class="layer-foot">
+                <div class="layer-state-row"><strong id="layerStateLarynx">喉位稳中低 · 拉长轻挂</strong></div>
+                <div class="layer-meter"><i id="layerBarLarynx" style="width:74%;background:#f59e0b;"></i></div>
+                <div id="layerCueLarynx" class="layer-cue">保留半叹气松弛感，绝不仰头挤喉结</div>
+              </div>
+            </button>
+
+            <button type="button" class="layer-card" data-layer="tract" data-organ="soft_palate" aria-label="查看共鸣声道 3 秒手感自检">
+              <div class="layer-visual">
+                <img src="./assets/layer_tract.webp" alt="共鸣声道医学矢状切面：软腭、咽腔、舌体与口腔" loading="eager" />
+                <svg class="layer-svg" viewBox="0 0 240 165" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
+                  <g id="svgTractOverlay">
+                    <path id="svgPalateArc" d="M 96 76 Q 126 52 158 64" fill="none" stroke="#c084fc" stroke-width="3" stroke-linecap="round" />
+                    <polyline id="svgPalateTip" points="118,52 126,44 134,52" fill="none" stroke="#c084fc" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" />
+                    <path id="svgResonanceRay" d="M 108 136 Q 112 96 156 58 L 194 46" fill="none" stroke="#22d3ee" stroke-width="2.2" stroke-dasharray="4 3" stroke-linecap="round" />
+                    <circle id="svgMaskDot" cx="196" cy="45" r="4.5" fill="#22d3ee" opacity="0.9" />
+                  </g>
+                </svg>
+                <span class="layer-tag">③ 共鸣声道</span>
+                <span id="layerValTract" class="layer-pct">空间 82%</span>
+              </div>
+              <div class="layer-foot">
+                <div class="layer-state-row"><strong id="layerStateTract">软腭抬起 · 竖圆口型</strong></div>
+                <div class="layer-meter"><i id="layerBarTract" style="width:82%;background:#a78bfa;"></i></div>
+                <div id="layerCueTract" class="layer-cue">嘴唇微竖圆像含温水，声音往眉心送</div>
+              </div>
+            </button>
+
+            <button type="button" class="layer-card" data-layer="posture" data-organ="neck_shoulders" aria-label="查看肩颈体态 3 秒手感自检">
+              <div class="layer-visual">
+                <img src="./assets/layer_posture.webp" alt="肩颈体态医学透视图：下颌、胸锁乳突肌、锁骨与斜方肌双肩" loading="eager" />
+                <svg class="layer-svg" viewBox="0 0 240 165" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
+                  <g id="svgPostureOverlay">
+                    <line id="svgChinLine" x1="78" y1="48" x2="162" y2="48" stroke="#22d3ee" stroke-width="2" stroke-dasharray="4 3" />
+                    <line x1="48" y1="88" x2="48" y2="120" stroke="#38bdf8" stroke-width="2.8" stroke-linecap="round" />
+                    <polyline points="42,112 48,122 54,112" fill="none" stroke="#38bdf8" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" />
+                    <line x1="192" y1="88" x2="192" y2="120" stroke="#38bdf8" stroke-width="2.8" stroke-linecap="round" />
+                    <polyline points="186,112 192,122 198,112" fill="none" stroke="#38bdf8" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" />
+                  </g>
+                </svg>
+                <span class="layer-tag">④ 肩颈体态</span>
+                <span id="layerValPosture" class="layer-pct">松弛 92%</span>
+              </div>
+              <div class="layer-foot">
+                <div class="layer-state-row"><strong id="layerStatePosture">肩沉颈松 · 下颌垂软</strong></div>
+                <div class="layer-meter"><i id="layerBarPosture" style="width:92%;background:#38bdf8;"></i></div>
+                <div id="layerCuePosture" class="layer-cue">高音下巴微收，脖子两侧柔软不发硬</div>
+              </div>
+            </button>
+          </div>
+        </div>
+      </div>
 
       <div class="studio-grid">
         <!-- Left: 3-Line Lyrics + Force/Pitch Timeline + Single Transport + Coaching -->
@@ -879,8 +995,8 @@
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
   <!-- Zero External CDN Dependencies · Zero Runtime WebGL Overhead -->
-  <script src="./songs_data.js?v=7.0"></script>
-  <script src="./dsp_engine.js?v=7.0"></script>
-  <script src="./app.js?v=7.0"></script>
+  <script src="./songs_data.js?v=8.0"></script>
+  <script src="./dsp_engine.js?v=8.0"></script>
+  <script src="./app.js?v=8.0"></script>
 </body>
 </html>

@@ -1,7 +1,7 @@
 {
   "name": "vocalab-studio",
-  "version": "7.0.0",
-  "description": "声境 · Vocalab Studio 7.0 — 5-Stage Progressive Singing Mastery (Freely Selectable, Guided Order) + Stage-Focused 4-Layer Static Medical Anatomy Atlas + 10 Mandarin Hit Songs & Local MP3/Screen-Recording Sync",
+  "version": "8.0.0",
+  "description": "声境 · Vocalab Studio 8.0 — Zen 3-Hero 5-Stage Singing Workspace (Living Animated Stage Schematic + Hero Lyrics + Stage-Specific Coaching + Collapsible Drawers)",
   "main": "index.js",
   "scripts": {
     "start": "/usr/bin/python3 server/app.py",
