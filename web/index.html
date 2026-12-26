@@ -3,10 +3,10 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>声境 · Vocalab Studio 6.1 — 分层发力图谱 + 真人热歌练唱室</title>
+  <title>声境 · Vocalab Studio 7.0 — 5 关进阶练唱 + 4 层发力图谱</title>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%2322d3ee'/%3E%3Cstop offset='1' stop-color='%2310b981'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='url(%23g)'/%3E%3Ctext x='32' y='44' font-size='34' font-weight='800' text-anchor='middle' fill='%2304131c' font-family='sans-serif'%3E%E5%A3%B0%3C/text%3E%3C/svg%3E" />
-  <meta name="description" content="4层静态医学发力图谱同屏铺开 + 10 首热门华语金曲录音室原唱精准同步与一键对拍 + 本地录屏/MP3 毫秒真同步。" />
-  <link rel="stylesheet" href="./styles.css?v=6.1" />
+  <meta name="description" content="5 关从零基础顺耳起步到纯伴奏完整唱热歌 + 4 层静态医学发力图谱按关渐进聚焦 + 10 首热门华语金曲录音室原唱精准同步。" />
+  <link rel="stylesheet" href="./styles.css?v=7.0" />
 </head>
 <body>
   <!-- ====================================================================
@@ -18,7 +18,7 @@
         <div class="brand-mark" aria-hidden="true">声</div>
         <div class="brand-text">
           <span class="brand-title">声境 · Vocalab</span>
-          <span class="brand-sub">分层发力图谱 · 6.1</span>
+          <span class="brand-sub">五关进阶练唱 · 7.0</span>
         </div>
       </div>
 
@@ -42,7 +42,7 @@
 
   <main class="app-shell">
     <!-- ==================================================================
-         TAB 1: 练歌 — 4层静态医学发力图谱 + 真人原唱对拍精简主舞台
+         TAB 1: 练歌 — 5 关进阶路径 + 4 层静态发力图谱 + 真人原唱主舞台
          ================================================================== -->
     <section id="tab-teach" class="tab-panel active" aria-label="练歌">
       <!-- Live Tab-Audio Sync Banner (Only visible when actively capturing) -->
@@ -69,6 +69,22 @@
             <button id="btnSpeedToggle" class="btn-xs" title="切换 0.75× 慢放">1.0×</button>
           </div>
           <button id="btnQuickImportMp3" class="btn-xs btn-primary" title="导入手机录屏(.mp4/.mov)或本地 MP3 解锁毫秒同步与 ±6 真升降调">🎬 导入录屏/MP3</button>
+        </div>
+      </div>
+
+      <!-- Compact 5-Stage Mastery Bar (All 5 Freely Selectable, Recommended Order) -->
+      <div id="stageLadderBar" class="stage-bar" role="region" aria-label="五关进阶练唱路径">
+        <div id="stagePills" class="stage-pills" role="tablist" aria-label="选择练唱关卡">
+          <button type="button" class="stage-pill active" data-stage="1" role="tab" aria-selected="true">① 顺耳起步</button>
+          <button type="button" class="stage-pill" data-stage="2" role="tab" aria-selected="false">② 稳气连贯</button>
+          <button type="button" class="stage-pill" data-stage="3" role="tab" aria-selected="false">③ 高音不破</button>
+          <button type="button" class="stage-pill" data-stage="4" role="tab" aria-selected="false">④ 立体音色</button>
+          <button type="button" class="stage-pill" data-stage="5" role="tab" aria-selected="false">⑤ 伴奏全曲</button>
+        </div>
+        <div class="stage-meta">
+          <span id="stageGoalText" class="stage-goal-text">中音稳准、肩颈放松，唱出来不难听</span>
+          <div id="stageRecSongs" class="stage-rec-songs" aria-label="本关推荐热门曲"></div>
+          <span id="stageProgressBadge" class="badge badge-green">0 / 5 关</span>
         </div>
       </div>
 
@@ -361,7 +377,10 @@
               <span id="teachDiagText"></span>
               <div id="teachDiagPro" class="pro-only-block" style="font-size:11.5px;color:var(--muted);margin-top:2px;"></div>
             </div>
-            <button id="btnTeachDiagDrill" class="btn-xs btn-primary">去练专项 →</button>
+            <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+              <button id="btnTeachNextStage" class="btn-xs btn-green" style="display:none;">进入下一关 →</button>
+              <button id="btnTeachDiagDrill" class="btn-xs btn-primary">去练专项 →</button>
+            </div>
           </div>
 
           <!-- Focused "本句要点" Card (Zero duplicate symptom clutter) -->
@@ -761,13 +780,14 @@
           <input id="libSearch" class="search-input" type="search" placeholder="搜索歌名、歌手或风格…" aria-label="搜索歌曲" />
           <div id="libCategoryPills" style="display:flex;gap:5px;flex-wrap:wrap;">
             <button class="btn-xs btn-active lib-cat" data-cat="全部">全部</button>
-            <button class="btn-xs lib-cat" data-cat="入门必唱">入门必唱</button>
-            <button class="btn-xs lib-cat" data-cat="经典情歌">经典情歌</button>
-            <button class="btn-xs lib-cat" data-cat="高音混声">高音混声</button>
-            <button class="btn-xs lib-cat" data-cat="气声叙事">气声叙事</button>
+            <button class="btn-xs lib-cat" data-cat="stage:1">① 顺耳起步</button>
+            <button class="btn-xs lib-cat" data-cat="stage:2">② 稳气连贯</button>
+            <button class="btn-xs lib-cat" data-cat="stage:3">③ 高音不破</button>
+            <button class="btn-xs lib-cat" data-cat="stage:4">④ 立体音色</button>
+            <button class="btn-xs lib-cat" data-cat="stage:5">⑤ 伴奏全曲</button>
           </div>
         </div>
-        <span class="badge badge-green">10 首华语金曲 · 录音室时间轴</span>
+        <span class="badge badge-green">10 首华语金曲 · 按 5 关进阶</span>
       </div>
 
       <div id="hotSongsGrid" class="hot-grid"></div>
@@ -798,7 +818,7 @@
 
       <div class="card">
         <div class="card-title-row">
-          <div class="card-title">📝 最近练习足迹</div>
+          <div class="card-title">📝 最近练习足迹 <span id="historyStageBadge" class="badge badge-green">闯关 0 / 5 关</span></div>
           <div style="display:flex;gap:6px;">
             <button id="btnExportHistory" class="btn-xs">导出 JSON</button>
             <button id="btnClearHistory" class="btn-xs btn-ghost">清空</button>
@@ -859,8 +879,8 @@
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
   <!-- Zero External CDN Dependencies · Zero Runtime WebGL Overhead -->
-  <script src="./songs_data.js?v=6.1"></script>
-  <script src="./dsp_engine.js?v=6.1"></script>
-  <script src="./app.js?v=6.1"></script>
+  <script src="./songs_data.js?v=7.0"></script>
+  <script src="./dsp_engine.js?v=7.0"></script>
+  <script src="./app.js?v=7.0"></script>
 </body>
 </html>

@@ -870,8 +870,128 @@
       }
       return {
         code: 'P7_PASS', pass: true, drillId: null,
-        headline: '太棒了！这句气息稳、喉咙松弛、音色也很通透，可以标记「已掌握」练下一句啦！',
+        headline: '太棒了！这句气息稳、喉咙松弛、音色也很通透，可以标记「已学会」练下一句啦！',
         proDetail: `P7 平衡通过：H1*-H2* ${avgH1H2.toFixed(1)} dB | CPP ${avgCpp.toFixed(1)} dB | 喉位稳定。`
+      };
+    }
+
+    evaluateStageAttempt(stageId, frames, targetMidis, baseDiag, opts = {}) {
+      const sid = Math.max(1, Math.min(5, Number(stageId) || 1));
+      const fallbackDrills = { 1: 'neck_shoulders', 2: 'diaphragm', 3: 'ct_ta', 4: 'soft_palate', 5: 'diaphragm' };
+      if (!frames || frames.length < 6) {
+        return {
+          stageId: sid,
+          passed: false,
+          score: 0,
+          headline: (baseDiag && baseDiag.headline) || '有效人声太短，离麦克风一拳距离再唱一遍试试！',
+          proDetail: (baseDiag && baseDiag.proDetail) || '有效浊音帧不足（< 6 帧）。',
+          drillId: (baseDiag && baseDiag.drillId) || fallbackDrills[sid],
+          metrics: { pitchPct: 0, breathPct: 0, resonancePct: 0, overallPct: 0 }
+        };
+      }
+
+      const avg = (fn) => frames.reduce((a, f) => a + fn(f), 0) / frames.length;
+      const avgSh = avg(f => f.shoulderLift || 0);
+      const avgCh = avg(f => f.chinLift || 0);
+      const avgLar = avg(f => f.larynxHeight || 0);
+      const avgH1H2 = avg(f => f.h1h2 ?? 2.5);
+      const avgCpp = avg(f => f.cpp ?? 10);
+      const avgSpread = avg(f => f.lipSpread || 0);
+      const avgTwang = avg(f => f.twang ?? 0.42);
+
+      // Pitch hit rate: check sequential position OR closest target note within ±2.0 semitones
+      const targets = (Array.isArray(targetMidis) && targetMidis.length) ? targetMidis : [64];
+      let pitchHits = 0;
+      frames.forEach((f, i) => {
+        const expected = targets[Math.min(targets.length - 1, Math.floor((i / frames.length) * targets.length))];
+        let minErr = Math.abs(f.midi - expected);
+        for (let k = 0; k < targets.length; k++) {
+          const e = Math.abs(f.midi - targets[k]);
+          if (e < minErr) minErr = e;
+        }
+        if (minErr <= 2.0) pitchHits++;
+      });
+      const pitchPct = Math.round((pitchHits / frames.length) * 100);
+
+      // Breath stability: compare tail vs start RMS + smooth energy retention
+      const third = Math.max(2, Math.floor(frames.length / 3));
+      const rmsStart = frames.slice(0, third).reduce((a, f) => a + f.rms, 0) / third;
+      const rmsEnd = frames.slice(-third).reduce((a, f) => a + f.rms, 0) / third;
+      const tailRatio = rmsStart > 0.008 ? clamp(rmsEnd / rmsStart, 0, 1.25) : 0.85;
+      const tailDrop = rmsStart > 0.015 && tailRatio < 0.56;
+      const breathPct = Math.round(clamp((Math.min(1, tailRatio / 0.85) * 0.7 + clamp(frames.length / 26, 0.35, 1) * 0.3) * 100, 20, 98));
+
+      // Resonance & vocal-tract balance score
+      const cppNorm = clamp((avgCpp - 5.5) / 8.5, 0, 1);
+      const twangNorm = clamp((avgTwang - 0.14) / 0.42, 0, 1);
+      const spreadPen = avgSpread > 0.45 ? 0.35 : 0;
+      const resonancePct = Math.round(clamp((cppNorm * 0.55 + twangNorm * 0.45 - spreadPen) * 100, 18, 98));
+
+      const relaxPct = Math.round(clamp((1 - Math.max(avgLar, avgSh, avgCh)) * 100, 15, 98));
+      const overallPct = Math.round(pitchPct * 0.32 + breathPct * 0.24 + relaxPct * 0.24 + resonancePct * 0.20);
+      const metrics = { pitchPct, breathPct, resonancePct, relaxPct, overallPct };
+      const proDetail = `第 ${sid} 关遥测：音准 ${pitchPct}% | 稳气 ${breathPct}% | 松弛 ${relaxPct}% | 共鸣 ${resonancePct}% (H1*-H2* ${avgH1H2.toFixed(1)} dB, CPP ${avgCpp.toFixed(1)} dB)`;
+
+      if (sid === 1) {
+        const passed = pitchPct >= 70 && avgLar <= 0.36 && avgSh <= 0.40 && avgCh <= 0.38;
+        if (passed) {
+          return { stageId: 1, passed: true, score: overallPct, headline: `🎉 第 1 关通过！中音命中 ${pitchPct}%、肩颈松弛，唱出来已经很顺耳了！`, proDetail, drillId: null, metrics };
+        }
+        if (avgSh > 0.40 || avgCh > 0.38) {
+          return { stageId: 1, passed: false, score: overallPct, headline: '肩颈有点发紧或抬头，先花 20 秒松开双肩再唱一遍就能过第 1 关！', proDetail, drillId: 'neck_shoulders', metrics };
+        }
+        if (avgLar > 0.36) {
+          return { stageId: 1, passed: false, score: overallPct, headline: '中音区不需要使劲挤嗓子，像平时聊天一样放松轻唱就能过第 1 关！', proDetail, drillId: 'larynx', metrics };
+        }
+        return { stageId: 1, passed: false, score: overallPct, headline: `第 1 关音准命中 ${pitchPct}%（目标 ≥ 70%），先点单字找准起步音高再跟唱一遍！`, proDetail, drillId: 'neck_shoulders', metrics };
+      }
+
+      if (sid === 2) {
+        const passed = breathPct >= 75 && !tailDrop;
+        if (passed) {
+          return { stageId: 2, passed: true, score: overallPct, headline: `🎉 第 2 关通过！气息稳度 ${breathPct}%，整句连贯、尾音托得很稳！`, proDetail, drillId: null, metrics };
+        }
+        return { stageId: 2, passed: false, score: overallPct, headline: `第 2 关气息稳度 ${breathPct}%（目标 ≥ 75%），唱到后半句腰侧像泳圈撑住，别急着塌腰！`, proDetail, drillId: 'diaphragm', metrics };
+      }
+
+      if (sid === 3) {
+        const passed = pitchPct >= 72 && avgLar <= 0.34 && avgH1H2 >= -0.6;
+        if (passed) {
+          return { stageId: 3, passed: true, score: overallPct, headline: `🎉 第 3 关通过！高音命中 ${pitchPct}% 且喉位稳定未爆红，成功跨过换声点！`, proDetail, drillId: null, metrics };
+        }
+        if (avgLar > 0.34 || avgH1H2 < -0.6) {
+          return { stageId: 3, passed: false, score: overallPct, headline: '高音处喉结顶紧了！点下方「🪄 3步偷渡」先用轻哼「呜」顺滑上去再贴原词！', proDetail, drillId: 'ct_ta', metrics };
+        }
+        return { stageId: 3, passed: false, score: overallPct, headline: `第 3 关高音准度 ${pitchPct}%（目标 ≥ 72%），先点「🔊 听难点两字」轻挂上去再试！`, proDetail, drillId: 'ct_ta', metrics };
+      }
+
+      if (sid === 4) {
+        const passed = resonancePct >= 70 && avgSpread <= 0.45 && avgLar <= 0.35 && avgCpp >= 8.5;
+        if (passed) {
+          return { stageId: 4, passed: true, score: overallPct, headline: `🎉 第 4 关通过！共鸣通透度 ${resonancePct}%，声音立体有质感，告别大白嗓！`, proDetail, drillId: null, metrics };
+        }
+        if (avgSpread > 0.45) {
+          return { stageId: 4, passed: false, score: overallPct, headline: '口型稍微横向咧开了，嘴唇微竖圆像含半口温水，声音立刻变立体！', proDetail, drillId: 'soft_palate', metrics };
+        }
+        if (avgCpp < 8.5) {
+          return { stageId: 4, passed: false, score: overallPct, headline: '声音有点漏气发虚，做 18 秒「气泡音」把声音聚拢后再唱一遍！', proDetail, drillId: 'closure', metrics };
+        }
+        return { stageId: 4, passed: false, score: overallPct, headline: `第 4 关共鸣通透 ${resonancePct}%（目标 ≥ 70%），像闻花香微抬口腔后部试试！`, proDetail, drillId: 'soft_palate', metrics };
+      }
+
+      // Stage 5: Full-song backing track performance
+      const passed = overallPct >= 80 && avgLar <= 0.35 && !tailDrop;
+      if (passed) {
+        return { stageId: 5, passed: true, score: overallPct, headline: `🏆 第 5 关通关！${opts.isBacking ? '纯伴奏' : '实战'}综合表现 ${overallPct}%，这首歌已经拿下了！`, proDetail, drillId: null, metrics };
+      }
+      return {
+        stageId: 5,
+        passed: false,
+        score: overallPct,
+        headline: `第 5 关综合表现 ${overallPct}%（目标 ≥ 80%）：${(baseDiag && baseDiag.headline) || '稳住气息与喉位再唱一遍就能通关！'}`,
+        proDetail,
+        drillId: (baseDiag && baseDiag.drillId) || 'diaphragm',
+        metrics
       };
     }
   }

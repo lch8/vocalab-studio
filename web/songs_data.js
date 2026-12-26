@@ -1740,12 +1740,166 @@
     };
   }
 
+  /* ------------------------------------------------------------------------
+     Vocalab 7.0: 5-Stage Progressive Singing Mastery Ladder
+     (All 5 stages freely selectable with recommended order & zero hard locks!)
+     ------------------------------------------------------------------------ */
+  const STAGE_LADDER = [
+    {
+      id: 1,
+      num: '①',
+      short: '顺耳起步',
+      title: '第 1 关 · 顺耳起步',
+      badge: '不跑调 · 不绷颈',
+      goal: '中音稳准、肩颈放松，10 分钟唱出来不难听',
+      passText: '音准命中 ≥ 70% 且无绷颈红灯',
+      focusLayer: 'posture',
+      activeLayers: ['posture'],
+      drillId: 'neck_shoulders',
+      recommendedSongIds: ['real_shinian', 'real_xiaochou'],
+      preferBacking: false,
+      suggestBridge: false
+    },
+    {
+      id: 2,
+      num: '②',
+      short: '稳气连贯',
+      title: '第 2 关 · 稳气连贯',
+      badge: '不断气 · 尾音稳',
+      goal: '吸气到腰两侧，长句不断气、尾音不发抖',
+      passText: '气息稳度 ≥ 75% 且尾音不塌',
+      focusLayer: 'breath',
+      activeLayers: ['posture', 'breath'],
+      drillId: 'diaphragm',
+      recommendedSongIds: ['real_daoxiang', 'real_qingtian'],
+      preferBacking: false,
+      suggestBridge: false
+    },
+    {
+      id: 3,
+      num: '③',
+      short: '高音不破',
+      title: '第 3 关 · 跨换声点',
+      badge: '不挤嗓 · 不破音',
+      goal: '喉位稳中低，用「3步偷渡」轻挂副歌最高两字',
+      passText: '高音准度 ≥ 72% 且喉位不爆红（或完成 3 步偷渡）',
+      focusLayer: 'larynx',
+      activeLayers: ['posture', 'breath', 'larynx'],
+      drillId: 'ct_ta',
+      recommendedSongIds: ['real_houlai', 'real_yanyuan'],
+      preferBacking: false,
+      suggestBridge: true
+    },
+    {
+      id: 4,
+      num: '④',
+      short: '立体音色',
+      title: '第 4 关 · 立体音色',
+      badge: '告别大白嗓',
+      goal: '软腭微抬、竖圆口型，让声音变厚变通透',
+      passText: '共鸣通透 ≥ 70%、不横咧嘴且喉位放松',
+      focusLayer: 'tract',
+      activeLayers: ['posture', 'breath', 'larynx', 'tract'],
+      drillId: 'soft_palate',
+      recommendedSongIds: ['real_dayu', 'real_guyongzhe'],
+      preferBacking: false,
+      suggestBridge: false
+    },
+    {
+      id: 5,
+      num: '⑤',
+      short: '伴奏全曲',
+      title: '第 5 关 · 实战完整唱',
+      badge: '纯伴奏 · 四层联动',
+      goal: '切纯伴奏脱原唱，四层发力联动唱完整首热歌',
+      passText: '纯伴奏综合达标 ≥ 80%（或本歌学会 ≥ 4 句）',
+      focusLayer: 'all',
+      activeLayers: ['breath', 'larynx', 'tract', 'posture'],
+      drillId: 'diaphragm',
+      recommendedSongIds: ['real_guangnian', 'real_qifengle'],
+      preferBacking: true,
+      suggestBridge: false
+    }
+  ];
+
+  const SONG_STAGE_MAP = {
+    real_shinian: 1,
+    real_xiaochou: 1,
+    real_daoxiang: 2,
+    real_qingtian: 2,
+    real_houlai: 3,
+    real_yanyuan: 3,
+    real_dayu: 4,
+    real_guyongzhe: 4,
+    real_guangnian: 5,
+    real_qifengle: 5
+  };
+
+  REAL_HOT_SONGS.forEach((s) => {
+    s.stageLevel = SONG_STAGE_MAP[s.id] || 2;
+  });
+
+  function getStageById(stageId) {
+    const id = Number(stageId) || 1;
+    return STAGE_LADDER.find(s => s.id === id) || STAGE_LADDER[0];
+  }
+
+  function pickPhraseIdxForStage(song, stageId) {
+    if (!song || !Array.isArray(song.phrases) || !song.phrases.length) return 0;
+    const phrases = song.phrases;
+    if (phrases.length === 1) return 0;
+
+    const stats = phrases.map((p, idx) => {
+      const midis = (p.words || []).map(w => w.midi || 64);
+      const maxMidi = midis.length ? Math.max(...midis) : 64;
+      const isVerse = (p.part || '').includes('主歌');
+      const isPre = (p.part || '').includes('预副歌');
+      const isChorus = (p.part || '').includes('副歌');
+      const isRec = (p.part || '').includes('建议先唱');
+      const resScore = ((p.targets && p.targets.softPalate) || 0.7) + ((p.targets && p.targets.lipRound) || 0.4);
+      return { idx, maxMidi, dur: p.duration || 5, isVerse, isPre, isChorus, isRec, resScore };
+    });
+
+    const sid = Number(stageId) || 1;
+    if (sid === 1) {
+      // Easiest comfortable verse/lowest-peak phrase
+      const sorted = stats.slice().sort((a, b) => (a.maxMidi - b.maxMidi) || (b.isVerse - a.isVerse) || (a.idx - b.idx));
+      return sorted[0].idx;
+    }
+    if (sid === 2) {
+      // Pre-chorus or longest steady mid-range phrase
+      const pre = stats.find(s => s.isPre);
+      if (pre) return pre.idx;
+      const sorted = stats.slice().sort((a, b) => (b.dur - a.dur) || (a.maxMidi - b.maxMidi));
+      return sorted[0].idx;
+    }
+    if (sid === 3) {
+      // Highest-peak chorus phrase (prefer 建议先唱 on tie)
+      const sorted = stats.slice().sort((a, b) => (b.maxMidi - a.maxMidi) || (b.isRec - a.isRec) || (b.isChorus - a.isChorus));
+      return sorted[0].idx;
+    }
+    if (sid === 4) {
+      // High-resonance chorus phrase distinct from Stage 3 when possible
+      const peakIdx = pickPhraseIdxForStage(song, 3);
+      const candidates = stats.filter(s => s.idx !== peakIdx && (s.isChorus || s.maxMidi >= stats[peakIdx].maxMidi - 4));
+      const pool = candidates.length ? candidates : stats;
+      const sorted = pool.slice().sort((a, b) => (b.resScore - a.resScore) || (b.maxMidi - a.maxMidi));
+      return sorted[0].idx;
+    }
+    // Stage 5: signature chorus / full backing track run
+    return typeof song.defaultPhraseIndex === 'number'
+      ? Math.max(0, Math.min(phrases.length - 1, song.defaultPhraseIndex))
+      : 0;
+  }
+
   global.VocalabData = {
     VOICE_PRESETS,
     MARK_MEANINGS,
     DRILLS,
     MISCONCEPTIONS_8,
     ORGAN_CARDS,
+    STAGE_LADDER,
+    SONG_STAGE_MAP,
     REAL_HOT_SONGS,
     CURATED_SONGS: [SONG_SHANHAI],
     HOT_TEMPLATES,
@@ -1753,6 +1907,8 @@
     midiToHz,
     extractBvid,
     getStepVowel,
+    getStageById,
+    pickPhraseIdxForStage,
     adaptVocalScoreJson,
     getHardestTwoWordIndex,
     sampleAnatomyState,

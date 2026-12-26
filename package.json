@@ -1,7 +1,7 @@
 {
   "name": "vocalab-studio",
-  "version": "6.1.0",
-  "description": "声境 · Vocalab Studio 6.1 — Streamlined Zero-Clutter UI + Simultaneous 4-Layer Static Medical Anatomy Atlas + Studio-Aligned 10 Mandarin Hit Songs & Local MP3/Screen-Recording Millisecond Sync",
+  "version": "7.0.0",
+  "description": "声境 · Vocalab Studio 7.0 — 5-Stage Progressive Singing Mastery (Freely Selectable, Guided Order) + Stage-Focused 4-Layer Static Medical Anatomy Atlas + 10 Mandarin Hit Songs & Local MP3/Screen-Recording Sync",
   "main": "index.js",
   "scripts": {
     "start": "/usr/bin/python3 server/app.py",

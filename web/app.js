@@ -1,11 +1,12 @@
 /* ==========================================================================
-   声境 · Vocalab Studio 6.0 — Simultaneous 4-Layer Static Anatomy & True Sync
+   声境 · Vocalab Studio 7.0 — 5-Stage Progressive Singing Mastery + 4-Layer Atlas
    Features:
-   - 4 Simultaneously-Displayed Static Medical Anatomy Layers (Zero Animation!)
+   - 5 Freely-Selectable Progressive Stages (顺耳起步 → 稳气 → 高音 → 音色 → 伴奏全曲)
+   - 4 Simultaneously-Displayed Static Medical Anatomy Layers (Stage-Focused!)
    - 10 Real Mandarin Hit Songs with Studio-Aligned Hi-Res BVs & Official LRC
    - Bilibili Iframe Load + Buffer Calibration + One-Tap First-Word Sync
    - Local MP3/M4A/Screen-Recording Millisecond Sync + True Pitch-Shift (±6st)
-   - 3-Step Lyric Transfer Bridge, 6s Static Contrast Lab & 8-Misconception Atlas
+   - Stage-Aware Acoustic DSP Auto-Grading + 3-Step Bridge + 6s Contrast Lab
    ========================================================================== */
 
 (function () {
@@ -14,7 +15,7 @@
   const Data = window.VocalabData;
   const DSP = window.VocalabDSP;
 
-  const STORAGE_KEY = 'vocalab_studio_v6_state';
+  const STORAGE_KEY = 'vocalab_studio_v7_state';
   const IS_LOCAL_SERVER = (location.hostname === '127.0.0.1' || location.hostname === 'localhost') && location.protocol.startsWith('http');
 
   const audioEngine = new DSP.GuideAudioEngine();
@@ -58,13 +59,18 @@
     postureCamOn: false,
     backendAvailable: false,
 
+    // Vocalab 7.0: 5-Stage Progressive Mastery (All 5 freely selectable, no hard locks)
+    currentStage: 1,
+    clearedStages: {},          // { [stageId]: true }
+    songStageCleared: {},       // { `${songId}:${stageId}`: true }
+
     // A-B Loop (local seconds within current phrase)
     abStart: null,
     abEnd: null,
 
     songs: INITIAL_SONGS,
     songId: INITIAL_SONGS[0].id,
-    phraseIdx: INITIAL_SONGS[0].defaultPhraseIndex ?? 2,
+    phraseIdx: Data.pickPhraseIdxForStage ? Data.pickPhraseIdxForStage(INITIAL_SONGS[0], 1) : 0,
     metaphorIdx: 0,
 
     // Playback & 3-Beat Countdown & Call-and-Response ("一带一自动跟练")
@@ -189,10 +195,12 @@
     return song.phrases[state.phraseIdx];
   }
   function getDrill() { return Data.DRILLS.find(d => d.id === state.drillId) || Data.DRILLS[0]; }
+  function getStage() { return Data.getStageById ? Data.getStageById(state.currentStage) : { id: 1, num: '①', short: '顺耳起步', title: '第 1 关', badge: '', goal: '', passText: '', focusLayer: 'posture', activeLayers: ['posture'], drillId: 'neck_shoulders', recommendedSongIds: [] }; }
 
   function loadPersisted() {
     try {
       const raw = localStorage.getItem(STORAGE_KEY)
+        || localStorage.getItem('vocalab_studio_v6_state')
         || localStorage.getItem('vocalab_studio_v4_state')
         || localStorage.getItem('vocalab_studio_v3_state')
         || localStorage.getItem('vocalab_studio_v2_state');
@@ -206,6 +214,11 @@
         state.biliBufferLeadSec = saved.biliBufferLeadSec;
       }
       if (typeof saved.lyricAutoScroll === 'boolean') state.lyricAutoScroll = saved.lyricAutoScroll;
+      if (typeof saved.currentStage === 'number' && saved.currentStage >= 1 && saved.currentStage <= 5) {
+        state.currentStage = saved.currentStage;
+      }
+      if (saved.clearedStages && typeof saved.clearedStages === 'object') state.clearedStages = saved.clearedStages;
+      if (saved.songStageCleared && typeof saved.songStageCleared === 'object') state.songStageCleared = saved.songStageCleared;
       if (saved.mastered && typeof saved.mastered === 'object') state.mastered = saved.mastered;
       if (saved.drillChecks && typeof saved.drillChecks === 'object') state.drillChecks = saved.drillChecks;
       if (Array.isArray(saved.history)) state.history = saved.history.slice(0, 60);
@@ -222,6 +235,9 @@
         experienceMode: state.experienceMode,
         biliBufferLeadSec: state.biliBufferLeadSec,
         lyricAutoScroll: state.lyricAutoScroll,
+        currentStage: state.currentStage,
+        clearedStages: state.clearedStages,
+        songStageCleared: state.songStageCleared,
         mastered: state.mastered,
         drillChecks: state.drillChecks,
         history: state.history.slice(0, 60),
@@ -510,14 +526,18 @@
     }
     if ($('svgChinLine')) $('svgChinLine').setAttribute('stroke', tense ? '#ef4444' : '#22d3ee');
 
-    // Card highlight states (Alert red vs Focus cyan)
+    // Card highlight states (Alert red vs Focus cyan vs Later-stage subtle dim)
+    const stage = getStage();
+    const activeSet = Array.isArray(stage.activeLayers) ? stage.activeLayers : ['breath', 'larynx', 'tract', 'posture'];
     const mapFocus = { torso: 'breath', larynx: 'larynx', tract: 'tract', posture: 'posture' };
     const activeLayer = mapFocus[focusLayerKey] || focusLayerKey;
     document.querySelectorAll('.layer-card').forEach(card => {
       const layer = card.dataset.layer;
       const isAlert = (layer === 'larynx' && larynxHigh) || (layer === 'posture' && tense);
+      const isStageLater = !isWordFocus && !isAlert && !activeSet.includes(layer);
       card.classList.toggle('alert-layer', isAlert);
-      card.classList.toggle('focus-layer', !isAlert && layer === activeLayer);
+      card.classList.toggle('focus-layer', !isAlert && (activeLayer === 'all' || layer === activeLayer));
+      card.classList.toggle('layer-later', isStageLater);
     });
   }
 
@@ -542,6 +562,7 @@
       return;
     }
 
+    const stage = getStage();
     const t = p.targets || {};
     const peakState = {
       ribExpansion: t.ribExpansion ?? 0.76,
@@ -558,7 +579,8 @@
       shoulderLift: t.shoulderLift ?? 0.04,
       chinLift: t.chinLift ?? 0.04
     };
-    updateAnatomyLayers(peakState, `整句发力 · ${p.difficulty}`, false, p.cameraView);
+    const stageFocus = stage.focusLayer === 'all' ? 'all' : stage.focusLayer;
+    updateAnatomyLayers(peakState, `第 ${stage.id} 关 · ${stage.short}`, false, stageFocus);
   }
 
   function showOrganPopover(organId) {
@@ -575,6 +597,162 @@
   function hideOrganPopover() {
     state.activeOrganId = null;
     if ($('organPopover')) $('organPopover').classList.remove('show');
+  }
+
+  /* ------------------------------------------------------------------------
+     Vocalab 7.0: 5-Stage Progressive Mastery Controller (All 5 Freely Clickable!)
+     ------------------------------------------------------------------------ */
+  function getGlobalClearedCount() {
+    return (Data.STAGE_LADDER || []).filter(s => !!state.clearedStages[s.id]).length;
+  }
+
+  function getSongClearedCount(songId) {
+    return (Data.STAGE_LADDER || []).filter(s => !!state.songStageCleared[`${songId}:${s.id}`]).length;
+  }
+
+  function getRecommendedNextStage() {
+    const list = Data.STAGE_LADDER || [];
+    const next = list.find(s => !state.clearedStages[s.id]);
+    return next ? next.id : 5;
+  }
+
+  function markStageCleared(stageId, silent = false) {
+    const sid = clamp(Number(stageId) || 1, 1, 5);
+    const song = getSong();
+    const already = !!state.songStageCleared[`${song.id}:${sid}`];
+    state.clearedStages[sid] = true;
+    state.songStageCleared[`${song.id}:${sid}`] = true;
+    savePersisted();
+    renderStageBar();
+    updateStats();
+    renderLibraryGrid();
+    if (!silent && !already) {
+      const st = Data.getStageById(sid);
+      addHistory({
+        type: `第 ${sid} 关通过`,
+        songId: song.id,
+        songTitle: song.title,
+        phraseIdx: state.phraseIdx,
+        phraseTitle: `${st.short} · ${getPhrase().title}`,
+        note: `已解锁「${st.title}」（累计 ${getGlobalClearedCount()}/5 关）`
+      });
+    }
+  }
+
+  function renderStageBar() {
+    const stage = getStage();
+    const song = getSong();
+    const recNext = getRecommendedNextStage();
+    const pillsWrap = $('stagePills');
+    if (pillsWrap) {
+      pillsWrap.querySelectorAll('.stage-pill').forEach(btn => {
+        const sid = Number(btn.dataset.stage);
+        const st = Data.getStageById(sid);
+        const cleared = !!(state.songStageCleared[`${song.id}:${sid}`] || state.clearedStages[sid]);
+        const isActive = sid === state.currentStage;
+        btn.classList.toggle('active', isActive);
+        btn.classList.toggle('cleared', cleared && !isActive);
+        btn.classList.toggle('recommended', !cleared && sid === recNext && !isActive);
+        btn.setAttribute('aria-selected', isActive ? 'true' : 'false');
+        btn.textContent = cleared ? `✓ ${st.short}` : `${st.num} ${st.short}`;
+        btn.title = `${st.title}（${st.badge}）\n目标：${st.goal}\n过关：${st.passText}`;
+      });
+    }
+
+    if ($('stageGoalText')) {
+      $('stageGoalText').textContent = stage.goal;
+      $('stageGoalText').title = `过关条件：${stage.passText}`;
+    }
+
+    const recWrap = $('stageRecSongs');
+    if (recWrap) {
+      recWrap.innerHTML = '';
+      (stage.recommendedSongIds || []).forEach(rid => {
+        const sObj = state.songs.find(x => x.id === rid);
+        if (!sObj) return;
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = `stage-rec-btn${sObj.id === song.id ? ' current' : ''}`;
+        b.textContent = `♪ ${sObj.title}`;
+        b.title = `切换到本关推荐曲《${sObj.title}》（${sObj.artist}）`;
+        b.addEventListener('click', () => {
+          selectSong(sObj.id, Data.pickPhraseIdxForStage(sObj, stage.id));
+          if (stage.preferBacking && sObj.isRealBili && sObj.biliBacking) {
+            state.biliTrackMode = 'backing';
+            state.biliLoadedKey = '';
+            renderAllSongViews(true);
+          }
+          showToast(`已切到本关推荐曲《${sObj.title}》· ${stage.title}`, 2400);
+        });
+        recWrap.appendChild(b);
+      });
+    }
+
+    const globalDone = getGlobalClearedCount();
+    if ($('stageProgressBadge')) {
+      $('stageProgressBadge').textContent = `${globalDone} / 5 关`;
+      $('stageProgressBadge').className = globalDone > 0 ? 'badge badge-green' : 'badge';
+    }
+    if ($('historyStageBadge')) {
+      $('historyStageBadge').textContent = `闯关 ${globalDone} / 5 关`;
+    }
+  }
+
+  function selectStage(stageId, opts = {}) {
+    const sid = clamp(Number(stageId) || 1, 1, 5);
+    const st = Data.getStageById(sid);
+    const song = getSong();
+    const autoPhrase = opts.autoPhrase !== false;
+    const showMsg = opts.toast !== false;
+
+    stopPlayback();
+    stopBiliPhraseSync();
+    cancelCountdown();
+    cancelCallAndResponse(true);
+    hideDiagBanners();
+
+    state.currentStage = sid;
+    state.focusedWordIdx = null;
+    state.metaphorIdx = 0;
+    state.playLocalTime = 0;
+    state.abStart = null;
+    state.abEnd = null;
+    state.pitchTrail = [];
+    if (sid !== 3 && state.bridgeStep > 0) {
+      state.bridgeStep = 0;
+    }
+
+    if (autoPhrase && song) {
+      state.phraseIdx = Data.pickPhraseIdxForStage(song, sid);
+    }
+
+    // Auto-switch track mode cleanly for Stage 5 (Backing) vs Stages 1-4 (Vocal reference)
+    if (st.preferBacking) {
+      if (song.hasRealAudio) {
+        state.karaokeMode = true;
+      } else if (song.isRealBili && song.biliBacking) {
+        state.biliTrackMode = 'backing';
+        state.biliLoadedKey = '';
+      }
+    } else {
+      if (song.isRealBili && state.biliTrackMode === 'backing' && !opts.keepTrackMode) {
+        state.biliTrackMode = 'vocal';
+        state.biliLoadedKey = '';
+      }
+    }
+
+    savePersisted();
+    syncBridgeUI();
+    updateABLoopUI();
+    renderStageBar();
+    renderAllSongViews(true);
+
+    if (showMsg) {
+      const extra = st.preferBacking
+        ? '（已自动切换纯伴奏，试着独立唱完整首！）'
+        : (st.suggestBridge ? '（卡高音时可点下方「🪄 3步偷渡」无痛过关）' : '');
+      showToast(`${st.title}：${st.goal}${extra}`, 3000);
+    }
   }
 
   /* ------------------------------------------------------------------------
@@ -721,10 +899,14 @@
       const song = getSong(), p = getPhrase(), key = `${song.id}:${p.id}`;
       state.mastered[key] = true;
       state.bridgeStep = 0;
+      if (state.currentStage === 3) {
+        markStageCleared(3, true);
+      }
       savePersisted();
       syncBridgeUI();
       renderTeachPhrase();
       renderSongMap();
+      renderStageBar();
       updateStats();
       addHistory({
         type: '三步偷渡过关',
@@ -732,9 +914,11 @@
         songTitle: song.title,
         phraseIdx: state.phraseIdx,
         phraseTitle: p.title,
-        note: `完成「去字呜 → 纯母音 → 羽毛贴词」并拿下第 ${String(p.index).padStart(2, '0')} 句`
+        note: `完成「去字呜 → 纯母音 → 羽毛贴词」并拿下第 ${String(p.index).padStart(2, '0')} 句${state.currentStage === 3 ? '（第 3 关通过）' : ''}`
       });
-      showToast(`🎉 恭喜通过三步偷渡！第 ${String(p.index).padStart(2, '0')} 句已标为已掌握！`, 3000);
+      showToast(state.currentStage === 3
+        ? `🎉 第 3 关通过！完成三步偷渡并拿下第 ${String(p.index).padStart(2, '0')} 句，可点「④ 立体音色」继续进阶！`
+        : `🎉 恭喜通过三步偷渡！第 ${String(p.index).padStart(2, '0')} 句已标为已学会！`, 3200);
     }
   }
 
@@ -1182,7 +1366,9 @@
     state.songId = songId;
     state.biliLoadedKey = '';
     const song = getSong();
-    state.phraseIdx = phraseIdxOverride !== null ? phraseIdxOverride : (song.defaultPhraseIndex ?? 0);
+    state.phraseIdx = phraseIdxOverride !== null
+      ? phraseIdxOverride
+      : (Data.pickPhraseIdxForStage ? Data.pickPhraseIdxForStage(song, state.currentStage) : (song.defaultPhraseIndex ?? 0));
     state.focusedWordIdx = null;
     state.metaphorIdx = 0;
     state.bridgeStep = 0;
@@ -1198,6 +1384,7 @@
     updateCompareUI();
     updateABLoopUI();
     renderSongSelect();
+    renderStageBar();
     renderAllSongViews(true);
   }
 
@@ -1233,6 +1420,7 @@
     updateSpeedUI();
     updateGuideTrackUI();
     updateBiliSyncBarUI();
+    renderStageBar();
     renderRealVocalCard(false, requeueBili ? ((p && typeof p.tSec === 'number') ? p.tSec : 0) : null, 0);
     renderTeachPhrase();
     renderSongMap();
@@ -1837,6 +2025,17 @@
       if (diag.drillId) { btn.style.display = 'inline-flex'; btn.dataset.drill = diag.drillId; }
       else btn.style.display = 'none';
     });
+    const nextBtn = $('btnTeachNextStage');
+    if (nextBtn) {
+      if (diag.nextStageId) {
+        const nextSt = Data.getStageById(diag.nextStageId);
+        nextBtn.style.display = 'inline-flex';
+        nextBtn.textContent = `进入 ${nextSt.num} ${nextSt.short} →`;
+        nextBtn.dataset.nextStage = String(diag.nextStageId);
+      } else {
+        nextBtn.style.display = 'none';
+      }
+    }
     const proEl = $('teachDiagPro');
     if (proEl) proEl.textContent = diag.proDetail || '';
   }
@@ -1868,17 +2067,42 @@
       } else if (finishedMode === 'check') {
         const effShift = getEffectiveShift();
         const targetMidis = p.words.map(w => w.midi + effShift);
-        const diag = micEngine.diagnoseSession(result.frames, targetMidis);
+        const baseDiag = micEngine.diagnoseSession(result.frames, targetMidis);
+        const isBacking = (song.isRealBili && state.biliTrackMode === 'backing') || (song.hasRealAudio && state.karaokeMode);
+        const stageEval = micEngine.evaluateStageAttempt
+          ? micEngine.evaluateStageAttempt(state.currentStage, result.frames, targetMidis, baseDiag, { isBacking })
+          : { passed: !!baseDiag.pass, headline: baseDiag.headline, proDetail: baseDiag.proDetail, drillId: baseDiag.drillId };
+
+        const diag = {
+          pass: !!stageEval.passed,
+          headline: stageEval.headline,
+          proDetail: stageEval.proDetail,
+          drillId: stageEval.drillId,
+          nextStageId: stageEval.passed && state.currentStage < 5 ? state.currentStage + 1 : null
+        };
+
         if (result.wavBlob) {
           if (!state.beforeBlob) state.beforeBlob = result.wavBlob;
           else state.afterBlob = result.wavBlob;
           updateCompareUI();
         }
+        if (stageEval.passed) {
+          markStageCleared(state.currentStage, true);
+        }
         showDiagnosis(diag);
-        addHistory({ type: wasCallResp ? '一带一跟练' : (diag.pass ? '跟唱通过' : '跟唱体检'), songId: song.id, songTitle: song.title, phraseIdx: state.phraseIdx, phraseTitle: p.title, note: diag.headline });
-        showToast(wasCallResp
-          ? '🎉 一带一自动跟练完成！体检已出，点「▶ 听练前/练后」立刻回听自己刚才的声音！'
-          : '✓ 本句体检已生成，干声录音已自动保存至下方回听区！', 3400);
+        addHistory({
+          type: stageEval.passed ? `第 ${state.currentStage} 关通过` : (wasCallResp ? '一带一跟练' : '跟唱体检'),
+          songId: song.id,
+          songTitle: song.title,
+          phraseIdx: state.phraseIdx,
+          phraseTitle: `${getStage().short} · ${p.title}`,
+          note: diag.headline
+        });
+        showToast(stageEval.passed
+          ? `🎉 第 ${state.currentStage} 关通过！干声已存至底部回听区${diag.nextStageId ? `，可点「进入第 ${diag.nextStageId} 关」进阶！` : '，5 关全部通关！'}`
+          : (wasCallResp
+            ? '一带一完成！体检建议已生成，点底部「▶ 练前/练后」回听自己的声音'
+            : '✓ 体检已生成，干声录音已自动保存至底部回听区'), 3600);
       } else if (finishedMode === 'calib') {
         if (result.frames.length >= 4) {
           const avgMidi = result.frames.reduce((a, f) => a + f.midi, 0) / result.frames.length;
@@ -2726,9 +2950,13 @@
     if (!grid) return;
     grid.innerHTML = '';
     const q = state.libQuery.trim().toLowerCase();
+    const isStageFilter = state.libCategory.startsWith('stage:');
+    const filterStageId = isStageFilter ? Number(state.libCategory.split(':')[1]) : null;
     const list = (Data.REAL_HOT_SONGS || Data.HOT_TEMPLATES).filter(t => {
-      const catOk = state.libCategory === '全部' || t.category === state.libCategory;
-      const qOk = !q || `${t.title} ${t.artist} ${t.style} ${t.key} ${t.category}`.toLowerCase().includes(q);
+      const catOk = state.libCategory === '全部'
+        || (isStageFilter ? (t.stageLevel === filterStageId) : (t.category === state.libCategory));
+      const stInfo = Data.getStageById ? Data.getStageById(t.stageLevel || 2) : null;
+      const qOk = !q || `${t.title} ${t.artist} ${t.style} ${t.key} ${t.category} ${stInfo ? stInfo.title : ''}`.toLowerCase().includes(q);
       return catOk && qOk;
     });
     if (!list.length) {
@@ -2736,33 +2964,38 @@
       return;
     }
     list.forEach(t => {
+      const stInfo = Data.getStageById(t.stageLevel || 2);
+      const clearedCnt = getSongClearedCount(t.id);
       const card = document.createElement('div');
       card.className = 'hot-card';
       card.innerHTML = `
         <div>
           <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:4px;">
-            <span class="badge badge-cyan">${t.category}</span>
-            <span style="font-size:11px;color:var(--muted);">${t.difficulty}</span>
+            <span class="badge badge-cyan">${stInfo.num} ${stInfo.short}</span>
+            <span style="font-size:11px;color:${clearedCnt > 0 ? 'var(--green)' : 'var(--muted)'};">${clearedCnt > 0 ? `✓ ${clearedCnt}/5 关` : t.difficulty}</span>
           </div>
           <h3 class="hot-card-title">${t.title} <span style="font-size:12px;font-weight:500;color:var(--muted);">· ${t.artist}</span></h3>
           <div class="hot-card-meta">${t.key} · ${t.range}</div>
         </div>
         <div style="display:flex;gap:6px;margin-top:6px;">
           <button class="btn-primary btn-xs" style="flex:1;" data-open-vocal="${t.id}">▶ 学唱</button>
-          <button class="btn-xs" data-open-backing="${t.id}" title="使用 KTV 纯伴奏练习">🎹 伴奏</button>
+          <button class="btn-xs" data-open-backing="${t.id}" title="直接用纯伴奏挑战第 5 关">🎹 伴奏</button>
         </div>
       `;
       card.querySelector(`[data-open-vocal="${t.id}"]`).addEventListener('click', () => {
-        state.biliTrackMode = 'vocal';
-        selectSong(t.id, t.defaultPhraseIndex ?? 2);
+        const targetStage = filterStageId || t.stageLevel || 1;
+        state.biliTrackMode = targetStage === 5 ? 'backing' : 'vocal';
+        selectSong(t.id, Data.pickPhraseIdxForStage(t, targetStage));
+        selectStage(targetStage, { toast: false, autoPhrase: true });
         switchTab('teach');
-        showToast(`🎬 已载入 ${t.artist}《${t.title}》录音室原唱`, 2400);
+        showToast(`🎬 已载入 ${t.artist}《${t.title}》· ${Data.getStageById(targetStage).title}`, 2600);
       });
       card.querySelector(`[data-open-backing="${t.id}"]`).addEventListener('click', () => {
         state.biliTrackMode = 'backing';
-        selectSong(t.id, t.defaultPhraseIndex ?? 2);
+        selectSong(t.id, Data.pickPhraseIdxForStage(t, 5));
+        selectStage(5, { toast: false, autoPhrase: true });
         switchTab('teach');
-        showToast(`🎹 已切到 ${t.artist}《${t.title}》纯伴奏`, 2400);
+        showToast(`🎹 已切到 ${t.artist}《${t.title}》纯伴奏 · 第 5 关实战`, 2600);
       });
       grid.appendChild(card);
     });
@@ -3331,13 +3564,37 @@
     $('btnUtPrev').addEventListener('click', () => selectPhrase(state.phraseIdx - 1));
     $('btnUtNext').addEventListener('click', () => selectPhrase(state.phraseIdx + 1));
 
+    // Vocalab 7.0: 5-Stage Progressive Mastery Pill Selector (All 5 freely selectable)
+    document.querySelectorAll('#stagePills .stage-pill').forEach(btn => {
+      btn.addEventListener('click', () => selectStage(Number(btn.dataset.stage)));
+    });
+    if ($('btnTeachNextStage')) {
+      $('btnTeachNextStage').addEventListener('click', (e) => {
+        const nextId = Number(e.currentTarget.dataset.nextStage) || Math.min(5, state.currentStage + 1);
+        selectStage(nextId);
+      });
+    }
+
     $('btnToggleMastered').addEventListener('click', () => {
       const song = getSong(), p = getPhrase(), key = `${song.id}:${p.id}`;
       state.mastered[key] = !state.mastered[key];
-      savePersisted(); renderTeachPhrase(); renderSongMap(); updateStats();
+      let clearedNow = false;
       if (state.mastered[key]) {
-        addHistory({ type: '已掌握', songId: song.id, songTitle: song.title, phraseIdx: state.phraseIdx, phraseTitle: p.title, note: `已拿下第 ${String(p.index).padStart(2, '0')} 句` });
-        showToast(`太棒了！第 ${String(p.index).padStart(2, '0')} 句已标为已学会`);
+        const masteredCount = song.phrases.filter(ph => !!state.mastered[`${song.id}:${ph.id}`]).length;
+        if (state.currentStage < 5) {
+          markStageCleared(state.currentStage, true);
+          clearedNow = true;
+        } else if (masteredCount >= Math.min(4, song.phrases.length)) {
+          markStageCleared(5, true);
+          clearedNow = true;
+        }
+      }
+      savePersisted(); renderTeachPhrase(); renderSongMap(); renderStageBar(); updateStats();
+      if (state.mastered[key]) {
+        addHistory({ type: clearedNow ? `第 ${state.currentStage} 关通过` : '已掌握', songId: song.id, songTitle: song.title, phraseIdx: state.phraseIdx, phraseTitle: p.title, note: `已拿下第 ${String(p.index).padStart(2, '0')} 句${clearedNow ? `（点亮第 ${state.currentStage} 关）` : ''}` });
+        showToast(clearedNow
+          ? `🎉 第 ${state.currentStage} 关已点亮！${state.currentStage < 5 ? `可点「${Data.getStageById(state.currentStage + 1).num} ${Data.getStageById(state.currentStage + 1).short}」继续进阶` : '5 关全部通关！'}`
+          : `太棒了！第 ${String(p.index).padStart(2, '0')} 句已标为已学会`, 2800);
       }
     });
 
@@ -3444,7 +3701,7 @@
 
     // Tab 5 History & Modals
     $('btnExportHistory').addEventListener('click', () => {
-      const blob = new Blob([JSON.stringify({ mastered: state.mastered, history: state.history, drillsDone: state.drillsDone }, null, 2)], { type: 'application/json' });
+      const blob = new Blob([JSON.stringify({ clearedStages: state.clearedStages, songStageCleared: state.songStageCleared, mastered: state.mastered, history: state.history, drillsDone: state.drillsDone }, null, 2)], { type: 'application/json' });
       const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'vocalab_practice_records.json'; a.click();
     });
     $('btnClearHistory').addEventListener('click', () => { state.history = []; savePersisted(); renderHistoryTab(); showToast('已清空练习足迹'); });
@@ -3474,6 +3731,7 @@
 
   function bootstrap() {
     loadPersisted();
+    state.phraseIdx = Data.pickPhraseIdxForStage ? Data.pickPhraseIdxForStage(getSong(), state.currentStage) : state.phraseIdx;
     applyTheme();
     applyExperienceMode();
     updateVoiceUI();
@@ -3485,6 +3743,7 @@
     attachLayersBoardToActiveTab();
     attachRealVocalCardToActiveTab();
     renderSongSelect();
+    renderStageBar();
     renderAllSongViews(true);
     syncDrillSubViewUI();
     renderDrillView();
